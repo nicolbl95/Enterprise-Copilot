@@ -59,31 +59,57 @@ def create_qdrant_client() -> QdrantClient:
 
 
 # ============================================================
-# 3. CRÉATION / VÉRIFICATION COLLECTION
+# 3. CRÉATION / RECRÉATION COLLECTION
 # ============================================================
 
-def ensure_collection_exists(client: QdrantClient, collection_name: str):
+def create_collection(client: QdrantClient, collection_name: str):
+    """
+    Crée une collection Qdrant avec la bonne dimension vectorielle.
+    """
+
+    client.create_collection(
+        collection_name=collection_name,
+        vectors_config=VectorParams(
+            size=384,
+            distance=Distance.COSINE,
+        ),
+    )
+
+    print(f"✅ Collection '{collection_name}' créée.")
+
+
+def ensure_collection_exists(
+    client: QdrantClient,
+    collection_name: str,
+    recreate_collection: bool = False,
+):
     """
     Vérifie que la collection existe.
-    Si elle n'existe pas, elle est créée avec la bonne dimension.
+
+    Si recreate_collection=True :
+    - supprime la collection existante ;
+    - recrée une collection vide.
+
+    Cela permet d'éviter que d'anciens documents comme Boulot Outils.pdf
+    restent dans la base vectorielle.
     """
 
     try:
         collections = client.get_collections()
         collection_names = [c.name for c in collections.collections]
 
+        if recreate_collection and collection_name in collection_names:
+            print(f"🗑️ Suppression de l'ancienne collection '{collection_name}'...")
+            client.delete_collection(collection_name=collection_name)
+            print(f"✅ Ancienne collection '{collection_name}' supprimée.")
+
+            print(f"📦 Recréation de la collection '{collection_name}'...")
+            create_collection(client, collection_name)
+            return
+
         if collection_name not in collection_names:
             print(f"📦 Collection '{collection_name}' absente. Création en cours...")
-
-            client.create_collection(
-                collection_name=collection_name,
-                vectors_config=VectorParams(
-                    size=384,
-                    distance=Distance.COSINE,
-                ),
-            )
-
-            print(f"✅ Collection '{collection_name}' créée.")
+            create_collection(client, collection_name)
         else:
             print(f"✅ Collection '{collection_name}' existe déjà.")
 
@@ -96,7 +122,11 @@ def ensure_collection_exists(client: QdrantClient, collection_name: str):
 # 4. INGESTION DOCUMENTS
 # ============================================================
 
-def ingest_documents(folder_path: str, collection_name: str | None = None):
+def ingest_documents(
+    folder_path: str,
+    collection_name: str | None = None,
+    recreate_collection: bool = False,
+):
     """
     Lit les PDFs dans folder_path, génère les embeddings,
     puis écrit les vecteurs dans Qdrant local ou cloud.
@@ -107,12 +137,14 @@ def ingest_documents(folder_path: str, collection_name: str | None = None):
     print("🚀 Démarrage ingestion documents")
     print("📁 Dossier source:", folder_path)
     print("📦 Collection cible:", collection_name)
+    print("♻️ Recreate collection:", recreate_collection)
 
     client = create_qdrant_client()
 
     ensure_collection_exists(
         client=client,
         collection_name=collection_name,
+        recreate_collection=recreate_collection,
     )
 
     reader = SimpleDirectoryReader(
@@ -126,6 +158,19 @@ def ingest_documents(folder_path: str, collection_name: str | None = None):
         raise ValueError(f"Aucun document PDF trouvé dans le dossier : {folder_path}")
 
     print(f"📄 Documents chargés : {len(documents)}")
+
+    loaded_files = sorted(
+        list(
+            {
+                doc.metadata.get("file_name", "fichier_inconnu")
+                for doc in documents
+            }
+        )
+    )
+
+    print("📚 Fichiers chargés :")
+    for file_name in loaded_files:
+        print(f"   - {file_name}")
 
     Settings.embed_model = setup_embedding_model()
     Settings.chunk_size = 512
@@ -145,7 +190,7 @@ def ingest_documents(folder_path: str, collection_name: str | None = None):
         storage_context=storage_context,
     )
 
-    print(f"✅ {len(documents)} documents ingérés avec succès dans Qdrant.")
+    print(f"✅ {len(documents)} chunks/documents ingérés avec succès dans Qdrant.")
     print(f"📦 Collection utilisée : {collection_name}")
 
     return index
@@ -161,4 +206,8 @@ if __name__ == "__main__":
     if not data_dir.exists():
         data_dir.mkdir(parents=True, exist_ok=True)
 
-    ingest_documents(str(data_dir))
+    ingest_documents(
+        folder_path=str(data_dir),
+        collection_name=os.getenv("QDRANT_COLLECTION", "novatech_docs"),
+        recreate_collection=True,
+    )
