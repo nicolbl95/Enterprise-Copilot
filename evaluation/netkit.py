@@ -33,6 +33,17 @@ def is_free(port, host="127.0.0.1"):
         return probe.connect_ex((host, port)) != 0
 
 
+def free_window(n, host="127.0.0.1"):
+    """Base port dont les n numeros consecutifs sont libres (harnais a ports decales)."""
+    import random
+
+    for _ in range(400):
+        base = random.randint(20000, 60000)
+        if all(is_free(base + k, host) for k in range(n)):
+            return base
+    raise SystemExit(f"ABORT: aucune fenetre de {n} ports consecutifs libres trouvee.")
+
+
 def require_free(*ports):
     """Refuse une mesure dont le port est deja occupe.
 

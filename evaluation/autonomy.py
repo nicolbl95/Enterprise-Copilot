@@ -36,10 +36,12 @@ TEST_PY = Path(os.getenv("TEST_PYTHON", sys.executable))
 LOGS = HERE / "metrics"
 LOGS.mkdir(parents=True, exist_ok=True)
 REAL_INDEX = PROJECT / "knowledge" / "novatech_index.json"
-PORT0 = 8161
 
 import netkit  # noqa: E402
 
+# Fenetre de 6 ports consecutifs (un backend par scenario, indexes par PORT0+k) : des ports
+# fixes echoueraient des qu'un backend d'une execution precedente est encore vivant.
+PORT0 = netkit.free_window(6)
 netkit.require_free(*range(PORT0, PORT0 + 6))
 
 rows = []

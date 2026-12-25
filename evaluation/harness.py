@@ -40,9 +40,9 @@ sys.path[:0] = [str(HERE), str(HERE.parent)]
 import llm_stub  # noqa: E402
 import netkit  # noqa: E402
 
-# Ports utilises plus bas (serveurs degrades 8141-8145, bouchons 8197-8198) : un port occupe
-# par un backend d'une execution precedente ferait mesurer le mauvais processus.
-netkit.require_free(*range(8141, 8146), 8197, 8198)
+# Cinq backends degrades et deux bouchons, chacun sur son port : un port deja ecoute par un
+# backend d'une execution precedente ferait mesurer le mauvais processus.
+LANGFUSE_PORT, CLOUD_PORT, AUTH_PORT, RATE_PORT, LIVE_PORT, STUB_A, STUB_B = netkit.free_ports(7)
 
 results = []
 
@@ -69,7 +69,7 @@ def phase_inprocess():
     # developpement sont epuises, donc aucun des tests de ce phase ne peut s'exercer contre
     # api.anthropic.com. Ce qui est mesure ici reste reel (reseau, fichiers, processus,
     # classification d'erreurs) ; seul le texte genere vient du bouchon.
-    stub, stub_url = llm_stub.start(8197)
+    stub, stub_url = llm_stub.start(STUB_A)
     os.environ["ANTHROPIC_BASE_URL"] = stub_url
     first = len(results)
 
@@ -462,11 +462,11 @@ def phase_servers():
     # Le compte Claude local est a zero credit : les tests A/B/D/E exigent un pipeline pret,
     # donc un fournisseur qui repond. Le bouchon local ne remplace que la generation ; la
     # retrieval, les sources, la concurrence et le rate limit restent reellement exerces.
-    stub, stub_url = llm_stub.start(8198)
+    stub, stub_url = llm_stub.start(STUB_B)
     live = {"ANTHROPIC_BASE_URL": stub_url}
 
     # --- A. Langfuse injoignable sur un vrai processus
-    s = Server(8141, {"LANGFUSE_BASE_URL": "http://127.0.0.1:9", "PYTHONPATH": str(PROJECT), **live})
+    s = Server(LANGFUSE_PORT, {"LANGFUSE_BASE_URL": "http://127.0.0.1:9", "PYTHONPATH": str(PROJECT), **live})
     alive = s.wait_health()
     ready = s.wait_ready()
     code = 200 if ready.get("pipeline_ready") else 503
@@ -481,7 +481,7 @@ def phase_servers():
 
     # --- B. Qdrant Cloud force et mort sur un vrai processus
     (LOGS / "_fault_server_cloud.json").unlink(missing_ok=True)
-    s = Server(8142, {"QDRANT_PREFER_CLOUD": "true", "PYTHONPATH": str(PROJECT), **live,
+    s = Server(CLOUD_PORT, {"QDRANT_PREFER_CLOUD": "true", "PYTHONPATH": str(PROJECT), **live,
                       "VECTOR_INDEX_PATH": str(LOGS / "_fault_server_cloud.json")})
     alive = s.wait_health()
     ready = s.wait_ready(timeout=420)
@@ -497,7 +497,7 @@ def phase_servers():
     s.stop()
 
     # --- C. Cle API invalide : panne permanente du fournisseur LLM
-    s = Server(8143, {"ANTHROPIC_API_KEY": "sk-ant-invalid-key-for-fault-test", "PYTHONPATH": str(PROJECT)})
+    s = Server(AUTH_PORT, {"ANTHROPIC_API_KEY": "sk-ant-invalid-key-for-fault-test", "PYTHONPATH": str(PROJECT)})
     alive = s.wait_health()
     # Attendre la fin reelle du boot : un /ready 503 pendant la construction ne prouve
     # rien. On cherche un body qui annonce un echec de l'etape LLM.
@@ -527,7 +527,7 @@ def phase_servers():
            [l for l in s.logs if "NON operationnel" in l or "prepare.llm" in l][-1:], kind="serveur")
 
     # --- D. Depassement de la limite de frequence sur un vrai processus
-    s = Server(8144, {"RATE_LIMIT_REQUESTS": "2", "MAX_CONCURRENT_RUNS": "2",
+    s = Server(RATE_PORT, {"RATE_LIMIT_REQUESTS": "2", "MAX_CONCURRENT_RUNS": "2",
                       "PYTHONPATH": str(PROJECT), **live})
     alive = s.wait_health()
     s.wait_ready()
@@ -538,7 +538,7 @@ def phase_servers():
     s.stop()
 
     # --- E. Backend tue -> plus aucune reponse HTTP (le superviseur d'app.py doit relancer)
-    s = Server(8145, {"PYTHONPATH": str(PROJECT), **live})
+    s = Server(LIVE_PORT, {"PYTHONPATH": str(PROJECT), **live})
     alive = s.wait_health()
     ready = s.wait_ready()
     before = s.get("/health")[0] if alive else 0

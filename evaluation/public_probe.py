@@ -1,0 +1,163 @@
+"""Validation publique anonyme de la Space demployee, via Gradio (pas de token).
+
+Le seul port public d'un Space `sdk: gradio` est le port Gradio : l'API FastAPI interne
+n'est pas joignable de l'exterieur. Ce harnais passe donc par l'interface publique, comme
+le ferait un visiteur en navigation privee, et il mesure ce que ce visiteur voit vraiment.
+
+Ce qui est mesure ici : delai de reprise apres mise en veille, latence par question,
+sources paginées, absence de traceback interne, comportement en concurrence.
+"""
+import json
+import re
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+import requests
+from gradio_client import Client
+
+SPACE_ID = "nicolbl95/enterprise-knowledge-copilot"
+BASE = "https://nicolbl95-enterprise-knowledge-copilot.hf.space"
+# Un tag en argument garde la trace de chaque campagne (avant/apres deploiement).
+TAG = sys.argv[1] if len(sys.argv) > 1 else "latest"
+OUT = Path(__file__).resolve().parent / "metrics" / f"public_validation_{TAG}.json"
+
+# Questions a oracle PDF verifie (evaluation/questions.py) + questions vierges.
+CASES = [
+    ("certif FR", "Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?", "fr",
+     r"SOC 2 Type II\s+En cours de certification"),
+    ("remise 36", "Quelle remise obtient-on avec un engagement de 36 mois ?", "fr",
+     r"36 mois[^\n]{0,80}?28"),
+    ("chiffrement", "Quel algorithme de chiffrement est utilise au repos ?", "fr", r"AES-256"),
+    ("SLA BC (vierge)", "Quel delai de premiere réponse s'applique au support Business Critical ?", "fr",
+     r"Business Critical[^\n]{0,80}?15\s*min"),
+    ("EN patching", "What is the deadline for applying critical security patches?", "en",
+     r"patchs critiques sous 48h"),
+    ("EN retention (vierge)", "How long are security logs retained?", "en", r"rétention 12 mois"),
+]
+
+INTERNAL_MARKERS = ["Traceback (most recent call last)", "Errno", '".py", line', "sk-ant",
+                    "Bearer ", "httpx.", "RuntimeError", "Exception:", "graph.py", "orchestrator.py"]
+BLOCK_MARKERS = ["🛑", "hors service", "out of service", "crédits", "credits", "indisponible",
+                 "unavailable", "Réessayez plus tard"]
+
+results = []
+
+
+def record(name, ok, detail):
+    results.append({"name": name, "pass": bool(ok), "detail": str(detail)[:900]})
+    print(f"{'PASS' if ok else 'FAIL'} | {name} | {str(detail)[:260]}")
+
+
+def wake_up(max_wait=420):
+    """Reveille la Space et mesure le temps jusqu'au premier 200 HTTP sur la page publique."""
+    t0 = time.time()
+    last = None
+    while time.time() - t0 < max_wait:
+        try:
+            r = requests.get(BASE, timeout=25)
+            last = r.status_code
+            if last == 200:
+                return time.time() - t0, last
+        except Exception as exc:  # noqa: BLE001
+            last = f"{type(exc).__name__}: {str(exc)[:80]}"
+        time.sleep(5)
+    return time.time() - t0, last
+
+
+def _text(part):
+    """Gradio 6 renvoie un message dont le contenu peut etre str, dict ou liste de blocs."""
+    if isinstance(part, str):
+        return part
+    if isinstance(part, dict):
+        return str(part.get("text") or part.get("content") or "")
+    if isinstance(part, (list, tuple)):
+        return " ".join(_text(p) for p in part)
+    return ""
+
+
+def ask(client, question, language, session_id):
+    t0 = time.perf_counter()
+    job = client.submit(question, [], session_id, language, api_name="/respond")
+    out = job.result(timeout=240)
+    dt = time.perf_counter() - t0
+    history = out[1] if isinstance(out, (list, tuple)) and len(out) > 1 else out
+    msgs = history if isinstance(history, list) else []
+    texts = []
+    for m in msgs:
+        if isinstance(m, dict) and m.get("role") == "assistant":
+            texts.append(_text(m.get("content")))
+        elif isinstance(m, (list, tuple)) and len(m) == 2 and m[1]:
+            texts.append(_text(m[1]))
+    return dt, (texts[-1] if texts else ""), msgs
+
+
+def main():
+    wake_s, wake_state = wake_up()
+    record("la Space publique repond sans token ni session connectee",
+           wake_state == 200, f"HTTP {wake_state} apres {wake_s:.1f}s de veille/reprise")
+
+    client = Client(BASE, token=None, verbose=False)
+    try:
+        info = client._get_api_info()
+        named = info.get("named_endpoints") if isinstance(info, dict) else None
+        api_names = sorted(named) if isinstance(named, dict) else []
+    except Exception as exc:  # noqa: BLE001
+        api_names = []
+        print("!! detection des endpoints a echoue:", type(exc).__name__, str(exc)[:150])
+    record("l'evenement de chat est exposé par l'interface publique", "/respond" in api_names,
+           f"endpoints={api_names[:12]}")
+
+    latencies = []
+    blocked = []
+    for label, question, lang, oracle in CASES:
+        try:
+            dt, answer, msgs = ask(client, question, lang, f"probe-{label}")
+        except Exception as exc:  # noqa: BLE001
+            record(f"question {label}", False, f"exception appel: {type(exc).__name__} {str(exc)[:200]}")
+            continue
+        latencies.append(dt)
+        leaked = [m for m in INTERNAL_MARKERS if m in answer]
+        cited = bool(re.search(r"p\. ?\d+", answer))
+        fact = bool(re.search(oracle, answer, re.IGNORECASE))
+        if any(b in answer for b in BLOCK_MARKERS) and not cited:
+            blocked.append(label)
+        record(f"{label}: reponse generee avec source paginee, sans trace interne",
+               len(answer) > 60 and cited and not leaked,
+               f"{dt:.1f}s cite={cited} fait_verifie={fact} fuite={leaked} "
+               f"extrait={answer[:180]!r}")
+
+    if blocked:
+        record("fournisseur LLM disponible sur la Space", False,
+               f"questions bloquees par le verrou fournisseur: {blocked}")
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        t0 = time.perf_counter()
+        burst = list(pool.map(lambda i: ask(client, "Quelle remise pour 36 mois ?", "fr", f"burst-{i}"),
+                              range(3)))
+    dt_burst = time.perf_counter() - t0
+    codes = [len(a) > 60 and bool(re.search(r"p\. ?\d+", a)) for _, a, _ in burst]
+    record("trois visiteurs simultanes obtiennent tous une reponse citee", all(codes),
+           f"{sum(codes)}/3 reponses avec source en {dt_burst:.1f}s "
+           f"latences={[round(b[0], 1) for b in burst]}")
+
+    summary = {"space": SPACE_ID, "base": BASE, "wake_seconds": round(wake_s, 1),
+               "latency_seconds": [round(l, 1) for l in latencies],
+               "median_latency": round(sorted(latencies)[len(latencies) // 2], 1) if latencies else None,
+               "max_latency": round(max(latencies), 1) if latencies else None,
+               "burst_seconds": round(dt_burst, 1), "blocked": blocked,
+               "authenticates": False, "passed": sum(1 for r in results if r["pass"]),
+               "total": len(results)}
+    OUT.write_text(json.dumps({"results": results, "summary": summary}, ensure_ascii=False, indent=1),
+                   encoding="utf-8")
+    print(f"\n=========== {summary['passed']}/{summary['total']} CONTROLES PUBLICS ===========")
+    print("RESUME:", json.dumps(summary, ensure_ascii=False))
+    return 0 if summary["passed"] == summary["total"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

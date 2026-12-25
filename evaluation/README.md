@@ -37,7 +37,13 @@ venv/Scripts/python.exe evaluation/backend_grid.py       # grille HTTP avec four
 venv/Scripts/python.exe evaluation/real_grid.py          # grille HTTP avec appels Claude réels
 venv/Scripts/python.exe evaluation/autonomy.py           # démarrage à froid, rebuild, concurrence
 venv/Scripts/python.exe evaluation/credit_probe.py       # état du compte Anthropic (sans clé en clair)
+venv/Scripts/python.exe evaluation/public_probe.py after  # contrôles anonymes sur la Space déployée
 ```
+
+`public_probe.py` est le seul script à viser la production : il n'utilise ni port local, ni
+token, ni session — exactement ce que voit un visiteur en navigation privée. Le nom du fichier
+d'artefact porte l'argument (`metrics/public_validation_<campagne>.json`), ce qui permet de
+garder la trace de la campagne « avant » et de la campagne « après » sans se recouvrir.
 
 Aucun harnais n'exige le chemin du venv : il lit `TEST_PYTHON` pour l'interprète utilisé pour
 **lancer** le backend, et défaut à `sys.executable`. Les ports sont alloués dynamiquement

@@ -31,9 +31,6 @@ if hasattr(sys.stdout, "reconfigure"):
 PROJECT = HERE.parent
 TEST_PY = Path(os.getenv("TEST_PYTHON", sys.executable))
 LOGS = HERE / "metrics"
-PORT = 8171
-STUB_PORT = 8199
-BASE = f"http://127.0.0.1:{PORT}"
 MAX_CONCURRENT = 2
 RATE_LIMIT = 6
 
@@ -41,6 +38,9 @@ import llm_stub  # noqa: E402
 import netkit  # noqa: E402
 from ram_watch import RamWatcher  # noqa: E402
 
+# Ports alloues par l'OS : le harnais doit etre rejouable meme si un backend precedent dort.
+PORT, STUB_PORT = netkit.free_ports(2)
+BASE = f"http://127.0.0.1:{PORT}"
 netkit.require_free(PORT, STUB_PORT)
 
 results = []
