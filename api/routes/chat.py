@@ -56,9 +56,10 @@ _boot_error: Dict[str, Optional[str]] = {"detail": None}
 # Panne du fournisseur LLM detectee en cours de service (cle revoquee, modele retire, quota
 # gratuit du jour epuise) : ni un retry ni un nouvel envoi ne peut la resoudre dans l'heure,
 # donc le pipeline est declare non pret et les questions sont refusees avant l'appel.
-# `until` porte l'heure de reprise_communiquee_par_le_fournisseur pour un blocage temporaire
-# a l'echelle d'une journee (quota journalier) : le verrou se leve seul, sans redemarrage.
-_provider_error: Dict[str, Any] = {"detail": None, "kind": None, "until": None}
+# `until` porte la duree de blocage — annoncee par le fournisseur ou supputee par nous.
+# `announced` distingue les deux : une heure de reprise ne s'affiche que si le fournisseur
+# l'a vraiment communiquee (en-tete de reset ou « try again in … »), jamais sur une supputation.
+_provider_error: Dict[str, Any] = {"detail": None, "kind": None, "until": None, "announced": None}
 
 # File d'attente bornee : au-dela du semaphore, quelques visiteurs peuvent attendre leur tour,
 # mais le nombre d'attentes est plafonne pour ne pas empiler des requetes sans fin sur un
@@ -76,10 +77,8 @@ PROVIDER_CAUSES = {
         "auth": "la clé API du fournisseur d'IA côté serveur est invalide ou révoquée",
         "forbidden": "le compte du fournisseur d'IA côté serveur n'a pas accès à ce modèle",
         "model_missing": "le modèle demandé n'existe plus chez le fournisseur côté serveur",
-        "quota_day": "le quota gratuit quotidien du fournisseur d'IA est épuisé (il se "
-                     "réinitialise à minuit UTC)",
-        "quota_jour": "le quota gratuit quotidien du fournisseur d'IA est épuisé (il se "
-                      "réinitialise à minuit UTC)",
+        "quota_day": "le quota gratuit quotidien du fournisseur d'IA est épuisé",
+        "quota_jour": "le quota gratuit quotidien du fournisseur d'IA est épuisé",
         "quota_tokens": "le volume quotidien de tokens du quota gratuit est atteint",
         "network": "le serveur ne parvient pas à joindre le fournisseur d'IA",
         "blocked": "l'accès au fournisseur d'IA est bloqué par un filtre réseau",
@@ -94,8 +93,8 @@ PROVIDER_CAUSES = {
         "auth": "the AI provider API key on the server side is invalid or revoked",
         "forbidden": "the provider account on the server side cannot access this model",
         "model_missing": "the requested model no longer exists at the server-side provider",
-        "quota_day": "the provider's free daily quota is exhausted (it resets at midnight UTC)",
-        "quota_jour": "the provider's free daily quota is exhausted (it resets at midnight UTC)",
+        "quota_day": "the provider's free daily quota is exhausted",
+        "quota_jour": "the provider's free daily quota is exhausted",
         "quota_tokens": "the free daily token volume has been reached",
         "network": "the server cannot reach the AI provider",
         "blocked": "access to the AI provider is blocked by a network filter",
@@ -124,13 +123,32 @@ def clear_provider_block() -> None:
     _provider_error["detail"] = None
     _provider_error["kind"] = None
     _provider_error["until"] = None
+    # Sans cette remise a zero, l'heure annoncee par un quota epuise voyagerait jusqu'a un
+    # blocage sans rapport (cle revoquee) et mentirait au visiteur sur la reprise.
+    _provider_error["announced"] = None
+
+
+def resume_hint(language: str) -> str:
+    """Heure de reprise uniquement quand le fournisseur l'a annoncee — sinon rien.
+
+    Mesure reelle (2026-12-25) : les compteurs gratuits Groq sont par modele et glissants
+    (remises a zero lues a +19 h 26 m et +16 h 19 m), donc « a minuit UTC » etait une garantie
+    non documentee. Un instant UTC absolu est affiche, pas un compte a rebours : la banniere
+    est recalculee a chaque clic et un decompte fige deviendrait faux silencieusement.
+    """
+    until = _provider_error.get("until")
+    if not until or not _provider_error.get("announced"):
+        return ""
+    if (language or "").lower().startswith("en"):
+        return f" (the provider announces a resumption around {time.strftime('%H:%M UTC', time.gmtime(until))})"
+    return f" (reprise annoncee vers {time.strftime('%H:%M UTC', time.gmtime(until))})"
 
 
 def provider_text(language: str) -> str:
     table = USER_MESSAGES["en" if (language or "").lower().startswith("en") else "fr"]
     causes = PROVIDER_CAUSES["en" if (language or "").lower().startswith("en") else "fr"]
     cause = causes.get(_provider_error["kind"] or "unknown", causes["unknown"])
-    return table["provider"].format(cause=cause)
+    return table["provider"].format(cause=cause + resume_hint(language))
 
 
 USER_MESSAGES = {
@@ -241,14 +259,23 @@ def note_permanent_provider_failure(request_id: str, exc: BaseException) -> Opti
     if not describe_exception(exc)["provider_error"] and not details.get("provider_error"):
         return None
     _provider_error["detail"] = f"{details['meaning']} (http={details['http_status']})"[:200]
-    _provider_error["kind"] = details.get("code", "unknown")
+    code = details.get("code", "unknown")
     # Un quota journalier porte une heure de reprise : le verrou se leve tout seul, une cle
     # revoquee ne se releve jamais toute seule.
-    if _provider_error["kind"] in ("quota_day", "quota_jour", "quota_tokens"):
-        reset = details.get("retry_after") or _seconds_to_utc_midnight()
-        _provider_error["until"] = time.time() + float(reset)
+    if code in ("quota_day", "quota_jour", "quota_tokens"):
+        # « quota_jour » vient du releve local, « quota_day » du 429 du fournisseur : le visiteur
+        # voit la meme cause, l'API doit donc exposer un seul code de classe pour l'afficher.
+        _provider_error["kind"] = "quota_tokens" if code == "quota_tokens" else "quota_day"
+        release, announced = (llm.next_release() if code != "quota_tokens" else (None, False))
+        if release is None:
+            reset = details.get("retry_after") or _seconds_to_utc_midnight()
+            release, announced = time.time() + float(reset), bool(details.get("resume_announced"))
+        _provider_error["until"] = release
+        _provider_error["announced"] = announced
     else:
+        _provider_error["kind"] = code
         _provider_error["until"] = None
+        _provider_error["announced"] = None
     _pipeline_ready.clear()
     log().error(f"[{request_id}] fournisseur LLM hors service: "
                 f"{_provider_error['detail']} — readiness abaissee, questions refusees avant appel "
@@ -373,9 +400,22 @@ async def ready():
             "boot_error": _boot_error["detail"],
             "provider_error": _provider_error["detail"],
             "provider_kind": _provider_error["kind"],
+            # Champ omis (None) quand aucune reprise n'a ete annoncee par le fournisseur :
+            # l'UI n'a alors rien d'honnete a afficher, et l'abstention est plus vraie qu'une
+            # heure calculee par nous.
             "provider_resumes_at": (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(_provider_error["until"]))
-                                    if active and _provider_error.get("until") else None),
+                                    if active and _provider_error.get("until")
+                                    and _provider_error.get("announced") else None),
             "vector_store_backend": status.get("vector_store", {}).get("backend"),
+            # Mode de classement reel (cosine seule ou fusion lexicale) : une mesure de qualite
+            # publique doit pouvoir dire quelle configuration a repondu.
+            "retrieval": status.get("vector_store", {}).get("retrieval"),
+            # Sante de la base : une reconstruction de secours qui a reussi ne doit pas rester
+            # invisible, sinon la veille verrait un 200 la ou le service vient de tomber et se
+            # retablir.
+            "vector_error": status.get("vector_store", {}).get("error"),
+            "vector_search_errors": status.get("vector_store", {}).get("search_errors"),
+            "vector_recovery_attempts": status.get("vector_store", {}).get("recovery_attempts"),
             "points": status.get("vector_store", {}).get("points"),
             "index_origin": status.get("vector_store", {}).get("index_origin"),
             "sources": status.get("vector_store", {}).get("source_files"),

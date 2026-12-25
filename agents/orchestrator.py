@@ -53,6 +53,10 @@ MAX_TOKENS = int(os.getenv("MAX_TOKENS", "1024"))
 ROUTER_MAX_TOKENS = int(os.getenv("ROUTER_MAX_TOKENS", "32"))
 JUDGE_MAX_TOKENS = int(os.getenv("JUDGE_MAX_TOKENS", "300"))
 
+# Marqueur partage entre web_search_node et generation_prompts : c'est lui qui distingue
+# une reponse appuye sur le PDF d'une reponse appuyee sur un resume web non verifie.
+WEB_CONTEXT_MARKER = "[Données web complémentaires, hors base documentaire interne]"
+
 _graphs: Dict[str, Any] = {}
 
 
@@ -171,15 +175,9 @@ def retrieve_node(state: AgentState) -> Dict[str, Any]:
     }
 
 
-def grade_documents_route(state: AgentState) -> Literal["generate", "web_search"]:
-    """Le routeur decide si les documents locaux ou l'historique suffisent."""
-    request_id = state.get("request_id", "-")
-
-    if not state.get("context"):
-        log().info(f"[{request_id}] routeur: aucun contexte documentaire, tentative de recherche web")
-        return "web_search"
-
-    prompt = f"""Analyse la question, l'historique conversationnel et le contexte documentaire.
+def router_prompt(state: AgentState) -> str:
+    """Prompt de grading — construction isolée pour que le benchmark teste le texte reel."""
+    return f"""Analyse la question, l'historique conversationnel et le contexte documentaire.
 
 Tu dois répondre UNIQUEMENT par 'OUI' ou 'NON'.
 
@@ -199,6 +197,17 @@ Question actuelle :
 Contexte documentaire :
 {state['context'][:6000]}
 """
+
+
+def grade_documents_route(state: AgentState) -> Literal["generate", "web_search"]:
+    """Le routeur decide si les documents locaux ou l'historique suffisent."""
+    request_id = state.get("request_id", "-")
+
+    if not state.get("context"):
+        log().info(f"[{request_id}] routeur: aucun contexte documentaire, tentative de recherche web")
+        return "web_search"
+
+    prompt = router_prompt(state)
 
     try:
         decision = call_llm(request_id, "router", prompt=prompt,
@@ -223,9 +232,11 @@ def web_search_node(state: AgentState) -> Dict[str, Any]:
     du contexte et des sources. Sinon une question hors sujet recoit quand meme 8
     passages (le score cosine ne separe pas le pertinent de l'etranger, voir
     logs/score_bands.json) et la reponse s'invente des citations de pages sans
-    rapport. Mesure logs/grader_decisions.json : 12/12 questions pertinentes
-    gardent leur contexte, 11/11 hors sujet ou hors document passent ici, donc ce
-    filtre n'a provoque aucun faux refus.
+    rapport. Mesure evaluation/metrics/grader_decisions.json (phase 0, routeur Claude) :
+    12/12 questions pertinentes gardent leur contexte, 11/11 hors sujet ou hors document
+    passent ici, donc ce filtre n'a provoque aucun faux refus. Re-emission sur le routeur Groq
+    bloquee par le plafond reel du fournisseur (429 « tokens per day », trace
+    evaluation/metrics/groq_quota_cut.json) : a rejouer apres la remise a zero glissante.
     """
     request_id = state.get("request_id", "-")
     web_context = ""
@@ -251,19 +262,37 @@ def web_search_node(state: AgentState) -> Dict[str, Any]:
             "steps": state.get("steps", []) + ["Web Search: aucune source publique trouvée"],
         }
 
+    # L'etiquette doit interdire toute confusion avec une citation du PDF : cette phrase est
+    # affichee telle quelle dans le bloc "Sources", et le visiteur n'a aucun moyen de savoir
+    # que le texte vient d'ailleurs si elle porte le meme format que les pages locales.
+    language = state.get("response_language", "fr")
+    caveat = ("non vérifié dans le PDF NovaTech" if language != "en"
+              else "not verified against the NovaTech PDF")
     return {
-        "context": f"[Données web complémentaires, hors base documentaire interne] :\n{web_context}",
-        "sources": ["Web (DuckDuckGo Instant Answer)"],
+        "context": f"{WEB_CONTEXT_MARKER} :\n{web_context}",
+        "sources": [f"Web (DuckDuckGo) — {caveat}"],
         "steps": state.get("steps", []) + ["Web Search Fallback"],
     }
 
 
-def generate_node(state: AgentState) -> Dict[str, Any]:
-    request_id = state.get("request_id", "-")
+def generation_prompts(state: AgentState) -> tuple:
+    """(systeme, question) transmis au generateur, avec la regle de preuve qui change selon
+    qu'un contexte documentaire a ete trouve ou non."""
     language = state.get("response_language", "fr")
     context = state.get("context", "")
 
-    if context:
+    if context.startswith(WEB_CONTEXT_MARKER):
+        # Le generateur ne doit pas presenter un resume DuckDuckGo comme un fait tire des
+        # documents NovaTech : la regle de preuve change, sinon la reponse prend le meme ton
+        # affirmatif qu'une citation de page.
+        evidence_rule = (
+            "Le contexte fourni provient d'une recherche web publique, PAS des documents "
+            "NovaTech. Annonce en une phrase que cette information n'a pas été trouvée dans la "
+            "base documentaire et qu'elle vient d'une source web non vérifiée. Cite le web "
+            "comme source unique, n'attribue AUCUNE page du PDF à ces éléments, et n'ajoute "
+            "aucun chiffre que le contexte ne contient pas."
+        )
+    elif context:
         evidence_rule = (
             "N'utilise QUE le contexte documentaire fourni. Cite précisément les valeurs "
             "(chiffres, durées, pourcentages) telles qu'elles apparaissent dans le document. "
@@ -297,6 +326,12 @@ Question actuelle :
 
 Réponds maintenant à la question de l'utilisateur.
 """
+    return system_prompt, user_prompt
+
+
+def generate_node(state: AgentState) -> Dict[str, Any]:
+    request_id = state.get("request_id", "-")
+    system_prompt, user_prompt = generation_prompts(state)
 
     with step(request_id, "generate", llm.PROVIDER, model=llm.role_models("generate")[0]) as info:
         final_answer = call_llm(request_id, "generate", max_tokens=MAX_TOKENS,
@@ -313,11 +348,8 @@ Réponds maintenant à la question de l'utilisateur.
     }
 
 
-def evaluate_node(state: AgentState) -> Dict[str, Any]:
-    """LLM-as-judge. Une panne ici ne doit jamais faire echouer la reponse."""
-    request_id = state.get("request_id", "-")
-
-    eval_prompt = f"""Tu es un évaluateur qualité pour un système RAG.
+def judge_prompt(state: AgentState) -> str:
+    return f"""Tu es un évaluateur qualité pour un système RAG.
 Évalue la réponse selon 3 critères entre 0 et 1 :
 - faithfulness : fidélité au contexte fourni, sans hallucination
 - relevance : pertinence par rapport à la question
@@ -337,8 +369,13 @@ Réponse :
 Format attendu :
 {{"faithfulness": 0.9, "relevance": 0.8, "completeness": 0.7}}"""
 
+
+def evaluate_node(state: AgentState) -> Dict[str, Any]:
+    """LLM-as-judge. Une panne ici ne doit jamais faire echouer la reponse."""
+    request_id = state.get("request_id", "-")
+
     try:
-        raw = call_llm(request_id, "evaluate", prompt=eval_prompt,
+        raw = call_llm(request_id, "evaluate", prompt=judge_prompt(state),
                        max_tokens=JUDGE_MAX_TOKENS, optional=True)
         start, end = raw.find("{"), raw.rfind("}")
         if start == -1 or end <= start:

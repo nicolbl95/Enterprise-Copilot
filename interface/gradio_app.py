@@ -106,9 +106,11 @@ TEXTS = {
 * **RAG d’entreprise** : recherche sémantique dans une base documentaire interne (PDF NovaTech).
 * **Qdrant local embarqué** : base vectorielle rechargée depuis l’index versionné et reconstruite automatiquement quand cet index manque, est corrompu ou périmé — sans service externe ni secret.
 * **Embeddings BAAI/bge-small-en-v1.5** (384 dims) : modèle chargé une seule fois par processus.
+* **Classement hybride** : score cosine fusionné avec un BM25 calculé sur le texte déjà stocké dans l’index (`RETRIEVAL_HYBRID_ALPHA=0,1`), sans service externe ni ré-encodage — rappel hors-jeu mesuré 0,867 → 0,933.
 * **Groq — offre gratuite** : génération `openai/gpt-oss-120b`, routage et évaluation `openai/gpt-oss-20b`, avec bascule automatique sur le modèle de secours.
-* **Zéro service payant** : aucun abonnement, aucun crédit à recharger ; l’application s’auto-limit sous les quotas gratuits quotidiens du fournisseur.
+* **Zéro service payant** : aucun abonnement, aucun crédit à recharger ; l’application s’auto-limite sous les quotas gratuits quotidiens du fournisseur.
 * **LangGraph** : orchestration multi-agents avec retrieval, grading, génération et évaluation.
+* **Recherche web de dernier recours** : quand le routeur juge les passages insuffisants, un résumé public (DuckDuckGo) peut être proposé — sa source est alors marquée « non vérifié dans le PDF NovaTech », jamais présentée comme une page du document.
 * **FastAPI + Gradio** : backend REST interne séparé, interface publique sans authentification.
 * **Langfuse (optionnel)** : télémétrie isolée, une panne n’interrompt jamais une réponse.
 * **LLM-as-judge** : scoring fidélité, pertinence, complétude.
@@ -188,9 +190,11 @@ TEXTS = {
 - **Enterprise RAG**: semantic search over internal company documentation (NovaTech PDF).
 - **Embedded local Qdrant**: vector store loaded from the versioned index and rebuilt automatically when that index is missing, corrupt or out of date — no external service, no secret required.
 - **BAAI/bge-small-en-v1.5 embeddings** (384 dims): the model is loaded once per process.
+- **Hybrid ranking**: the cosine score is fused with a BM25 computed on the text already stored in the index (`RETRIEVAL_HYBRID_ALPHA=0.1`) — no external service, no re-encoding; measured held-out recall 0.867 → 0.933.
 - **Groq, free tier**: generation with `openai/gpt-oss-120b`, routing and evaluation with `openai/gpt-oss-20b`, automatic failover to the backup model.
 - **No paid service**: no subscription, no credits to top up — the app self-limits below the provider's free daily quotas.
 - **LangGraph**: multi-agent orchestration across retrieval, grading, generation and evaluation.
+- **Last-resort web search**: when the router judges the passages insufficient, a public summary (DuckDuckGo) may be offered — its source is labelled "not verified against the NovaTech PDF" and never presented as a document page.
 - **FastAPI + Gradio**: separate internal REST backend, public interface with no authentication.
 - **Langfuse (optional)**: isolated telemetry — an outage never interrupts an answer.
 - **LLM-as-judge**: faithfulness, relevance and completeness scoring.
@@ -526,26 +530,26 @@ BLOCKED_REASONS = {
         "auth": "la clé API du fournisseur est invalide ou révoquée",
         "forbidden": "le fournisseur refuse l'accès à ce modèle",
         "model_missing": "le modèle configuré n'existe pas pour cette clé",
-        "quota_day": "le quota gratuit quotidien du fournisseur est épuisé (retour à "
-                     "minuit UTC, sans intervention)",
-        "quota_jour": "le quota gratuit quotidien du fournisseur est épuisé (retour à "
-                      "minuit UTC, sans intervention)",
+        "quota_day": "le quota gratuit quotidien du fournisseur est épuisé",
+        "quota_jour": "le quota gratuit quotidien du fournisseur est épuisé",
         "quota_tokens": "le volume quotidien de tokens du quota gratuit est atteint",
         "network": "le serveur ne parvient pas à joindre le fournisseur",
         "other": "le fournisseur de génération refuse les requêtes",
+        # Absent de la cause par défaut : la banniere ne doit citer une heure que quand
+        # /ready en porte une annoncee par le fournisseur lui-meme.
+        "resumes": " (reprise annoncée vers {time})",
     },
     "en": {
         "billing": "the paid provider credits are exhausted",
         "auth": "the provider API key is invalid or revoked",
         "forbidden": "the provider refuses access to this model",
         "model_missing": "the configured model does not exist for this key",
-        "quota_day": "the provider's free daily quota is exhausted (back at midnight UTC, "
-                     "no intervention needed)",
-        "quota_jour": "the provider's free daily quota is exhausted (back at midnight UTC, "
-                      "no intervention needed)",
+        "quota_day": "the provider's free daily quota is exhausted",
+        "quota_jour": "the provider's free daily quota is exhausted",
         "quota_tokens": "the free daily token volume has been reached",
         "network": "the server cannot reach the provider",
         "other": "the generation provider is rejecting requests",
+        "resumes": " (the provider announces a resumption around {time})",
     },
 }
 
@@ -553,7 +557,11 @@ BLOCKED_REASONS = {
 def status_line(ui, lang: str, ready: bool, payload: Dict[str, Any]) -> str:
     """Bannière d'état : vert si opérationnel, rouge si le fournisseur est hors service,
     sinon « initialisation ». Annoncer une initialisation qui n'aboutira jamais enverrait
-    les visiteurs cliquer « Envoyer » dans le vide."""
+    les visiteurs cliquer « Envoyer » dans le vide.
+
+    L'heure de reprise vient de /ready et n'y figure que si le fournisseur l'a annoncée :
+    l'interface ne recompte donc jamais une réinitialisation qu'aucune documentation ne garantit.
+    """
     if ready:
         roles = payload.get("roles") or {}
         model = payload.get("model") or (roles.get("generate") or ["-"])[0]
@@ -561,7 +569,11 @@ def status_line(ui, lang: str, ready: bool, payload: Dict[str, Any]) -> str:
     kind = payload.get("provider_kind")
     if kind:
         reasons = BLOCKED_REASONS[lang]
-        return ui["blocked"].format(reason=reasons.get(kind, reasons["other"]))
+        reason = reasons.get(kind, reasons["other"])
+        stamp = payload.get("provider_resumes_at")
+        if isinstance(stamp, str) and len(stamp) >= 16:
+            reason += reasons["resumes"].format(time=stamp[11:16])
+        return ui["blocked"].format(reason=reason)
     return ui["initializing"]
 
 

@@ -23,7 +23,7 @@ import re
 import threading
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional
 
 import httpx
 from dotenv import load_dotenv
@@ -31,7 +31,7 @@ from dotenv import load_dotenv
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(PROJECT_ROOT / ".env")
 
-from core.telemetry import describe_exception, log, step  # noqa: E402
+from core.telemetry import describe_exception, log, redact, step  # noqa: E402
 
 PROVIDER = (os.getenv("LLM_PROVIDER", "groq") or "groq").strip().lower()
 
@@ -69,7 +69,14 @@ TRANSIENT_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
 MODEL_GONE_MARKERS = ("model is not available", "model_not_found", "is not a valid model",
                       "does not exist", "unsupported model")
 DAY_QUOTA_MARKERS = ("today's request limit", "today's requests limit", "daily", "per day",
-                     "requests_day", "hourly limit")
+                     "requests_day", "rpd", "tpd")
+# « per minute » et « per hour » sont des plafonds temporaires : les traiter comme un quota
+# du jour figerait la demonstration jusqu'a minuit pour un 429 qui se releve en 60 secondes.
+# Un 429 qui cite une fenetre « par jour » n'est pas forcement un verrou quotidien : mesure
+# reelle (2026-12-25), Groq a refuse une generation sur « tokens per day (TPD) ... Please try
+# again in 4m24s » — la fenetre est glissante. Verrouiller le modele jusqu'a minuit sur ce
+# message supprimerait 20 heures de demonstration gratuite pour un creux de 4 minutes.
+DAY_LOCK_SECONDS = float(os.getenv("LLM_DAY_LOCK_SECONDS", "3600"))
 BILLING_MARKERS = ("credit balance is too low", "purchase credits", "insufficient credits",
                    "billing", "exceeded your current quota")
 
@@ -93,7 +100,8 @@ class LLMError(RuntimeError):
     def __init__(self, message: str, *, status: Optional[int] = None, code: str = "unknown",
                  kind: str = "unknown", retryable: bool = False, meaning: str = "",
                  model: Optional[str] = None, provider: Optional[str] = None,
-                 retry_after: Optional[float] = None, chain: str = "") -> None:
+                 retry_after: Optional[float] = None, chain: str = "",
+                 resume_announced: bool = False) -> None:
         super().__init__(message)
         self.status_code = status
         self.code = code
@@ -103,6 +111,10 @@ class LLMError(RuntimeError):
         self.model = model
         self.provider = provider or PROVIDER
         self.retry_after = retry_after
+        # `retry_after` sert a fermer le circuit ; `resume_announced` dit si cette duree vient
+        # du fournisseur (en-tete ou phrase « try again in … ») ou de notre supputation. Une
+        # heure de reprise n'affichee au visiteur que si elle est annoncee : voir BLOC 5.
+        self.resume_announced = resume_announced
         self.chain = chain
 
 
@@ -172,6 +184,10 @@ class _Ledger:
     apres un redemarrage, le compteur repart de zero alors que le quota Groq, lui, ne
     s'est pas reinitialise. C'est le 429 du fournisseur qui reprend alors la main, pas
     ce rele — la distinction est consignee dans le rapport de cloture.
+
+    Le blocage est par modele : chez Groq le quota journalier est declare « par modele et
+    par compte », donc epuiser le modele leger du routeur ne dit rien de celui du
+    generateur. Un blocage global refuserait des questions qu'il reste possible de traiter.
     """
 
     def __init__(self) -> None:
@@ -179,8 +195,6 @@ class _Ledger:
         self._day = _today()
         self._models: Dict[str, Dict[str, Any]] = {}
         self._requests: Dict[str, Dict[str, Any]] = {}
-        self.blocked_until: float = 0.0
-        self.block_reason: Optional[str] = None
 
     def day(self) -> str:
         if _today() != self._day:
@@ -191,16 +205,25 @@ class _Ledger:
 
     def model(self, model: str) -> Dict[str, Any]:
         entry = self._models.setdefault(model, {"requests": 0, "tokens": 0, "errors": 0,
-                                                "reset_at": None})
+                                                "reset_at": None, "blocked_until": 0.0,
+                                                "block_reason": None, "block_announced": False,
+                                                "provider_quota": {}})
         return entry
+
+    def note_provider_quota(self, model: str, reading: Dict[str, str]) -> None:
+        """Conserve la derniere lecture du quota telle que vue par le fournisseur."""
+        if not reading:
+            return
+        with self._lock:
+            self.model(model)["provider_quota"] = reading
 
     def try_reserve(self, model: str) -> Optional[str]:
         """Reserve un droit d'appel, ou explique pourquoi l'appel est impossible."""
         self.day()
         with self._lock:
-            if self.blocked_until > time.time():
-                return "quota_jour"
             entry = self.model(model)
+            if entry["blocked_until"] > time.time():
+                return "quota_jour"
             if entry["requests"] >= DAILY_REQUEST_LIMIT:
                 return "quota_jour"
             if entry["tokens"] >= DAILY_TOKEN_LIMIT:
@@ -232,16 +255,52 @@ class _Ledger:
             if reset_in:
                 entry["reset_at"] = time.time() + reset_in
 
-    def clear_block_if_recovered(self) -> None:
-        """Un appel reussi prouve que le blocage precedent est leve (quota remis, reseau revenu)."""
+    def clear_block_if_recovered(self, model: str) -> None:
+        """Un appel reussi prouve que le blocage precedent de ce modele est leve."""
         with self._lock:
-            if self.block_reason and self.blocked_until <= time.time():
-                self.block_reason = None
+            entry = self.model(model)
+            if entry["block_reason"] and entry["blocked_until"] <= time.time():
+                entry["block_reason"] = None
 
-    def block_day(self, reset_in: float) -> None:
+    def block_day(self, model: str, reset_in: float, announced: bool = False) -> None:
+        """Verrouille un modele jusqu'a la reprise du quota — en disant si Groq l'a annoncee.
+
+        `announced` vaut seulement quand la duree vient du fournisseur (en-tete de reset ou
+        phrase « try again in … »). Sans ce drapeau, l'API ne peut pas distinguer une heure
+        communiquee d'une supputation locale, et repasserait une estimation comme une garantie.
+        """
         with self._lock:
-            self.blocked_until = max(self.blocked_until, time.time() + reset_in)
-            self.block_reason = "quota_jour"
+            entry = self.model(model)
+            until = time.time() + reset_in
+            if until >= entry["blocked_until"]:
+                entry["blocked_until"] = until
+                entry["block_announced"] = announced
+            entry["block_reason"] = "quota_jour"
+
+    def block_info(self, model: str) -> tuple:
+        """(secondes restantes, reprise annoncee) du verrou en cours — (None, False) sinon."""
+        with self._lock:
+            entry = self.model(model)
+            left = entry["blocked_until"] - time.time()
+            if left <= 0:
+                return None, False
+            return max(1.0, left), bool(entry.get("block_announced"))
+
+    def next_release(self) -> tuple:
+        """(epoch de la premiere levee de verrou, annoncee par le fournisseur) — (None, False) sinon.
+
+        La reprise reelle du service est la premiere fenetre libre de la chaine, pas la derniere :
+        annoncer 07:00 alors qu'un modele du role sera libre a 03:40 ferait attendre au visiteur un
+        creneau qu'il peut deja utiliser.
+        """
+        with self._lock:
+            now = time.time()
+            live = [(e["blocked_until"], bool(e.get("block_announced")))
+                    for e in self._models.values()
+                    if e["block_reason"] and e["blocked_until"] > now]
+            if not live:
+                return None, False
+            return min(live)
 
     def begin_request(self, request_id: str) -> Dict[str, Any]:
         with self._lock:
@@ -263,21 +322,31 @@ class _Ledger:
 
     def snapshot(self) -> Dict[str, Any]:
         self.day()
+        now = time.time()
         with self._lock:
+            models: Dict[str, Dict[str, Any]] = {}
+            for name, entry in self._models.items():
+                live = dict(entry)
+                expired = live["blocked_until"] <= now
+                live["blocked_until"] = None if expired else round(live["blocked_until"], 1)
+                live["block_reason"] = None if expired else live["block_reason"]
+                live["block_announced"] = False if expired else live.get("block_announced", False)
+                models[name] = live
             return {
                 "provider": PROVIDER,
                 "day_utc": self._day,
-                "models": {m: dict(v) for m, v in self._models.items()},
+                "models": models,
                 "daily_request_limit": DAILY_REQUEST_LIMIT,
                 "daily_token_limit": DAILY_TOKEN_LIMIT,
-                "blocked_until": round(self.blocked_until, 1) if self.blocked_until > time.time() else None,
-                "block_reason": self.block_reason if self.blocked_until > time.time() else None,
+                "blocked_models": sorted(m for m, v in models.items() if v["block_reason"]),
             }
 
-    def clear_block(self) -> None:
+    def clear_block(self, model: Optional[str] = None) -> None:
         with self._lock:
-            self.blocked_until = 0.0
-            self.block_reason = None
+            for name, entry in self._models.items():
+                if model in (None, name):
+                    entry["blocked_until"] = 0.0
+                    entry["block_reason"] = None
 
 
 def _today() -> str:
@@ -310,6 +379,11 @@ def quota_snapshot() -> Dict[str, Any]:
     return _ledger.snapshot()
 
 
+def next_release() -> tuple:
+    """(epoch, reprise annoncee par le fournisseur) de la premiere fenetre libre de la chaine."""
+    return _ledger.next_release()
+
+
 # ============================================================
 # 3. TRANSPORT
 # ============================================================
@@ -340,22 +414,76 @@ def _json_error(payload: Any) -> str:
     return str(payload)[:300]
 
 
-def _retry_after(headers: httpx.Headers) -> Optional[float]:
-    raw = headers.get("retry-after") or headers.get("x-ratelimit-reset-requests")
-    if not raw:
+def _duration_seconds(raw: Any) -> Optional[float]:
+    """Convertit une duree Groq en secondes.
+
+    Mesure reelle (2026-12-25) : Groq n'envoie pas des secondes mais des durees humaines —
+    « 4.515s » sur un 429 tokens/minute, « 17h2m24s » sur l'en-tete de remise a zero
+    quotidienne. Un `float()` direct echoue sur ces deux formes et le blocage retomberait
+    sur l'estimation par defaut au lieu de l'heure vraiment annoncee par le fournisseur.
+    """
+    if raw is None:
+        return None
+    text = str(raw).strip().lower()
+    if not text:
         return None
     try:
-        return max(0.0, float(raw))
+        return max(0.0, float(text.rstrip("s")))
     except ValueError:
+        pass
+    parts = dict((unit, float(value)) for value, unit
+                 in re.findall(r"(\d+(?:\.\d+)?)\s*([hms])", text))
+    if not parts:
         return None
+    return round(parts.get("h", 0.0) * 3600 + parts.get("m", 0.0) * 60 + parts.get("s", 0.0), 3)
+
+
+def _prose_wait(detail: str) -> Optional[float]:
+    """Attente annoncee dans le message du fournisseur, en secondes.
+
+    Groq nomme la fenetre vraiment depassee dans ce texte (« Please try again in 4m24.3s »
+    pour un plafond TPD) alors que ses en-tetes `x-ratelimit-reset-*` décrivent les fenetres
+    superposees minute/heure/jour. Pour departager un creux passager d'un verrou quotidien,
+    seule l'attente que le fournisseur associe au refus est fiable.
+    """
+    match = re.search(r"try again (?:in|after)\s+([0-9]+(?:\.[0-9]+)?\s*[hms]"
+                      r"(?:\s*[0-9]+(?:\.[0-9]+)?\s*[hms])*)", detail or "", re.IGNORECASE)
+    return _duration_seconds(match.group(1)) if match else None
+
+
+def _announced_wait(headers: Any, detail: str) -> Optional[float]:
+    prose = _prose_wait(detail)
+    return prose if prose is not None else _retry_after(headers)
+
+
+def _locks_the_day(wait: Optional[float]) -> bool:
+    """Vrai seulement si l'attente annoncee est a l'echelle du jour restant.
+
+    Une attente absente vaut verrou quotidien : les marqueurs de texte (« today's requests
+    limit », « requests_day ») l'emportent alors, et sous-estimer le delai enverrait chaque
+    visiteur rappeler un modele ferme jusqu'a minuit.
+    """
+    return wait is None or wait >= DAY_LOCK_SECONDS
+
+
+def _retry_after(headers: httpx.Headers) -> Optional[float]:
+    # Mesure reelle (2026-12-25) : un 429 « tokens per minute » ne porte pas de `retry-after`,
+    # mais `x-ratelimit-reset-tokens` — sans cette lecture, le retry attendrait 1 s alors que
+    # le fournisseur demande 4,5 s, et la question suivante serait encore refusee.
+    for name in ("retry-after", "x-ratelimit-reset-tokens", "x-ratelimit-reset-requests"):
+        value = _duration_seconds(headers.get(name))
+        if value is not None:
+            return value
+    return None
 
 
 def _reset_day(headers: httpx.Headers) -> Optional[float]:
-    raw = headers.get("x-ratelimit-reset-requests-day") or headers.get("x-ratelimit-reset-tokens-day")
-    try:
-        return max(1.0, float(raw)) if raw else None
-    except ValueError:
-        return None
+    for name in ("x-ratelimit-reset-requests-day", "x-ratelimit-reset-tokens-day",
+                 "x-ratelimit-reset-requests"):
+        value = _duration_seconds(headers.get(name))
+        if value is not None:
+            return max(1.0, value)
+    return None
 
 
 def classify_response(response: httpx.Response, model: str, provider: str) -> LLMError:
@@ -367,7 +495,9 @@ def classify_response(response: httpx.Response, model: str, provider: str) -> LL
     except Exception:
         detail = re.sub(r"\s+", " ", body)[:220]
     low = detail.lower()
-    text = f"{provider} {kind_label(status)} : {detail}"[:300]
+    # Le corps du fournisseur porte son identifiant d'organisation : la phrase est utile au
+    # diagnostic, l'identifiant ne doit sortir ni des journaux ni des artefacts versionnes.
+    text = f"{provider} {kind_label(status)} : {redact(detail)}"[:300]
 
     if status == 401:
         return LLMError(text, status=status, code="auth", kind="permanent",
@@ -388,13 +518,26 @@ def classify_response(response: httpx.Response, model: str, provider: str) -> LL
                         meaning="credits payants du fournisseur epuises", model=model,
                         provider=provider)
     if status == 429:
-        day = any(m in low for m in DAY_QUOTA_MARKERS)
-        return LLMError(text, status=status, code="quota_day" if day else "rate_limit",
-                        kind="permanent" if day else "transient", retryable=not day,
-                        meaning=("quota journalier gratuit atteint : le compteur se "
-                                 "reinitialise a minuit UTC" if day else
-                                 "debit limite : trop de requetes simultannees"),
-                        model=model, provider=provider, retry_after=_retry_after(response.headers))
+        wait = _announced_wait(response.headers, detail)
+        day = any(m in low for m in DAY_QUOTA_MARKERS) and _locks_the_day(wait)
+        if day:
+            # Une heure de reprise n'est promise au visiteur que si le fournisseur l'a
+            # lui-meme annoncee (en-tete de reset ou phrase « try again in … »). Mesure
+            # 2026-12-25 : les compteurs gratuits sont glissants et par modele, donc aucune
+            # « reinitialisation a minuit UTC » n'est garantie.
+            announced = _reset_day(response.headers) is not None or wait is not None
+            return LLMError(text, status=status, code="quota_day", kind="permanent",
+                            retryable=False,
+                            meaning="quota journalier gratuit atteint : le compteur du "
+                                    "fournisseur est glissant, la reprise se fait seule",
+                            model=model, provider=provider,
+                            retry_after=_reset_day(response.headers) or wait
+                                        or _seconds_to_midnight(),
+                            resume_announced=announced)
+        return LLMError(text, status=status, code="rate_limit", kind="transient",
+                        retryable=True,
+                        meaning="debit limite : trop de requetes simultannees",
+                        model=model, provider=provider, retry_after=wait)
     if status in TRANSIENT_STATUS:
         return LLMError(text, status=status, code="upstream", kind="transient", retryable=True,
                         meaning=f"fournisseur momentanement indisponible (HTTP {status})",
@@ -470,11 +613,13 @@ def _read(provider: str, payload: Dict[str, Any]) -> Dict[str, Any]:
 
 def complete(request_id: str, kind: str, *, system: str = "", prompt: str = "",
              max_tokens: int = 1024, temperature: float = 0.0, optional: bool = False,
-             history: Optional[Sequence[Dict[str, str]]] = None) -> str:
+             model: Optional[str] = None) -> str:
     """Genere un texte pour une fonction du pipeline, en choisissant fournisseur et modele.
 
     `optional=True` marque les appels de second rang (routeur, evaluateur) : si le budget
     de la question est atteint, ils se retirent au lieu de faire echouer la reponse.
+    `model` force un modele unique, sans secours : le benchmark a besoin d'isoler chaque
+    modele, ce que le choix automatique ne permet pas d'observer.
     """
     if not prompt.strip():
         raise LLMError("prompt vide transmis au generateur", code="unknown", kind="unknown",
@@ -494,34 +639,50 @@ def complete(request_id: str, kind: str, *, system: str = "", prompt: str = "",
 
     tried: List[str] = []
     last: Optional[LLMError] = None
-    for model in role_models(kind):
-        provider = "anthropic" if model.startswith("claude") else "groq"
-        blocked = _ledger.try_reserve(model)
+    candidates = [model] if model else role_models(kind)
+    for index, candidate in enumerate(candidates):
+        provider = "anthropic" if candidate.startswith("claude") else "groq"
+        blocked = _ledger.try_reserve(candidate)
         if blocked:
-            last = LLMError(f"quota local {blocked} pour {model}", code=blocked,
+            # Le verrou vient d'un 429 precedent : la reprise qu'il porte est celle que le
+            # fournisseur avait annoncee, et c'est elle que l'API doit repeter au visiteur.
+            left, announced = _ledger.block_info(candidate)
+            last = LLMError(f"quota local {blocked} pour {candidate}", code=blocked,
                             kind="permanent" if blocked != "reserve_epuisee" else "transient",
                             meaning="quota journalier du modele epuise avant l'appel",
-                            model=model, provider=provider)
+                            model=candidate, provider=provider,
+                            retry_after=left, resume_announced=announced)
+            # Un appel de second rang ne migre pas sur le modele du generateur : le routeur et
+            # le juge payeraient le quota journalier lourd au detriment des questions suivantes.
+            if optional and index == 0:
+                raise last
             continue
-        tried.append(model)
+        tried.append(candidate)
         tokens = max(max_tokens, MIN_COMPLETION_TOKENS) if provider == "groq" else max_tokens
         try:
-            return _attempt(request_id, kind, provider, model, system, prompt,
+            return _attempt(request_id, kind, provider, candidate, system, prompt,
                             tokens, temperature)
         except LLMError as exc:
             last = exc
             if exc.code == "network":
-                _ledger.refund(model)
+                _ledger.refund(candidate)
             if exc.code == "model_missing":
-                log().warning(f"[{request_id}] {kind}: modele {model} retire de la liste "
+                log().warning(f"[{request_id}] {kind}: modele {candidate} retire de la liste "
                               f"fournisseur, bascule sur le secours gratuit")
                 continue
-            if exc.code in ("auth", "billing", "forbidden", "quota_day", "quota_jour",
-                            "quota_tokens", "budget"):
+            if exc.code in ("auth", "billing", "forbidden", "budget"):
                 raise
+            if exc.code in ("quota_day", "quota_jour", "quota_tokens"):
+                _ledger.block_day(candidate, exc.retry_after or _seconds_to_midnight(),
+                                  bool(getattr(exc, "resume_announced", False)))
+                log().warning(f"[{request_id}] {kind}: quota journalier atteint sur {candidate} "
+                              f"(http={exc.status_code}), secours gratuit{' refuse' if optional and index == 0 else ' tente'}")
+                if optional and index == 0:
+                    raise
+                continue
             if exc.kind != "transient":
                 raise
-            log().warning(f"[{request_id}] {kind}: {model} epuise ({exc.code}), "
+            log().warning(f"[{request_id}] {kind}: {candidate} epuise ({exc.code}), "
                           f"tentative du secours gratuit")
             continue
 
@@ -560,8 +721,6 @@ def _attempt(request_id: str, kind: str, provider: str, model: str, system: str,
         except LLMError as exc:
             last_error = exc
             if not exc.retryable or attempt >= LLM_MAX_ATTEMPTS:
-                if exc.code == "quota_day":
-                    _ledger.block_day(exc.retry_after or _seconds_to_midnight())
                 raise
             delay = min(max(exc.retry_after or 1.0, 1.0), LLM_RETRY_WAIT_MAX)
             log().warning(f"[{request_id}] {provider}.{kind} retry dans {delay:.1f}s "
@@ -594,9 +753,13 @@ def _attempt(request_id: str, kind: str, provider: str, model: str, system: str,
         usage = {"model": model, "input": result["input"], "output": result["output"],
                  "reasoning": result["reasoning"], "total": result["input"] + result["output"],
                  "latency_ms": round(elapsed * 1000, 1)}
+        remaining = _quota_headers(getattr(response, "headers", None))
+        if remaining:
+            usage["quota"] = remaining
+            _ledger.note_provider_quota(model, remaining)
         _ledger.note_usage(model, usage["total"], _reset_day_safe(getattr(response, "headers", None)))
         _ledger.note_call(request_id, kind, usage)
-        _ledger.clear_block_if_recovered()
+        _ledger.clear_block_if_recovered(model)
         return result["text"]
 
     raise last_error or LLMError("appel modele interrompu", code="unknown", kind="unknown")
@@ -612,6 +775,32 @@ def _reset_day_safe(headers: Any) -> Optional[float]:
         return _reset_day(headers)
     except Exception:
         return None
+
+
+# Le rele du quota cote fournisseur est la seule mesure fiable : notre rele local repart de
+# zero a chaque redemarrage du conteneur, pas celui de Groq. Ces en-tetes arrivent sur la
+# reponse de completion (jamais sur GET /models, verifie) et ne contiennent aucun secret.
+QUOTA_HEADER_LABELS = {
+    "x-ratelimit-limit-requests": "limit_requests",
+    "x-ratelimit-remaining-requests": "remaining_requests",
+    "x-ratelimit-remaining-requests-day": "remaining_requests_day",
+    "x-ratelimit-limit-tokens": "limit_tokens",
+    "x-ratelimit-remaining-tokens": "remaining_tokens",
+    "x-ratelimit-remaining-tokens-day": "remaining_tokens_day",
+    "x-ratelimit-reset-requests": "reset_requests_s",
+    "x-ratelimit-reset-requests-day": "reset_requests_day_s",
+}
+
+
+def _quota_headers(headers: Any) -> Dict[str, str]:
+    if headers is None:
+        return {}
+    out: Dict[str, str] = {}
+    for name, label in QUOTA_HEADER_LABELS.items():
+        raw = headers.get(name)
+        if raw is not None:
+            out[label] = str(raw)[:24]
+    return out
 
 
 # ============================================================
@@ -692,6 +881,9 @@ def classify_llm_error(exc: BaseException) -> Dict[str, Any]:
             "provider": link.provider,
             "provider_error": True,
             "retry_after": link.retry_after,
+            # `getattr` et non un acces direct : un objet d'erreur venu d'un autre module
+            # (instance d'une autre classe) n'a pas necessairement ce champ.
+            "resume_announced": bool(getattr(link, "resume_announced", False)),
         })
         return info
 
@@ -704,6 +896,7 @@ def classify_llm_error(exc: BaseException) -> Dict[str, Any]:
     info["provider"] = PROVIDER
     info["provider_error"] = from_provider
     info["retry_after"] = None
+    info["resume_announced"] = False
 
     if status == 401:
         info.update(kind="permanent", code="auth", meaning="cle API invalide ou revoquee")
@@ -715,12 +908,20 @@ def classify_llm_error(exc: BaseException) -> Dict[str, Any]:
         info.update(kind="permanent", code="billing", meaning="credits du fournisseur epuises",
                     retryable=False)
     elif status == 429:
-        day = any(m in text for m in DAY_QUOTA_MARKERS)
+        wait = _prose_wait(text)
+        day = any(m in text for m in DAY_QUOTA_MARKERS) and _locks_the_day(wait)
         info.update(kind="permanent" if day else "transient",
                     code="quota_day" if day else "rate_limit",
                     meaning=("quota journalier gratuit atteint" if day else
                              "debit limite : trop de requetes"),
                     retryable=not day)
+        if day:
+            info["retry_after"] = wait or _seconds_to_midnight()
+            # Sans attente lisible dans le message, l'heure n'est qu'une supputation : elle
+            # ne doit pas etre presentee au visiteur comme une reprise annoncee.
+            info["resume_announced"] = wait is not None
+        elif wait is not None:
+            info["retry_after"] = wait
     elif info["error_type"] in ("APIConnectionError", "APITimeoutError", "ConnectError",
                                 "ReadTimeout", "ConnectTimeout"):
         info.update(kind="transient", code="network", retryable=True,
@@ -734,7 +935,21 @@ def _provider_link(exc: BaseException):
     seen, current = set(), exc
     while current is not None and id(current) not in seen:
         seen.add(id(current))
-        if isinstance(current, LLMError):
+        if _looks_like_llm_error(current):
             return current
         current = current.__cause__ or current.__context__
     return None
+
+
+def _looks_like_llm_error(exc: BaseException) -> bool:
+    """Reconnait un LLMError meme si le module a ete importe deux fois.
+
+    Mesure dans le harnais : `core.graph` est recharge apres une purge de `sys.modules`, donc
+    la classe `LLMError` du nouveau module n'est pas celle de l'ancien. Un `isinstance` rate
+    alors le maillon et le `retry-after` announce par le fournisseur est remplace par une
+    estimation jusqu'a minuit — le visiteur attendrait 17 h pour une reprise de 70 minutes.
+    """
+    if isinstance(exc, LLMError):
+        return True
+    module = type(exc).__module__ or ""
+    return module.endswith("core.llm") and hasattr(exc, "code") and hasattr(exc, "meaning")

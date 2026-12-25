@@ -10,6 +10,7 @@ marques comme sensibles.
 
 import logging
 import os
+import re
 import sys
 import time
 from contextlib import contextmanager
@@ -26,6 +27,40 @@ PROVIDER_MODULE_MARKERS = ("core.llm", "anthropic", "groq", "openai")
 
 _HTTP_STATUS_ATTRS = ("status_code", "status", "code")
 
+# Identifiants que le fournisseur lui-meme ecrit dans ses messages d'erreur. Un 429 Groq gratuit
+# enonce `in organization org_01kv…` : cette chaine remonte dans `describe_exception`, donc dans
+# les journaux du Space — or ceux-ci sont lisibles via l'API de logs. Masquee a la source, elle
+# ne peut plus finir dans un artefact versionne ni dans une capture de diagnostic.
+_SECRET_PATTERNS = (
+    (re.compile(r"org_[A-Za-z0-9]{8,}"), "org_redige"),
+    (re.compile(r"gsk_[A-Za-z0-9_\-]{8,}"), "groq_key_redigee"),
+    (re.compile(r"sk-ant-[A-Za-z0-9_\-]{8,}"), "anthropic_key_redigee"),
+    (re.compile(r"\bsk-[A-Za-z0-9_\-]{12,}"), "cle_redigee"),
+    (re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._\-]{12,}"), "Bearer token_redige"),
+    (re.compile(r"eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{5,}\.[A-Za-z0-9_\-]{5,}"), "jwt_redige"),
+)
+
+
+def redact(value: Any) -> Any:
+    """Remplace toute empreinte de secret ou d'identifiant de compte croisee dans une chaine."""
+    if not isinstance(value, str):
+        return value
+    for pattern, token in _SECRET_PATTERNS:
+        value = pattern.sub(token, value)
+    return value
+
+
+class _RedactingFilter(logging.Filter):
+    """Filet de securite : aucune ligne ne sort du logger sans passer par `redact`."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.msg = redact(record.msg)
+        if isinstance(record.args, dict):
+            record.args = {k: redact(v) for k, v in record.args.items()}
+        elif record.args:
+            record.args = tuple(redact(a) for a in record.args)
+        return True
+
 
 def configure_logging() -> logging.Logger:
     logger = logging.getLogger(LOGGER_NAME)
@@ -34,14 +69,29 @@ def configure_logging() -> logging.Logger:
 
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(logging.Formatter("%(asctime)s | %(levelname)-7s | %(message)s"))
+    handler.addFilter(_RedactingFilter())
     logger.addHandler(handler)
     logger.setLevel(os.getenv("LOG_LEVEL", "INFO").upper())
     logger.propagate = False
     return logger
 
 
+def format_line(message: object, *args: Any) -> str:
+    """Ce que le handler ecrirait, exactement — pour qu'un gate puisse prouver le masque."""
+    record = logging.LogRecord(LOGGER_NAME, logging.INFO, __file__, 1, message, args, None)
+    _RedactingFilter().filter(record)
+    return record.getMessage()
+
+
 def log() -> logging.Logger:
-    return logging.getLogger(LOGGER_NAME)
+    logger = logging.getLogger(LOGGER_NAME)
+    # Configuration paresseuse : sans ce garde-fou, un processus qui importe `core.telemetry`
+    # sans appeler `configure_logging()` (c'etait le cas du backend uvicorn) ne voyait passer que
+    # WARNING et plus, via le handler de dernier recours — les traces `step_start`, l'heure de
+    # demarrage du pipeline et les lignes `chat session=` disparaissaient des logs du conteneur.
+    if not logger.handlers:
+        return configure_logging()
+    return logger
 
 
 def exception_chain(exc: BaseException) -> list:
@@ -75,8 +125,8 @@ def describe_exception(exc: BaseException) -> Dict[str, Any]:
             break
     return {
         "error_type": type(source).__name__,
-        "error": str(source)[:400],
-        "exception_chain": " <- ".join(f"{type(l).__name__}: {l}" for l in links),
+        "error": redact(str(source)[:400]),
+        "exception_chain": redact(" <- ".join(f"{type(l).__name__}: {l}" for l in links)),
         "http_status": status,
         "provider_error": provider is not None,
         "chain_modules": [type(l).__module__ or "" for l in links],

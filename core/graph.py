@@ -85,7 +85,7 @@ def agentic_rag_node(state: CopilotState) -> CopilotState:
     agents/orchestrator.py gère :
     - retrieval Qdrant
     - routage / grading
-    - génération Claude
+    - génération Groq (fournisseur configure par core/llm.py)
     - mémoire conversationnelle
     - évaluation LLM-as-judge
     - langue de réponse FR / EN
