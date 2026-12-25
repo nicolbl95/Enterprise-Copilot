@@ -1,15 +1,11 @@
 {
   "provenance": {
-    "git_sha": "25e02f6",
+    "git_sha": "4d73332",
     "tree": "arbre modifie",
-    "drift": [
-      "core/vector_store.py",
-      "agents/orchestrator.py",
-      "core/llm.py",
-      "core/telemetry.py"
-    ],
-    "utc": "2026-12-25T20:38:01Z",
+    "drift": [],
+    "utc": "2026-12-25T20:40:35Z",
     "python": "3.14.6",
+    "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
     "provider_calls": 0,
     "interpreter": "python.exe",
     "platform": "Windows-11-10.0.26300-SP0"

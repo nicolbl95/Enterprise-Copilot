@@ -1,15 +1,11 @@
 {
   "provenance": {
-    "git_sha": "25e02f6",
+    "git_sha": "4d73332",
     "tree": "arbre modifie",
-    "drift": [
-      "core/vector_store.py",
-      "agents/orchestrator.py",
-      "core/llm.py",
-      "core/telemetry.py"
-    ],
-    "utc": "2026-12-25T20:35:31Z",
+    "drift": [],
+    "utc": "2026-12-25T20:40:33Z",
     "python": "3.14.6",
+    "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
     "index": "novatech_index.json",
     "passages": 69,
     "top_k": 8,
@@ -481,10 +477,10 @@
       "EN headcount"
     ],
     "adopted_alpha": 0.1,
-    "search_ms_median_local": 2.48,
-    "search_ms_max_local": 7.79,
-    "embed_ms_median_local": 37.8,
-    "embed_ms_warmup_local": 14162.4,
+    "search_ms_median_local": 2.72,
+    "search_ms_max_local": 11.99,
+    "embed_ms_median_local": 50.4,
+    "embed_ms_warmup_local": 12386.9,
     "lexical_cache_incremental_mib": 0.415,
     "lexical_cache_pinned_private_mib": 0.0,
     "alpha_ram_amplitude_mib": 0.0,
@@ -504,32 +500,32 @@
       "incremental_mib": 0.415,
       "tracemalloc_mib": 0.414,
       "with_cache": {
-        "working_set_mib": 580.6,
-        "private_mib": 1115.5
+        "working_set_mib": 492.4,
+        "private_mib": 1116.3
       },
       "cache_relache": {
-        "working_set_mib": 565.8,
-        "private_mib": 1115.5
+        "working_set_mib": 492.4,
+        "private_mib": 1116.3
       },
       "retabli": {
-        "working_set_mib": 567.4,
-        "private_mib": 1116.7
+        "working_set_mib": 493.5,
+        "private_mib": 1117.5
       },
       "private_delta_mib": 0.0,
-      "working_set_delta_mib": 14.8
+      "working_set_delta_mib": 0.0
     },
     "alpha_ram_stability": {
       "alpha_0": {
-        "private_mib": 1116.7,
-        "working_set_mib": 567.4
+        "private_mib": 1117.5,
+        "working_set_mib": 432.5
       },
       "alpha_0_1": {
-        "private_mib": 1116.7,
-        "working_set_mib": 567.4
+        "private_mib": 1117.5,
+        "working_set_mib": 432.5
       },
       "alpha_1": {
-        "private_mib": 1116.7,
-        "working_set_mib": 559.2
+        "private_mib": 1117.5,
+        "working_set_mib": 432.6
       },
       "private_mib_amplitude": 0.0
     }

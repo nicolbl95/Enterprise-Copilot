@@ -316,7 +316,7 @@ rappelle le comportement cosine seule de la phase 1.
 | Questions non récupérables | « EN payment » — le fait n'apparaît qu'au **63ᵉ** des 69 passages | + « EN headcount » (rang 17) | mesuré |
 | Contrôle de surapprentissage | Δ recall TUNED→HELDOUT = −0,067, Δ MRR = **+0,194** | −0,133 / +0,098 | mesuré |
 | Latence de la recherche vectorielle | médiane **31,9 ms**, max 40,1 ms (top-8, encodage de la requete inclus) | 31,0 / 33,2 ms | mesuré |
-| Coût propre au classement fusionné | médiane **2,48 ms**, max 7,79 ms (recherches sur requêtes pré-encodées, 69 passages classés, backend embarqué local) | 0 (classement Qdrant) | mesuré (`hybrid_ab.json`, réémis 2026-12-25) |
+| Coût propre au classement fusionné | médiane **2,72 ms**, max 11,99 ms (recherches sur requêtes pré-encodées, 69 passages classés, backend embarqué local) | 0 (classement Qdrant) | mesuré (`hybrid_ab.json`, réémis 2026-12-25 sur l'arbre versionné) |
 | Memoire du cache lexical | **+0,415 MiB** d'objets Python, 0 MiB au releve processus, identique pour α = 0 / 0,1 / 1 | — | mesuré (object walk 0,415 / tracemalloc 0,414 + releve RAM) |
 | Passages uniques / redondants | 5,9 pages uniques, 0,3 paire redondante pour top-8 | 6,3 / 0,2 | mesuré |
 | Contexte rendu au générateur | 5 073 caractères ≈ **1 409 tokens** par question | 4 987 / 1 385 | mesuré en caractères, tokens **estimés** (÷ ≈3,6) |
@@ -541,7 +541,7 @@ campagnes ne sont pas closes, le verdict reste **partiel** — voir §Limites co
 
 Le **classement hybride cosine + BM25** est mesuré et **adopté** à 0,1 depuis
 `evaluation/metrics/hybrid_ab.json` (tableau « qualité documentaire » plus haut) : rappel HELDOUT
-0,867 → 0,933, aucune question perdue, +2,5 ms de classement, +0,4 MiB de mémoire. La sonde
+0,867 → 0,933, aucune question perdue, +2,7 ms de classement, +0,4 MiB de mémoire. La sonde
 préalable, hors dépôt, donnait le même gain ; la reprise à travers `vector_store.search()` l'a
 confirmé et a rendu le chiffre citable comme comportement de production. `RETRIEVAL_HYBRID_ALPHA`
 reste un levier : à 0 le chemin Qdrant cosine seul de la phase 1 est rejoué à l'identique.

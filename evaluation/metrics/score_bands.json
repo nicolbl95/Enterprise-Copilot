@@ -952,15 +952,10 @@
     "corpus": 69
   },
   "provenance": {
-    "git_sha": "25e02f6",
-    "tree": "arbre modifie",
-    "drift": [
-      "core/vector_store.py",
-      "agents/orchestrator.py",
-      "core/llm.py",
-      "core/telemetry.py"
-    ],
-    "utc": "2026-12-25T20:35:03Z",
+    "git_sha": "4d73332",
+    "tree": "propre",
+    "drift": [],
+    "utc": "2026-12-25T20:40:06Z",
     "python": "3.14.6",
     "provider_calls": 0
   }
