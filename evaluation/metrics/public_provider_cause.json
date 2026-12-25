@@ -1,0 +1,34 @@
+{
+  "provenance": {
+    "git_sha": "c4f584e",
+    "tree": "arbre modifie",
+    "drift": [],
+    "utc": "2026-12-25T21:10:59Z",
+    "python": "3.14.6",
+    "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
+    "provider_calls": 0,
+    "mesure": "boutique publique Gradio, visiteur anonyme, aucun token"
+  },
+  "observations": [
+    {
+      "revision_servie": "99e0ad044ad7b198df8ebded5aa5f8e331d74a57",
+      "question": "Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?",
+      "delai_s": 0.49,
+      "banniere_visiteur": "🛑 **Démonstration indisponible** — la clé API du fournisseur est invalide ou révoquée. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requêtes. Ce n'est pas résolvable en réessayant : l'opérateur doit rétablir le compte.",
+      "cause_annoncee": "auth",
+      "cause_reelle": "aucune variable GROQ_API_KEY dans le conteneur du Space",
+      "constat": "fausse cause : le visiteur est invite a retablir un compte alors que rien n'a ete configure dans le conteneur",
+      "fuites_detectees": []
+    },
+    {
+      "revision_servie": "533603e89a6362f141bec1f59450f675c58f3e32",
+      "question": "Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?",
+      "delai_s": 0.64,
+      "banniere_visiteur": "🛑 **Démonstration indisponible** — la clé API du fournisseur n'a jamais été configurée dans le conteneur. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requêtes. Ce n'est pas résolvable en réessayant : l'opérateur doit rétablir le compte.",
+      "cause_annoncee": "key_missing",
+      "cause_reelle": "aucune variable GROQ_API_KEY dans le conteneur du Space",
+      "constat": "cause vraie affichee : l'absence de cle est nommee comme telle",
+      "fuites_detectees": []
+    }
+  ]
+}

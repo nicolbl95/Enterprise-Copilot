@@ -1,6 +1,16 @@
 {
-  "passed": 15,
-  "total": 15,
+  "passed": 17,
+  "total": 17,
+  "provenance": {
+    "git_sha": "c4f584e",
+    "tree": "arbre modifie",
+    "drift": [],
+    "utc": "2026-12-25T21:17:42Z",
+    "python": "3.14.6",
+    "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
+    "provider_calls": 0,
+    "fournisseur": "panne rejouee par llm_stub.py (HTTP 402 a l'application, aucun appel payant)"
+  },
   "results": [
     {
       "label": "premier visiteur sur credits epuises -> echec honnete qui nomme la cause, jamais 500",
@@ -26,6 +36,16 @@
       "label": "banniere [en] nomme la panne au lieu d'annoncer une initialisation",
       "ok": true,
       "detail": "🛑 **Demo unavailable** — the paid provider credits are exhausted. The knowledge base stays loaded, but no answer can be generated while the provider rejects requests. Retrying will not help: the opera"
+    },
+    {
+      "label": "banniere [fr] : cle absente et cle revoquee sont deux causes distinctes",
+      "ok": true,
+      "detail": "{'absente': \"🛑 **Démonstration indisponible** — la clé API du fournisseur n'a jamais été configurée dans le conteneur. La base documentaire res\", 'revoquee': '🛑 **Démonstration indisponible** — la clé API du fournisseur est invalide ou révoquée. La base documentaire reste chargée, mais au'}"
+    },
+    {
+      "label": "banniere [en] : cle absente et cle revoquee sont deux causes distinctes",
+      "ok": true,
+      "detail": "{'absente': '🛑 **Demo unavailable** — the provider API key was never configured in this container. The knowledge base stays loaded, but no answ', 'revoquee': '🛑 **Demo unavailable** — the provider API key is invalid or revoked. The knowledge base stays loaded, but no answer can be generat'}"
     },
     {
       "label": "zone de saisie et bouton desactives tant que le generateur est hors service",

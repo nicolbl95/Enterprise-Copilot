@@ -3,7 +3,7 @@
     {
       "label": "reconstruction automatique sans index preexistant",
       "ok": true,
-      "detail": "24.4s points=69"
+      "detail": "45.5s points=69"
     },
     {
       "label": "aucune dependance Qdrant Cloud au demarrage",
@@ -18,7 +18,7 @@
     {
       "label": "rechargement plus rapide que la reconstruction",
       "ok": true,
-      "detail": "charge=18.2s rebuild=24.4s"
+      "detail": "charge=39.5s rebuild=45.5s"
     },
     {
       "label": "index corrompu ecarte puis reconstruit (jamais utilise partiel)",
@@ -28,7 +28,7 @@
     {
       "label": "le port ne sert aucune requete tant que le pipeline n'est pas pret",
       "ok": true,
-      "detail": "10 sondes avant le 200, codes inattendus=[]"
+      "detail": "36 sondes avant le 200, codes inattendus=[]"
     },
     {
       "label": "aucune question ne recoit une reponse inventee ni une erreur 500",
@@ -38,7 +38,7 @@
     {
       "label": "apres le boot : reponse reelle avec source, ou refus qui nomme sa cause",
       "ok": true,
-      "detail": "{\"answer\": \"Selon le tableau des **Remises et Conditions Partenaires** (NovaTech.pdf — p. 12) :\\n\\n- **Engagement pluriannuel de 36 mois** → **remise de 28 %**.\", \"sources\": [\"NovaTech.pdf — p. 12\", \""
+      "detail": "{\"detail\": \"🛑 Le générateur de réponses est hors service : les crédits payants du fournisseur d'IA côté serveur sont épuisés. Réessayez plus tard : réenvoyer la question maintenant ne peut pas amélior"
     },
     {
       "label": "deux processus lisent le meme index sans verrou ni corruption",
@@ -54,8 +54,8 @@
   "measures": [
     {
       "test": "démarrage à froid sans index (reconstruction complète)",
-      "health_s": 24.4,
-      "store_ready_s": 24.4,
+      "health_s": 45.4,
+      "store_ready_s": 45.5,
       "http": 200,
       "points": 69,
       "origin": "rebuilt",
@@ -66,53 +66,57 @@
       "pipeline_ready": true,
       "provider_kind": null,
       "boot_error": null,
-      "boot_note": "",
-      "boot_log": [],
+      "boot_note": "2026-12-25 15:03:22,205 | INFO    | [boot-a1f43b74] reconstruction de l'index vectoriel depuis C:\\Users\\nicol\\Documents\\GitHub\\Second Project Enterprise-Copilot",
+      "boot_log": [
+        "2026-12-25 15:03:22,205 | INFO    | [boot-a1f43b74] reconstruction de l'index vectoriel depuis C:\\Users\\nicol\\Documents\\GitHub\\Second Project Enterprise-Copilot\\interface\\assets",
+        "2026-12-25 15:03:55,930 | INFO    | [boot-a1f43b74] base vectorielle embarquee prete: 69 vecteurs en 0.7s",
+        "2026-12-25 15:04:03,556 | INFO    | [boot-a1f43b74] pipeline operationnel en 41.4s (base=qdrant_embedded, points=69, provider=groq, modeles={'openai/gpt-oss-120b': True, 'openai/gpt-oss-20b': True})"
+      ],
       "ram": {
-        "peak_total_working_set_mib": 694.8,
-        "peak_single_process_mib": 697.4,
-        "peak_private_mib": 1188.9,
-        "final_total_working_set_mib": 658.4,
+        "peak_total_working_set_mib": 478.6,
+        "peak_single_process_mib": 476.1,
+        "peak_private_mib": 1187.7,
+        "final_total_working_set_mib": 296.4,
         "max_processes_in_tree": 2,
-        "samples": 47
+        "samples": 86
       },
       "index_written": true,
       "index_bytes": 322855
     },
     {
       "test": "redémarrage avec index pré-calculé sur disque",
-      "store_ready_s": 18.2,
+      "store_ready_s": 39.5,
       "points": 69,
       "origin": "preindexed",
       "ram": {
-        "peak_total_working_set_mib": 592.3,
-        "peak_single_process_mib": 589.1,
-        "peak_private_mib": 1135.1,
-        "final_total_working_set_mib": 568.7,
+        "peak_total_working_set_mib": 444.6,
+        "peak_single_process_mib": 441.6,
+        "peak_private_mib": 1133.2,
+        "final_total_working_set_mib": 267.1,
         "max_processes_in_tree": 2,
-        "samples": 36
+        "samples": 76
       },
       "index_bytes": 322855
     },
     {
       "test": "index tronqué sur disque -> rebuild et base operationnelle",
-      "store_ready_s": 24.3,
+      "store_ready_s": 68.2,
       "points": 69,
       "origin": "rebuilt",
-      "rebuild_log": "",
+      "rebuild_log": "2026-12-25 15:04:47,228 | INFO    | [boot-f8e631f4] reconstruction de l'index vectoriel depuis C:\\Users\\nicol\\Documents\\GitHub\\Second Project Enterprise-Copilot",
       "ram": {
-        "peak_total_working_set_mib": 716.8,
-        "peak_single_process_mib": 715.1,
-        "peak_private_mib": 1185.7,
-        "final_total_working_set_mib": 716.8,
+        "peak_total_working_set_mib": 485.8,
+        "peak_single_process_mib": 483.5,
+        "peak_private_mib": 1187.0,
+        "final_total_working_set_mib": 121.6,
         "max_processes_in_tree": 2,
-        "samples": 47
+        "samples": 127
       }
     },
     {
       "test": "question posee avant la fin du build -> refus propre, jamais une reponse inventee",
-      "port_open_s": 22.6,
-      "sondes": 10,
+      "port_open_s": 88.3,
+      "sondes": 36,
       "reponses_avant_le_boot": [],
       "codes_boot": [
         200,
@@ -129,49 +133,49 @@
         "{\"answer\": \"Selon le tableau « Remises et Conditions Partenaires » (NovaTech.pdf — p. 12), l’engagement pluriannuel de **36 mois** bénéficie d’une remise de **2",
         "{\"answer\": \"Selon le tableau « Remises et Conditions Partenaires » (NovaTech.pdf — p. 12), l’engagement pluriannuel de **36 mois** bénéficie d’une remise de **2"
       ],
-      "store_ready_s": 27.9,
-      "after_verdict": "reponse_citee",
+      "store_ready_s": 94.3,
+      "after_verdict": "refus_nomme",
       "provider_kind": null,
       "ram": {
-        "peak_total_working_set_mib": 723.8,
-        "peak_single_process_mib": 720.6,
-        "peak_private_mib": 1188.9,
-        "final_total_working_set_mib": 720.3,
+        "peak_total_working_set_mib": 402.9,
+        "peak_single_process_mib": 402.9,
+        "peak_private_mib": 1170.2,
+        "final_total_working_set_mib": 230.9,
         "max_processes_in_tree": 2,
-        "samples": 56
+        "samples": 177
       }
     },
     {
       "test": "deux backends concurrently sur le meme fichier d'index",
       "store_ready_s": [
-        19.3,
-        19.3
+        111.6,
+        111.6
       ],
       "points": [
         69,
         69
       ],
       "chat_statuses": [
-        200,
-        200
+        503,
+        503
       ],
       "lock_lines": [],
       "ram": [
         {
-          "peak_total_working_set_mib": 533.1,
-          "peak_single_process_mib": 589.6,
-          "peak_private_mib": 1136.6,
-          "final_total_working_set_mib": 503.0,
+          "peak_total_working_set_mib": 323.5,
+          "peak_single_process_mib": 327.4,
+          "peak_private_mib": 1137.5,
+          "final_total_working_set_mib": 181.4,
           "max_processes_in_tree": 2,
-          "samples": 42
+          "samples": 210
         },
         {
-          "peak_total_working_set_mib": 540.3,
-          "peak_single_process_mib": 541.1,
-          "peak_private_mib": 1136.8,
-          "final_total_working_set_mib": 501.0,
+          "peak_total_working_set_mib": 338.3,
+          "peak_single_process_mib": 337.5,
+          "peak_private_mib": 1136.9,
+          "final_total_working_set_mib": 194.4,
           "max_processes_in_tree": 2,
-          "samples": 42
+          "samples": 205
         }
       ]
     },
@@ -185,8 +189,8 @@
   "total": 10,
   "interpreter": "C:\\Users\\nicol\\Documents\\GitHub\\Second Project Enterprise-Copilot\\venv\\Scripts\\python.exe",
   "provenance": {
-    "git_sha": "25e02f6",
-    "utc": "2026-12-25T20:14:39Z",
+    "git_sha": "c4f584e",
+    "utc": "2026-12-25T21:09:21Z",
     "processus": "uvicorn reels (aucun bouchon), environnement lu dans PROJECT/.env"
   },
   "interpreter_version": "3.14.6"
