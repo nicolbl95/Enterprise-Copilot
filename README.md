@@ -333,25 +333,43 @@ Détail : {'detail': '[Errno 104] Connection reset by peer'}
 6 questions sur 6 en échec (0,9 s chacune), aucune source paginée, et le message technique
 interne était affiché au visiteur.
 
-**Après la correction** (sha `28bd7a89`, mesuré 2026-12-24 21:27 puis 21:30 après redémarrage
-de la Space — les deux campagnes sont identiques) :
+**Après la correction** — dernière campagne sur la révision `9f2cdfcc` (GitHub `88098ab`),
+mesurée 2026-12-24 21:53 puis 21:58 après un **redémarrage réel de la Space** (`POST
+/api/spaces/…/restart`, les deux campagnes sont identiques, **6/14**) ; la campagne précédente
+sur `28bd7a89` (21:27 et 21:30, harness à 12 contrôles) donnait déjà 4/12 avec le même motif
+d'échec :
 
 | Grandeur | Valeur mesurée | Nature |
 |---|---|---|
+| Code réellement servi par la Space | 4 marqueurs de la correction retrouvés dans `interface/gradio_app.py` lu en `raw/main` à la révision `9f2cdfcc` (26 940 caractères) | mesuré, production |
 | Réponse HTTP de la page publique, sans token | 200 | mesuré, production |
-| Délai de reprise après veille | 0,5 s | mesuré, production |
+| Délai de reprise après veille | 0,4–0,5 s | mesuré, production |
 | Voyant d'état visible | « 🛑 Démonstration indisponible — les crédits du fournisseur Claude sont épuisés » | mesuré |
 | Langue du voyant après clic sur **EN** | « 🛑 **Demo unavailable** — the Claude provider credits are exhausted » | mesuré |
 | Questions posées (4 FR + 2 EN vierges) | refusées en **0,4–0,5 s**, médiane 0,5 s, max 0,5 s | mesuré |
 | Marqueurs internes dans la réponse (`Traceback`, `Errno`, `.py", line`, `sk-ant`, `Bearer`…) | **0** sur les 6 réponses + le voyant | mesuré |
 | Zone de saisie, bouton « Envoyer », 5 boutons d'exemple | **désactivés** tant que le pipeline n'est pas prêt | mesuré, DOM public |
 | 3 visiteurs simultanés | 3 refus en 0,4–0,5 s, aucune réponse inventée | mesuré |
+| Redémarrage complet de la Space | `PAUSED/BUILDING` → `APP_STARTING` à 15 s → `RUNNING` à 91 s, page publique à 200 dans la foulée (0,5 s) | mesuré, API HF |
 | Démarrage à froid du conteneur | 73 s au total : 58 s avant `app.py`, backend à l'écoute + `/ready` répondu à 68 s, Gradio public à 73 s | mesuré, logs de build/run HF |
+| Démarrage à froid après le redémarrage du 21:50 | 88 s : 68 s avant `app.py`, backend à l'écoute et `/ready` à 503 à 82 s, Gradio public à 88 s | mesuré, logs de run HF |
 | Charges facturées | `cpu-basic` (2 vCPU / 16 Go), 1 réplica, `gcTimeout` 172 800 s — inchangées | mesuré, API HF |
+
+Les journaux du conteneur redémarré (25/12 03:50:05 UTC) confirment ligne à ligne l'état réel :
+
+```
+[boot] Python 3.11.18 | backend http://127.0.0.1:8000 | PORT 7860
+[boot-32c76720] Qdrant Cloud indisponible (desactive (QDRANT_PREFER_CLOUD=false)), repli embarque
+[backend] model.safetensors: downloading bytes: ██████████| 86.7MB, 8.38MB/s
+[boot-32c76720] fournisseur LLM definitivement hors service: credits du fournisseur epuises (http=400) — readiness abaissee, questions refusees avant appel
+[boot] panne definitive du fournisseur apres 0.0s : billing (…) — l'interface l'affiche au visiteur
+GET /ready HTTP/1.1" 503 Service Unavailable        ← répété, jamais 200 tant que le fournisseur refuse
+* Running on local URL:  http://0.0.0.0:7860, with SSR ⚡
+```
 
 Le refus en 0,4 s n'est **pas** une réponse : c'est le verrou fournisseur qui parle avant tout
 appel payant. Les contrôles « question générée avec source paginée » et « trois visiteurs
-obtiennent une réponse citée » sont donc en échec assumé (4/12), et la démonstration ne pourra
+obtiennent une réponse citée » sont donc en échec assumé (6/14), et la démonstration ne pourra
 afficher de réponse réelle que quand le compte Anthropic de la Space sera rétabli — voir
 [Limites connues](#️-limites-connues-aucune-masquée).
 
@@ -386,7 +404,8 @@ déclenchant les endpoints des boutons, ce que `public_probe.py` fait réellemen
   Constaté le 2026-12-24 : les crédits du compte de développement sont épuisés (HTTP 400
   « Your credit balance is too low »). **Mesuré identiquement en production** : la Space,
   avec son propre secret `ANTHROPIC_API_KEY`, reçoit le même HTTP 400 dès `prepare()`
-  (logs du conteneur, 03:16:21 puis 03:29:05), donc la démonstration affiche le bandeau
+  (logs du conteneur, 03:16:21, 03:29:05, puis 03:51:27 après le redémarrage du 21:50 —
+  `req_011CiMmHe38ezNNAi8RECo6U`), donc la démonstration affiche le bandeau
   « indisponible — crédits du fournisseur épuisés » plutôt que de générer. Aucun substitut
   n'a été branché automatiquement : changer de fournisseur ou recharger le compte est une
   décision du propriétaire, pas un correctif technique.
