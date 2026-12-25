@@ -16,10 +16,12 @@ toujours operationnel.
 
 import hashlib
 import json
+import math
 import os
 import re
 import threading
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -48,6 +50,24 @@ COLLECTION_NAME = os.getenv("QDRANT_COLLECTION", "novatech_docs")
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "110"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "20"))
 
+# Fusion vectoriel + lexical. 0 = comportement d'origine (cosine seule, chemin Qdrant
+# inchange). La valeur adoptee vient de evaluation/metrics/hybrid_ab.json : rappel HELDOUT
+# 0,867 -> 0,933 a top-8, aucune question perdue, rappel TUNED intact, +2,8 ms de classement.
+# Elle ne s'applique qu'au backend embarque, seul a disposer du corpus entier.
+RETRIEVAL_HYBRID_ALPHA = float(os.getenv("RETRIEVAL_HYBRID_ALPHA", "0.1"))
+# Termes reduits au meme alphabet que la mesure : sans re-embedding, le lexical ne porte que
+# sur le texte deja versionne dans l'index.
+LEXICAL_TOKENS = re.compile(r"[a-z0-9]+")
+BM25_K1 = 1.5
+BM25_B = 0.75
+
+# Recharge de secours apres une panne de recherche (BLOC 6) : bornee par un nombre de
+# tentatives par processus et par un delai minimal entre deux tentatives. Sans ces deux
+# plafonds, une requete systematiquement invalide relancerait une reconstruction complete a
+# chaque question — le remede couterait alors plus cher que la panne.
+VECTOR_RECOVERY_MAX_ATTEMPTS = int(os.getenv("VECTOR_RECOVERY_MAX_ATTEMPTS", "2"))
+VECTOR_RECOVERY_COOLDOWN_S = float(os.getenv("VECTOR_RECOVERY_COOLDOWN_S", "300"))
+
 INDEX_PATH = Path(os.getenv("VECTOR_INDEX_PATH", str(PROJECT_ROOT / "knowledge" / "novatech_index.json")))
 SOURCE_DIR = Path(os.getenv("KNOWLEDGE_SOURCE_DIR", str(PROJECT_ROOT / "interface" / "assets")))
 
@@ -61,8 +81,14 @@ _state: Dict[str, Any] = {
     "index_origin": None,
     "source_files": [],
     "error": None,
+    "search_errors": 0,
+    "recovery_attempts": 0,
 }
 _client = None
+# Corpus lexical+vectoriel utilise par la fusion (backend embarque uniquement).
+_lexical = None
+# Memoire des tentatives de recharge de secours, par processus.
+_recovery = {"attempts": 0, "last_at": 0.0}
 
 
 class VectorStoreError(RuntimeError):
@@ -364,6 +390,7 @@ def _make_embedded_client(records: Dict[str, Any], request_id: str):
     from qdrant_client.models import Distance as QDistance
     from qdrant_client.models import PointStruct, VectorParams
 
+    global _lexical
     started = time.perf_counter()
     client = QdrantClient(":memory:")
     client.recreate_collection(
@@ -381,12 +408,13 @@ def _make_embedded_client(records: Dict[str, Any], request_id: str):
 
     _state["built_in_s"] = round(time.perf_counter() - started, 2)
     _state["points"] = len(points)
+    _lexical = _build_lexical(records)
     return client
 
 
 def initialise(request_id: str = "-") -> Dict[str, Any]:
     """Met en place la base vectorielle. Idempotent et sur par threads."""
-    global _client
+    global _client, _lexical
     from core.telemetry import log
 
     with _lock:
@@ -394,6 +422,7 @@ def initialise(request_id: str = "-") -> Dict[str, Any]:
             return dict(_state)
 
         _state["error"] = None
+        _lexical = None
         cloud_client, cloud_error = (None, "desactive (QDRANT_PREFER_CLOUD=false)")
         if os.getenv("QDRANT_PREFER_CLOUD", "false").lower() == "true":
             cloud_client, cloud_error = _make_cloud_client()
@@ -402,6 +431,11 @@ def initialise(request_id: str = "-") -> Dict[str, Any]:
             _client = cloud_client
             _state["backend"] = "qdrant_cloud"
             _state["points"] = _client.count(COLLECTION_NAME).count
+            if RETRIEVAL_HYBRID_ALPHA > 0:
+                # Le corpus complet n'est pas charge cote Cloud : la fusion serait un trompe-
+                # l'oeil (le lexical ne voterait que sur les few hits recus). On le dit.
+                log().warning(f"[{request_id}] RETRIEVAL_HYBRID_ALPHA={RETRIEVAL_HYBRID_ALPHA} "
+                              f"ignore : fusion disponible uniquement avec le backend embarque")
             log().info(f"[{request_id}] base vectorielle: Qdrant Cloud, {COLLECTION_NAME}")
             return dict(_state)
 
@@ -431,16 +465,145 @@ def status() -> Dict[str, Any]:
     snapshot["dim"] = VECTOR_DIM
     snapshot["chunking"] = {"chunk_size_words": CHUNK_SIZE, "overlap_words": CHUNK_OVERLAP}
     snapshot["index_path"] = INDEX_PATH.name
+    snapshot["retrieval"] = {
+        "alpha": RETRIEVAL_HYBRID_ALPHA,
+        "mode": ("hybride_cosine_lexicale" if RETRIEVAL_HYBRID_ALPHA > 0 and _lexical is not None
+                 and snapshot.get("backend") == "qdrant_embedded" else "cosine"),
+        "corpus": len(_lexical["meta"]) if _lexical is not None else None,
+    }
     return snapshot
 
 
 # ============================================================
-# 5. RECHERCHE VECTORIELLE
+# 5. RECHERCHE VECTORIELLE (+ lexical si la fusion est activee)
 # ============================================================
+
+def _build_lexical(records: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Indexe le texte et les vecteurs DEJA stockes : pas de re-embedding, pas de service.
+
+    None si le corpus est vide ou sans vecteurs. Les vecteurs restent une liste de listes
+    (~0,5 Mo pour 69 passages de 384 dimensions) ; la cosine est alors calculee par le meme
+    calcul que la mesure evaluation/hybrid_ab.py, ce qui evite deux implementations qui
+    pourraient diverger.
+    """
+    points = records.get("points") or []
+    vectors = [p.get("vector") for p in points]
+    if not points or any(not v or len(v) != VECTOR_DIM for v in vectors):
+        return None
+
+    counts = [Counter(LEXICAL_TOKENS.findall(str(p.get("text") or "").lower())) for p in points]
+    lengths = [sum(c.values()) for c in counts]
+    df = Counter()
+    for c in counts:
+        for term in c:
+            df[term] += 1
+    return {
+        "counts": counts, "lengths": lengths, "df": df, "n": len(points),
+        "mean_len": (sum(lengths) / len(lengths)) or 1.0,
+        "vectors": vectors,
+        "norms": [math.sqrt(sum(x * x for x in v)) or 1.0 for v in vectors],
+        "meta": [{"text": str(p.get("text") or ""), "file_name": p.get("file_name", "source_inconnue"),
+                  "page": p.get("page")} for p in points],
+    }
+
+
+def _lexical_scores(query: str) -> List[float]:
+    """BM25 (k1=1.5, b=0.75) normalise min-max sur 0..1.
+
+    La normalisation n'est pas décorative : un score BM25 brut (0 a ~40) ecraserait totalement
+    une cosine bornee sous 1 des que alpha > 0, et la fusion ne fusionnerait plus rien.
+    """
+    terms = set(LEXICAL_TOKENS.findall((query or "").lower()))
+    raw = []
+    for i, counts in enumerate(_lexical["counts"]):
+        total = 0.0
+        for term in terms:
+            f = counts.get(term, 0)
+            if not f:
+                continue
+            idf = math.log(1 + (_lexical["n"] - _lexical["df"][term] + 0.5)
+                           / (_lexical["df"][term] + 0.5))
+            total += idf * f * (BM25_K1 + 1) / (
+                f + BM25_K1 * (1 - BM25_B + BM25_B * _lexical["lengths"][i] / _lexical["mean_len"]))
+        raw.append(total)
+    hi, lo = max(raw), min(raw)
+    return [((x - lo) / (hi - lo)) if hi > lo else 0.0 for x in raw]
+
+
+def _hybrid_search(query: str, top_k: int, alpha: float) -> List[Dict[str, Any]]:
+    """Classement fusionne, mais le champ `score` rendu reste la cosine.
+
+    Les appelants (agents.orchestrator) filtrent sur SIMILARITY_FLOOR : exposer le score fusionne
+    changerait la signification de ce plancher sans l'avoir mesure. Le fused sert a l'ordre, la
+    cosine a la decision de pertinence.
+    """
+    vector = embed_query(query)
+    cos = []
+    for v, norm in zip(_lexical["vectors"], _lexical["norms"]):
+        cos.append(sum(a * b for a, b in zip(vector, v)) / norm)
+    lex = _lexical_scores(query)
+    fused = [(1 - alpha) * c + alpha * b for c, b in zip(cos, lex)]
+    order = sorted(range(len(fused)), key=lambda i: fused[i], reverse=True)[:max(1, top_k)]
+    return [dict(_lexical["meta"][i], score=round(cos[i], 4), lexical=round(lex[i], 4),
+                 fused=round(fused[i], 4)) for i in order]
+
+
+def _query_locked(query: str, top_k: int) -> List[Dict[str, Any]]:
+    """Un classement, sous le verrou du module — sans decision de panne ni journalisation."""
+    if RETRIEVAL_HYBRID_ALPHA > 0 and _lexical is not None and _state["backend"] == "qdrant_embedded":
+        return _hybrid_search(query, top_k, RETRIEVAL_HYBRID_ALPHA)
+
+    collection = _state["collection"] if _state["backend"] == "qdrant_cloud" else COLLECTION_NAME
+    response = _client.query_points(
+        collection_name=collection,
+        query=embed_query(query),
+        limit=top_k,
+        with_payload=True,
+    )
+    results = []
+    for hit in response.points:
+        payload = hit.payload or {}
+        results.append({
+            "text": payload.get("text", ""),
+            "file_name": payload.get("file_name", "source_inconnue"),
+            "page": payload.get("page"),
+            "score": round(float(hit.score), 4),
+        })
+    return results
+
+
+def _recover(request_id: str, exc: BaseException) -> bool:
+    """Recharge l'index (disque versionne, sinon reconstruction depuis le PDF) apres une panne.
+
+    Retourne True quand le backend est de nouveau operationnel. Les compteurs restent lisibles
+    dans /ready : une demonstration qui se retablit toute seule doit quand meme le dire.
+    """
+    global _client, _lexical
+    from core.telemetry import log
+
+    now = time.time()
+    if (_recovery["attempts"] >= VECTOR_RECOVERY_MAX_ATTEMPTS
+            or now - _recovery["last_at"] < VECTOR_RECOVERY_COOLDOWN_S):
+        return False
+    _recovery["attempts"] += 1
+    _recovery["last_at"] = now
+    _state["recovery_attempts"] = _recovery["attempts"]
+    _client = None
+    _lexical = None
+    try:
+        initialise(request_id)
+    except Exception as inner:  # noqa: BLE001
+        _state["error"] = f"recharge impossible: {type(inner).__name__}: {inner}"[:200]
+        log().error(f"[{request_id}] base vectorielle en echec ({type(exc).__name__}) et recharge "
+                    f"impossible ({type(inner).__name__})")
+        return False
+    log().warning(f"[{request_id}] base vectorielle rechargee apres {type(exc).__name__} "
+                  f"(tentative {_recovery['attempts']}/{VECTOR_RECOVERY_MAX_ATTEMPTS})")
+    return True
+
 
 def search(query: str, top_k: int = 3, request_id: str = "-") -> List[Dict[str, Any]]:
     global _client
-    from core.telemetry import log
 
     with _lock:
         if _client is None:
@@ -450,24 +613,16 @@ def search(query: str, top_k: int = 3, request_id: str = "-") -> List[Dict[str, 
                 _state["error"] = f"{type(exc).__name__}: {exc}"
                 raise VectorStoreError(_state["error"]) from exc
 
-        collection = _state["collection"] if _state["backend"] == "qdrant_cloud" else COLLECTION_NAME
-        response = _client.query_points(
-            collection_name=collection,
-            query=embed_query(query),
-            limit=top_k,
-            with_payload=True,
-        )
-        hits = response.points
+        try:
+            results = _query_locked(query, top_k)
+        except Exception as exc:
+            _state["search_errors"] = int(_state.get("search_errors") or 0) + 1
+            _state["last_search_error"] = f"{type(exc).__name__}: {exc}"[:200]
+            if not _recover(request_id, exc):
+                raise
+            results = _query_locked(query, top_k)
 
-    results = []
-    for hit in hits:
-        payload = hit.payload or {}
-        results.append({
-            "text": payload.get("text", ""),
-            "file_name": payload.get("file_name", "source_inconnue"),
-            "page": payload.get("page"),
-            "score": round(float(hit.score), 4),
-        })
+    from core.telemetry import log
     if not results:
         log().warning(f"[{request_id}] aucun passage rendu par la recherche vectorielle")
     return results
