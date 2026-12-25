@@ -103,12 +103,12 @@ TEXTS = {
 **Ce que démontre cette démo :**
 
 * **RAG d’entreprise** : recherche sémantique dans une base documentaire interne (PDF NovaTech).
-* **Qdrant local embarqué** : base vectorielle reconstruite automatiquement au démarrage, sans service externe ni secret.
+* **Qdrant local embarqué** : base vectorielle rechargée depuis l’index versionné et reconstruite automatiquement quand cet index manque, est corrompu ou périmé — sans service externe ni secret.
 * **Embeddings BAAI/bge-small-en-v1.5** (384 dims) : modèle chargé une seule fois par processus.
 * **Anthropic Claude** : routage, génération et évaluation via l’API Anthropic.
 * **LangGraph** : orchestration multi-agents avec retrieval, grading, génération et évaluation.
 * **FastAPI + Gradio** : backend REST interne séparé, interface publique sans authentification.
-* **Langfuse (optionnel)** : télémétrique isolée, une panne n’interrompt jamais une réponse.
+* **Langfuse (optionnel)** : télémétrie isolée, une panne n’interrompt jamais une réponse.
 * **LLM-as-judge** : scoring fidélité, pertinence, complétude.
 
 ---
@@ -183,7 +183,7 @@ TEXTS = {
 **What this demo demonstrates:**
 
 - **Enterprise RAG**: semantic search over internal company documentation (NovaTech PDF).
-- **Embedded local Qdrant**: vector store rebuilt automatically at startup, no external service and no secret required.
+- **Embedded local Qdrant**: vector store loaded from the versioned index and rebuilt automatically when that index is missing, corrupt or out of date — no external service, no secret required.
 - **BAAI/bge-small-en-v1.5 embeddings** (384 dims): the model is loaded once per process.
 - **Anthropic Claude**: routing, generation and evaluation through the Anthropic API.
 - **LangGraph**: multi-agent orchestration across retrieval, grading, generation and evaluation.

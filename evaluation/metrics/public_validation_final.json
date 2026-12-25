@@ -1,0 +1,104 @@
+{
+ "results": [
+  {
+   "name": "la Space publique repond sans token ni session connectee",
+   "pass": true,
+   "detail": "HTTP 200 apres 0.5s de veille/reprise"
+  },
+  {
+   "name": "l'evenement de chat est exposé par l'interface publique",
+   "pass": true,
+   "detail": "endpoints=['/check_readiness', '/check_readiness_1', '/clear_conversation', '/lambda', '/lambda_1', '/lambda_2', '/lambda_3', '/lambda_4', '/lambda_5', '/lambda_6', '/respond', '/respond_1']"
+  },
+  {
+   "name": "les boutons de langue sont atteignables sans authentification",
+   "pass": true,
+   "detail": "switchers={'fr': '/lambda_5', 'en': '/lambda_6'}"
+  },
+  {
+   "name": "certif FR: reponse generee avec source paginee, sans trace interne",
+   "pass": false,
+   "detail": "0.4s cite=False fait_verifie=False langue_ok=True fuite=[] extrait=\"🛑 **Démonstration indisponible** — les crédits du fournisseur Claude sont épuisés. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requêtes. Ce n'est pas résolvable en réessayant : l'opérateur doit rétablir le compte.\""
+  },
+  {
+   "name": "remise 36: reponse generee avec source paginee, sans trace interne",
+   "pass": false,
+   "detail": "0.5s cite=False fait_verifie=False langue_ok=True fuite=[] extrait=\"🛑 **Démonstration indisponible** — les crédits du fournisseur Claude sont épuisés. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requêtes. Ce n'est pas résolvable en réessayant : l'opérateur doit rétablir le compte.\""
+  },
+  {
+   "name": "chiffrement: reponse generee avec source paginee, sans trace interne",
+   "pass": false,
+   "detail": "0.5s cite=False fait_verifie=False langue_ok=True fuite=[] extrait=\"🛑 **Démonstration indisponible** — les crédits du fournisseur Claude sont épuisés. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requêtes. Ce n'est pas résolvable en réessayant : l'opérateur doit rétablir le compte.\""
+  },
+  {
+   "name": "SLA BC (vierge): reponse generee avec source paginee, sans trace interne",
+   "pass": false,
+   "detail": "0.4s cite=False fait_verifie=False langue_ok=True fuite=[] extrait=\"🛑 **Démonstration indisponible** — les crédits du fournisseur Claude sont épuisés. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requêtes. Ce n'est pas résolvable en réessayant : l'opérateur doit rétablir le compte.\""
+  },
+  {
+   "name": "EN patching: reponse generee avec source paginee, sans trace interne",
+   "pass": false,
+   "detail": "0.5s cite=False fait_verifie=False langue_ok=True fuite=[] extrait='🛑 **Demo unavailable** — the Claude provider credits are exhausted. The knowledge base stays loaded, but no answer can be generated while the provider rejects requests. Retrying will not help: the operator must restore the account.'"
+  },
+  {
+   "name": "EN retention (vierge): reponse generee avec source paginee, sans trace interne",
+   "pass": false,
+   "detail": "0.5s cite=False fait_verifie=False langue_ok=True fuite=[] extrait='🛑 **Demo unavailable** — the Claude provider credits are exhausted. The knowledge base stays loaded, but no answer can be generated while the provider rejects requests. Retrying will not help: the operator must restore the account.'"
+  },
+  {
+   "name": "fournisseur LLM disponible sur la Space",
+   "pass": false,
+   "detail": "questions bloquees par le verrou fournisseur: ['certif FR', 'remise 36', 'chiffrement', 'SLA BC (vierge)', 'EN patching', 'EN retention (vierge)']"
+  },
+  {
+   "name": "trois visiteurs simultanes obtiennent tous une reponse citee",
+   "pass": false,
+   "detail": "0/3 reponses avec source en 0.5s latences=[0.5, 0.5, 0.5]"
+  },
+  {
+   "name": "le voyant public nomme la cause sans trace interne",
+   "pass": true,
+   "detail": "fuite=[] extrait='🛑 **Demo unavailable** — the Claude provider credits are exhausted. The knowledge base stays loaded, but no answer can be generated while the provider rejects requests. Retrying will not help: the operator must restore the account.'"
+  }
+ ],
+ "summary": {
+  "space": "nicolbl95/enterprise-knowledge-copilot",
+  "base": "https://nicolbl95-enterprise-knowledge-copilot.hf.space",
+  "wake_seconds": 0.5,
+  "latency_seconds": [
+   0.4,
+   0.5,
+   0.5,
+   0.4,
+   0.5,
+   0.5
+  ],
+  "median_latency": 0.5,
+  "max_latency": 0.5,
+  "burst_seconds": 0.5,
+  "blocked": [
+   "certif FR",
+   "remise 36",
+   "chiffrement",
+   "SLA BC (vierge)",
+   "EN patching",
+   "EN retention (vierge)"
+  ],
+  "asked": [
+   "certif FR",
+   "remise 36",
+   "chiffrement",
+   "SLA BC (vierge)",
+   "EN patching",
+   "EN retention (vierge)"
+  ],
+  "language_switchers": {
+   "fr": "/lambda_5",
+   "en": "/lambda_6"
+  },
+  "public_banner": "🛑 **Demo unavailable** — the Claude provider credits are exhausted. The knowledge base stays loaded, but no answer can be generated while the provider rejects requests. Retrying will not help: the operator must restore the account.",
+  "authenticates": false,
+  "passed": 4,
+  "total": 12
+ }
+}

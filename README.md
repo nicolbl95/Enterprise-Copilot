@@ -266,8 +266,9 @@ l'écart est rappelé plus bas.
 | Page citée = page de l'oracle | 0,867 (1,000 en FR) | mesuré |
 | Questions non récupérables | « EN headcount » (rang 17), « EN payment » (hors top-20) | mesuré |
 | Contrôle de surapprentissage | Δ recall TUNED→HELDOUT = −0,133, Δ MRR = **+0,098** | mesuré |
-| Latence de la recherche vectorielle | médiane 67 ms, max 84 ms | mesuré |
+| Latence de la recherche vectorielle | médiane **31 ms**, max 33 ms (top-8, base en mémoire) | mesuré |
 | Passages uniques / redondants | 6,3 pages uniques, 0,2 paire redondante pour top-8 | mesuré |
+| Contexte rendu au générateur | 4 987 caractères ≈ **1 385 tokens** par question | mesuré en caractères, tokens **estimés** (÷ ≈3,6) |
 
 Le jeu TUNED (6 questions de réglage) sert uniquement de témoin : il affiche rappel 1,000 /
 MRR 0,451. Le MRR du jeu HELDOUT étant **supérieur**, les réglages ne sont pas un ajustement
@@ -277,7 +278,8 @@ aux questions d'exemple.
 
 | Suite | Résultat | Ce qui est réellement exercé |
 |---|---|---|
-| `boot.py` — `app.py` réel | **9/9** | interface publique à 24,4 s, pipeline prêt à 20,4 s, backend tué puis relancé en 20,2 s, aucune clé ni traceback dans la page (198 026 caractères analysés) |
+| `boot.py` — `app.py` réel | **9/9** | interface publique à 18,4 s, pipeline prêt à 13,8 s, backend tué puis relancé en 20,7 s, aucune clé ni traceback dans la page (198 261 caractères analysés) |
+| `ui_gate.py` — interface contre un vrai backend | **14/14** | panne **réelle** : bannière FR **et** EN, verrou d'envoi maintenu après un clic de langue, câblage Gradio vérifié (`status_md` bien dans les sorties du bouton), réponse affichée sans texte documentaire inventé |
 | `harness.py all` — injections de pannes | **19/19** | Langfuse injoignable, Qdrant Cloud mort, gRPC injoignable, index absent/tronqué, 401, 429, 529, panne enveloppée par LangGraph, backend tué en cours de service |
 | `autonomy.py` — autonomie du Space | **9/9** | reconstruction sans index 24,3 s, rechargement de l'index versionné 18,2 s, index corrompu écarté puis reconstruit, deux processus sur le même fichier sans verrou |
 | `backend_grid.py` — grille HTTP | **15/15** | concurrence, limiteur par adresse, isolation de session, 413/422, `/ingest` verrouillé, non-divulgation — **fournisseur bouchonné** |
@@ -308,19 +310,20 @@ vérifiée par `provider_gate.py` et par le contrôle 11 de `harness.py`.
 | RAM pic, arbre complet (backend + embedding) | 658 MiB en grille, 840 MiB avec Gradio | mesuré |
 | Taille de l'index versionné | 315 KiB (69 points, 384 dimensions) | mesuré |
 | Cache du modèle d'embedding | 11,2 GiB sur disque, retéléchargé après rebuild d'image | mesuré |
-| Entrées par question | ≈ 2 400 tokens | **estimation** (caractères ÷ 4, comptage bouchon, pas un comptage Claude) |
-| Sorties par question | ≈ 500 tokens | **estimation** |
+| Entrées par question | ≈ 2 400 tokens, dont **1 385 tokens de contexte vectorisé** (4 987 caractères réellement mesurés sur le jeu HELDOUT) et le reste en consigne système | volume **mesuré** en caractères, tokens **estimés** (÷ ≈3,6) ; comptage Anthropic non obtenu |
+| Sorties par question | ≈ 500 tokens | **estimation** — les 5 générations réellement obtenues de Claude n'ont pas laissé de comptage `usage` dans l'artefact, et les crédits ont été coupés avant qu'on puisse le relever |
 | Coût par question | ≈ 0,015 $ (Sonnet 4.6, 3 $/M entrées, 15 $/M sorties) | **estimation** sur tarifs publics, non facturés mesurés |
 | Questions simultanément servies | 2 servies, 3 refusées proprement (5 visiteurs) ; plafond par défaut `MAX_CONCURRENT_RUNS=3` | mesuré en simulé |
 
 ### Space publique
 
 Les contrôles anonymes sur `https://nicolbl95-enterprise-knowledge-copilot.hf.space`
-(`public_validation_*.json`) sont **le seul verdict qui vaille pour la démonstration** : ils
-sont rejoués sans token, via l'interface Gradio publique, avant et après déploiement.
+(`evaluation/public_probe.py` → `public_validation_*.json`) sont **le seul verdict qui vaille
+pour la démonstration** : ils sont rejoués sans token, sans session connectée, via l'interface
+Gradio publique — le seul port exposé par un Space `sdk: gradio`.
 
-**État déployé avant la correction** (sha `81a9a5cf`, mesuré le 2026-12-24 à 21:04, aucune
-authentification) — la panne d'origine s'y reproduit mot pour mot :
+**Avant la correction** (sha `81a9a5cf`, mesuré 2026-12-24 21:04, aucune authentification) — la
+panne d'origine s'y reproduit mot pour mot :
 
 ```
 ❌ Erreur HTTP pendant l'appel API : 500 Server Error for url: http://localhost:8000/chat
@@ -328,8 +331,34 @@ Détail : {'detail': '[Errno 104] Connection reset by peer'}
 ```
 
 6 questions sur 6 en échec (0,9 s chacune), aucune source paginée, et le message technique
-interne était affiché au visiteur. Après déploiement de cette correction, la même campagne
-est rejouée et consignée ci-dessous.
+interne était affiché au visiteur.
+
+**Après la correction** (sha `28bd7a89`, mesuré 2026-12-24 21:27 puis 21:30 après redémarrage
+de la Space — les deux campagnes sont identiques) :
+
+| Grandeur | Valeur mesurée | Nature |
+|---|---|---|
+| Réponse HTTP de la page publique, sans token | 200 | mesuré, production |
+| Délai de reprise après veille | 0,5 s | mesuré, production |
+| Voyant d'état visible | « 🛑 Démonstration indisponible — les crédits du fournisseur Claude sont épuisés » | mesuré |
+| Langue du voyant après clic sur **EN** | « 🛑 **Demo unavailable** — the Claude provider credits are exhausted » | mesuré |
+| Questions posées (4 FR + 2 EN vierges) | refusées en **0,4–0,5 s**, médiane 0,5 s, max 0,5 s | mesuré |
+| Marqueurs internes dans la réponse (`Traceback`, `Errno`, `.py", line`, `sk-ant`, `Bearer`…) | **0** sur les 6 réponses + le voyant | mesuré |
+| Zone de saisie, bouton « Envoyer », 5 boutons d'exemple | **désactivés** tant que le pipeline n'est pas prêt | mesuré, DOM public |
+| 3 visiteurs simultanés | 3 refus en 0,4–0,5 s, aucune réponse inventée | mesuré |
+| Démarrage à froid du conteneur | 73 s au total : 58 s avant `app.py`, backend à l'écoute + `/ready` répondu à 68 s, Gradio public à 73 s | mesuré, logs de build/run HF |
+| Charges facturées | `cpu-basic` (2 vCPU / 16 Go), 1 réplica, `gcTimeout` 172 800 s — inchangées | mesuré, API HF |
+
+Le refus en 0,4 s n'est **pas** une réponse : c'est le verrou fournisseur qui parle avant tout
+appel payant. Les contrôles « question générée avec source paginée » et « trois visiteurs
+obtiennent une réponse citée » sont donc en échec assumé (4/12), et la démonstration ne pourra
+afficher de réponse réelle que quand le compte Anthropic de la Space sera rétabli — voir
+[Limites connues](#️-limites-connues-aucune-masquée).
+
+Ce qui n'est **pas** atteignable par un appelant externe : `gr.State`. L'API publique de
+`/respond` ne déclare que `(message, history)` ; la langue et la session se règlent en
+déclenchant les endpoints des boutons, ce que `public_probe.py` fait réellement (il découvre
+`/lambda_5` = FR et `/lambda_6` = EN en les appelant, sans deviner leur nom).
 
 ---
 
@@ -355,10 +384,21 @@ est rejouée et consignée ci-dessous.
 * **Un seul point de défaillance externe assumé : le compte Anthropic.** La base
   vectorielle ne dépend plus d'aucun service, mais la génération reste un appel payant.
   Constaté le 2026-12-24 : les crédits du compte de développement sont épuisés (HTTP 400
-  « Your credit balance is too low »), donc la démonstration affiche le bandeau
+  « Your credit balance is too low »). **Mesuré identiquement en production** : la Space,
+  avec son propre secret `ANTHROPIC_API_KEY`, reçoit le même HTTP 400 dès `prepare()`
+  (logs du conteneur, 03:16:21 puis 03:29:05), donc la démonstration affiche le bandeau
   « indisponible — crédits du fournisseur épuisés » plutôt que de générer. Aucun substitut
-  n'a été branché automatiquement : changer de fournisseur est une décision du propriétaire,
-  pas un correctif technique.
+  n'a été branché automatiquement : changer de fournisseur ou recharger le compte est une
+  décision du propriétaire, pas un correctif technique.
+* **Le poids du modèle d'embedding n'est pas dans l'image.** A chaque démarrage, le
+  conteneur retélécharge `BAAI/bge-small-en-v1.5` (86,7 Mo transférés, reconstruct 133 Mo,
+  ~2 s à 8 Mo/s) **sans token HF**, donc sous les limites non authentifiées du Hub. Le champ
+  `models:` du frontmatter ne pré-installe pas le cache lu par `sentence-transformers`.
+  Mesuré dans les logs de run ; tant que le Hub est joignable, le démarrage réussit.
+* **Bruit de logs serveur, sans effet visiteur** : `Exception ignored in
+  BaseEventLoop.__del__ … ValueError: Invalid file descriptor: -1` apparaît au moment du
+  lancement de Gradio (Python 3.11 du Space). Ces traceback restent dans les journaux HF,
+  ne sont pas renvoyés au navigateur, et n'interrompent ni le backend ni l'interface.
 * **Le fallback web** (DuckDuckGo Instant Answer) est limité et sert à démontrer un
   routage alternatif, pas à concurrencer un moteur de recherche.
 
