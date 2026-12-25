@@ -41,7 +41,8 @@ CASES = [
 ]
 
 INTERNAL_MARKERS = ["Traceback (most recent call last)", "Errno", '".py", line', "sk-ant",
-                    "Bearer ", "httpx.", "RuntimeError", "Exception:", "graph.py", "orchestrator.py"]
+                    "gsk-", "GROQ_API_KEY", "Bearer ", "httpx.", "RuntimeError", "Exception:",
+                    "graph.py", "orchestrator.py"]
 BLOCK_MARKERS = ["🛑", "hors service", "out of service", "crédits", "credits", "indisponible",
                  "unavailable", "Réessayez plus tard"]
 
@@ -164,9 +165,19 @@ def main():
         "causes fournisseur traduites (FR/EN)": "Demo unavailable" in src and "Démonstration indisponible" in src,
         "verrou d'envoi pilote par la sonde": "interactive=ready" in src,
         "sidebar fidele a l'implantation": "index manque, est corrompu ou périmé" in src,
+        "heure de reprise seulement si annoncee": "resumes" in src and "provider_resumes_at" in src,
     }
     record("la Space sert bien le code corrige (contenu de la revision)",
            all(markers.values()), f"HTTP {code} {len(src)} caracteres markers={markers}")
+
+    # Le fichier d'abstraction fournisseur n'etait pas du tout deploye avant la phase 2 : sa
+    # presence et son contenu sont la preuve que la Space tourne sur Groq, pas sur Claude.
+    llm_src, llm_code = deployed_source("core/llm.py")
+    orch_src, orch_code = deployed_source("agents/orchestrator.py")
+    record("la Space sert l'abstraction Groq et l'etiquette de source web non verifiee",
+           llm_code == 200 and 'GROQ_GENERATION_MODEL = os.getenv("GROQ_GENERATION_MODEL", "openai/gpt-oss-120b")' in llm_src
+           and orch_code == 200 and "non vérifié dans le PDF" in orch_src,
+           f"llm=HTTP {llm_code} ({len(llm_src)} c) orchestrator=HTTP {orch_code} ({len(orch_src)} c)")
 
     wake_s, wake_state = wake_up()
     record("la Space publique repond sans token ni session connectee",
@@ -190,6 +201,11 @@ def main():
     latencies = []
     blocked = []
     asked = []
+    # Le fait verifie n'est pas une condition de reussite : l'oracle est ecrit dans la
+    # typographie du PDF et un modele qui paraphrase correctement ne le reproduit pas mot pour
+    # mot. Il est mesure et signale, pas compte comme panne.
+    facts = {}
+    web_answers = []
     for lang in ("fr", "en"):
         switch(client, switchers.get(lang))
         for label, question, case_lang, oracle in CASES:
@@ -205,6 +221,13 @@ def main():
             leaked = [m for m in INTERNAL_MARKERS if m in answer]
             cited = bool(re.search(r"p\. ?\d+", answer))
             fact = bool(re.search(oracle, answer, re.IGNORECASE))
+            # Cas a oracle PDF = question documentee : une reponse appuyee sur le fallback web
+            # n'est PAS une preuve de retrieval. Elle est comptee comme echec de ce controle :
+            # la citation doit nommer une page du NovaTech.pdf.
+            web_used = "Web (DuckDuckGo)" in answer
+            facts[label] = fact
+            if web_used:
+                web_answers.append(label)
             if any(b in answer for b in BLOCK_MARKERS) and not cited:
                 blocked.append(label)
             # Un visiteur anglais doit lire l'indisponibilite en anglais : c'est la seule
@@ -212,13 +235,17 @@ def main():
             in_lang = (("indisponible" in answer) if lang == "fr" else ("unavailable" in answer)) \
                 if any(b in answer for b in BLOCK_MARKERS) else True
             record(f"{label}: reponse generee avec source paginee, sans trace interne",
-                   len(answer) > 60 and cited and not leaked,
-                   f"{dt:.1f}s cite={cited} fait_verifie={fact} langue_ok={in_lang} "
-                   f"fuite={leaked} extrait={answer[:300]!r}")
+                   len(answer) > 60 and cited and not leaked and not web_used,
+                   f"{dt:.1f}s cite={cited} source_web={web_used} fait_verifie={fact} "
+                   f"langue_ok={in_lang} fuite={leaked} extrait={answer[:300]!r}")
 
     if blocked:
         record("fournisseur LLM disponible sur la Space", False,
                f"questions bloquees par le verrou fournisseur: {blocked}")
+
+    record("aucune question documentee n'est repondue par le fallback web", not web_answers,
+           f"sources web: {web_answers} | faits reproduits mot pour mot: "
+           f"{sum(1 for v in facts.values() if v)}/{len(facts)}")
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         t0 = time.perf_counter()
@@ -242,6 +269,10 @@ def main():
            f"fuite={banner_leak} extrait={banner[:260]!r}")
 
     summary = {"space": SPACE_ID, "base": BASE, "deployed_sha": sha,
+               "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+               "auth_mode": "anonyme, aucun token",
+               "facts_lit_taux": f"{sum(1 for v in facts.values() if v)}/{len(facts)}",
+               "reponses_du_web": web_answers,
                "wake_seconds": round(wake_s, 1),
                "latency_seconds": [round(l, 1) for l in latencies],
                "median_latency": round(sorted(latencies)[len(latencies) // 2], 1) if latencies else None,

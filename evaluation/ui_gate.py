@@ -1,8 +1,14 @@
-"""Verifie l'interface Gradio elle-meme sur la panne reelle du fournisseur (aucun credit).
+"""Verifie l'interface Gradio face a un fournisseur definitivement hors service.
 
 Lance un vrai backend, puis execute les fonctions de callbacks de l'interface contre lui :
 ce qui doit s'afficher, la zone de saisie doit etre bloquee, et le message doit etre dans la
 langue choisie. A lancer avec le venv qui contient Gradio.
+
+Mesure de la phase 1 : la scenario etait reel (credits Anthropic a zero). Il dependait de
+l'etat du compte et ne se rejouait plus des que le compte etait ravitaille. Le bouchon
+fournit maintenant la meme panne (HTTP 402 « credit balance is too low ») sur un vrai
+processus uvicorn : le controle est rejouable sans compter sur un solde exsangue, et sans
+consommer le quota gratuit de Groq.
 """
 import os
 import subprocess
@@ -17,10 +23,13 @@ if hasattr(sys.stdout, "reconfigure"):
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
+import llm_stub  # noqa: E402
 import netkit  # noqa: E402
 TEST_PY = Path(os.getenv("TEST_PYTHON", sys.executable))
 PORT = int(os.getenv("TEST_API_PORT", "0")) or netkit.free_port()
+STUB_PORT = netkit.free_port()
 netkit.require_free(PORT)
+netkit.require_free(STUB_PORT)
 sys.path.insert(0, str(PROJECT))
 
 env = dict(os.environ)
@@ -29,8 +38,13 @@ for line in ((PROJECT / ".env").read_text(encoding="utf-8").splitlines() if (PRO
     if line and not line.startswith("#") and "=" in line:
         k, _, v = line.partition("=")
         env.setdefault(k.strip(), v.strip().strip('"'))
+stub, stub_url = llm_stub.start(STUB_PORT)
 env.update({"PYTHONIOENCODING": "utf-8", "PYTHONPATH": str(PROJECT),
-            "VECTOR_INDEX_PATH": str(PROJECT / "knowledge" / "novatech_index.json")})
+            "VECTOR_INDEX_PATH": str(PROJECT / "knowledge" / "novatech_index.json"),
+            "LLM_PROVIDER": "groq", "GROQ_BASE_URL": stub_url,
+            # Cle factice : le bouchon la lit comme une demande de panne « credits epuises ».
+            "GROQ_API_KEY": "gsk-stub-billing-local-non-reelle",
+            "ANTHROPIC_API_KEY": "", "ENABLE_PAID_FALLBACK": "false"})
 
 backend = subprocess.Popen(
     [str(TEST_PY), "-m", "uvicorn",
@@ -47,6 +61,45 @@ def record(label, ok, detail=""):
 
 
 try:
+    # Le verrou « fournisseur hors service » ne se pose qu'apres un echec reel constate : la
+    # liste des modeles repond encore quand le solde est a zero (mesure phase 1). On joue donc
+    # la premiere question d'un visiteur pour armer la panne, puis on regarde ce que voit le
+    # visiteur suivant — c'est l'etat que l'interface doit rendre lisible.
+    import json as _json
+    import urllib.error
+    import urllib.request
+
+    def api(path, payload=None, timeout=180):
+        body = None if payload is None else _json.dumps(payload).encode("utf-8")
+        request = urllib.request.Request(f"http://127.0.0.1:{PORT}{path}", data=body,
+                                        headers={"content-type": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return response.status, _json.loads(response.read().decode("utf-8", "replace"))
+        except urllib.error.HTTPError as exc:
+            raw = exc.read().decode("utf-8", "replace")
+            try:
+                return exc.code, _json.loads(raw)
+            except _json.JSONDecodeError:
+                return exc.code, {"detail": raw}
+        except urllib.error.URLError as exc:
+            # Le backend met ~25 s a charger le modele d'embeddings : tant que la socket n'est
+            # pas en ecoute, « connexion refusee » est une etape du demarrage, pas un echec.
+            return 0, {"detail": repr(exc)}
+
+    arm_code, arm_body = 0, {}
+    end = time.time() + 300
+    while time.time() < end:
+        arm_code, arm_body = api("/chat", {"question": "Quelles certifications NovaTech a-t-elle ?",
+                                          "response_language": "fr", "session_id": "ui-gate-arm"})
+        if arm_code != 0:
+            break
+        time.sleep(3)
+    arm_text = _json.dumps(arm_body, ensure_ascii=False)
+    record("premier visiteur sur credits epuises -> echec honnete qui nomme la cause, jamais 500",
+           arm_code == 503 and "crédits payants du fournisseur" in arm_text
+           and "Traceback" not in arm_text, f"code={arm_code} body={arm_text[:160]}")
+
     deadline = time.time() + 300
     ready_payload = {}
     while time.time() < deadline:
@@ -64,8 +117,8 @@ try:
     record("l'interface recoit la cause du fournisseur", ready_payload.get("provider_kind") == "billing",
            ready_payload.get("provider_kind"))
 
-    for lang, needle in (("fr", "crédits du fournisseur Claude sont épuisés"),
-                         ("en", "Claude provider credits are exhausted")):
+    for lang, needle in (("fr", "crédits payants du fournisseur sont épuisés"),
+                         ("en", "the paid provider credits are exhausted")):
         banner = ui_app.status_line(ui_app.TEXTS[lang], lang, False, ready_payload)
         record(f"banniere [{lang}] nomme la panne au lieu d'annoncer une initialisation",
                needle in banner and "Initialisation" not in banner and "starting" not in banner,
@@ -104,7 +157,7 @@ try:
                ].outputs or [])), f"{len(en_out)} valeurs")
         en_banner = en_out[banner_index]
         record("banniere recalculee en anglais sur clic EN (panne reelle)",
-               "Claude provider credits are exhausted" in en_banner and "indisponible" not in en_banner,
+               "the paid provider credits are exhausted" in en_banner and "indisponible" not in en_banner,
                en_banner[:220])
         # positions 4 (zone de saisie) et 5 (bouton Envoyer) du tuple de sorties
         record("le verrou d'envoi suit la langue : meme blocage apres un clic EN",
@@ -112,7 +165,7 @@ try:
                {"textbox": en_out[4].get("interactive"), "submit": en_out[5].get("interactive")})
         fr_banner = ui_app.select_language("fr")[banner_index]
         record("retour en FR : la banniere redevient francaise",
-               "crédits du fournisseur Claude sont épuisés" in fr_banner, fr_banner[:200])
+               "crédits payants du fournisseur sont épuisés" in fr_banner, fr_banner[:200])
 
     reply_hist = [{"role": "user", "content": "Quelles certifications ?"}]
     out = ui_app.respond("Quelles certifications NovaTech a-t-elle obtenues ?", reply_hist, "s1", "fr")
@@ -127,6 +180,7 @@ finally:
         backend.wait(timeout=15)
     except subprocess.TimeoutExpired:
         backend.kill()
+    stub.shutdown()
 
 passed = sum(1 for r in results if r["ok"])
 print(f"\n=========== {passed}/{len(results)} CONTROLES INTERFACE ===========")

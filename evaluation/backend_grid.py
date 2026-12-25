@@ -1,9 +1,10 @@
 """Controles HTTP reels du backend avec le bouchon fournisseur (tests etiquetes « simule »).
 
-Le compte Claude de developpement est a zero credit : les garanties de concurrence, de
-limite de frequence, d'isolation de session et de non-divulgation ne peuvent plus etre
-exercees sur un pipeline pret. Elles sont donc mesurees ici contre evaluation/llm_stub.py,
-pointe par ANTHROPIC_BASE_URL — uniquement dans ce script de test, jamais dans la Space.
+Le quota gratuit Groq est compte par jour et par modele (mesure 2026-12-25 : 100 requetes et
+200 000 tokens par modele) : les garanties de concurrence, de limite de frequence, d'isolation
+de session et de non-divulgation ne peuvent pas etre payees avec. Elles sont donc mesurees ici
+contre evaluation/llm_stub.py, pointe par GROQ_BASE_URL — uniquement dans ce script de test,
+jamais dans la Space.
 
 CE QUE CELA PROUVE : gate de readiness, concurrence bornee, limiteur, isolation des
 sessions, protections anti-abus, absence de fuite, RAM et tokens.
@@ -44,7 +45,7 @@ BASE = f"http://127.0.0.1:{PORT}"
 netkit.require_free(PORT, STUB_PORT)
 
 results = []
-LEAK = re.compile(r"Traceback|File \"|Error code:|api\.anthropic|ANTHROPIC_API_KEY|sk-ant", re.I)
+LEAK = re.compile(r"Traceback|File \"|Error code:|api\.groq|api\.anthropic|GROQ_API_KEY|ANTHROPIC_API_KEY|sk-ant|gsk-", re.I)
 
 
 def record(label, ok, detail=""):
@@ -91,7 +92,8 @@ for line in ((PROJECT / ".env").read_text(encoding="utf-8").splitlines() if (PRO
         k, _, v = line.partition("=")
         env.setdefault(k.strip(), v.strip().strip('"'))
 env.update({"PYTHONIOENCODING": "utf-8", "PYTHONPATH": str(PROJECT),
-            "ANTHROPIC_BASE_URL": stub_url,
+            "LLM_PROVIDER": "groq", "GROQ_BASE_URL": stub_url,
+            "GROQ_API_KEY": "gsk-stub-local-non-reelle", "ENABLE_PAID_FALLBACK": "false",
             "MAX_CONCURRENT_RUNS": str(MAX_CONCURRENT),
             "RATE_LIMIT_REQUESTS": str(RATE_LIMIT), "RATE_LIMIT_WINDOW_S": "600",
             "VECTOR_INDEX_PATH": str(PROJECT / "knowledge" / "novatech_index.json")})
@@ -182,7 +184,9 @@ try:
 
     # --- 5. aucune fuite dans les corps de reponse ni les logs operateur
     all_bodies = json.dumps([b for _, b in outcomes], ensure_ascii=False)
-    leaked_log = [l for l in backend_log if "sk-ant" in l or "ANTHROPIC_API_KEY=" in l]
+    leaked_log = [l for l in backend_log
+                if "sk-ant" in l or "gsk-" in l or "ANTHROPIC_API_KEY=" in l
+                or "GROQ_API_KEY=" in l]
     record("aucune cle ni secret dans les logs du backend", not leaked_log, leaked_log[:1])
     record("aucun traceback dans les corps de reponse", not LEAK.search(all_bodies),
            all_bodies[:140])
@@ -199,7 +203,7 @@ try:
             "prompt_chars_median_par_kind": {
                 k: sorted(c["prompt_chars"] for c in v)[len(v) // 2] for k, v in sorted(by_kind.items())},
             "tokens_entree_estimes": sum(c["in"] for c in calls),
-            "base_estimation": "chars/4, texte du bouchon — pas un comptage Claude"})
+            "base_estimation": "chars/4, texte du bouchon — pas un comptage du fournisseur"})
     # --- 7. latence du pipeline (retrieval + orchestration), generation fournie par le bouchon
     lat = []
     for q in ["Quelle remise pour 36 mois ?",
@@ -211,7 +215,7 @@ try:
     record("latence pipeline mesuree (retrieval + agents, generation simulee)",
            len(lat) == 3 and max(lat) < 8000,
            f"timing_ms={lat} median={sorted(lat)[len(lat) // 2]} "
-           f"- hors latence reelle du generateur Claude")
+           f"- hors latence réelle du générateur Groq")
 
 finally:
     watcher.stop()

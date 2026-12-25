@@ -6,19 +6,20 @@ ne coupe aucune question legitime.
 """
 
 import json
+import os
 import sys
 from pathlib import Path
 
+REPO = Path(__file__).resolve().parents[1]
 PROJECT = REPO
 sys.path.insert(0, str(PROJECT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import os  # noqa: E402
 
 os.chdir(PROJECT)
 from core import vector_store as vs  # noqa: E402
-from cases import TUNED, HELDOUT, pdf_pages, verified  # noqa: E402
+from provenance import snapshot  # noqa: E402
+from questions import TUNED, HELDOUT, pdf_pages, verified  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[1]
 METRICS = Path(__file__).resolve().parent / "metrics"
 METRICS.mkdir(parents=True, exist_ok=True)
 
@@ -78,4 +79,10 @@ print("\n=== TOP-1 PAR GROUPE ===")
 summary = {g: band(g) for g in ("ON", "OFF", "ABSENT")}
 print(json.dumps(summary, indent=2))
 (METRICS / "score_bands.json").write_text(
-    json.dumps({"summary": summary, "rows": rows}, indent=2, ensure_ascii=False), encoding="utf-8")
+    json.dumps({"summary": summary, "rows": rows,
+                # Le mode de classement est consigne : les scores changes sont ceux du chemin
+                # reellement execute (cosine seule ou fusion lexicale), pas d'une configuration
+                # theorique.
+                "retrieval": vs.status().get("retrieval"),
+                "provenance": snapshot(REPO, provider_calls=0)},
+               indent=2, ensure_ascii=False), encoding="utf-8")

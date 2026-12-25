@@ -1,56 +1,223 @@
 {
-  "passed": 10,
-  "total": 10,
+  "passed": 20,
+  "total": 20,
   "results": [
     {
+      "scenario": "groq_cle_invalide",
+      "provider": "groq",
+      "fault": "reelle",
       "label": "boot : /ready refuse (503) au lieu de laisser poser des questions",
       "ok": true,
       "detail": "code=503 pipeline_ready=False"
     },
     {
+      "scenario": "groq_cle_invalide",
+      "provider": "groq",
+      "fault": "reelle",
       "label": "boot : /ready nomme la cause (provider_kind)",
       "ok": true,
-      "detail": "{'provider_kind': 'billing', 'provider_error': 'credits du fournisseur epuises (http=400)'}"
+      "detail": "{'provider_kind': 'auth', 'provider_error': 'cle groq invalide ou revoquee (http=401)'}"
     },
     {
-      "label": "boot : llm_ok est honestement false",
+      "scenario": "groq_cle_invalide",
+      "provider": "groq",
+      "fault": "reelle",
+      "label": "boot : llm_ok est honnetement false",
       "ok": true,
       "detail": "llm_ok=False model=None"
     },
     {
+      "scenario": "groq_cle_invalide",
+      "provider": "groq",
+      "fault": "reelle",
       "label": "boot : la base vectorielle reste chargee (panne limitee au generateur)",
       "ok": true,
-      "detail": "{'points': 69, 'origin': 'preindexed'}"
+      "detail": "{'points': 69, 'origin': 'preindexed', 'retrieval': {'alpha': 0.1, 'mode': 'hybride_cosine_lexicale', 'corpus': 69}}"
     },
     {
+      "scenario": "groq_cle_invalide",
+      "provider": "groq",
+      "fault": "reelle",
       "label": "/chat [fr] -> 503 avec message d'indisponibilite, pas un « reessayez »",
       "ok": true,
-      "detail": "code=503 body={\"detail\": \"🛑 Le générateur de réponses est hors service : les crédits du fournisseur d'IA côté serveur sont épuisés. Réessayez plus tard : réenvoyer la question maintenant ne peut"
+      "detail": "code=503 body={\"detail\": \"🛑 Le générateur de réponses est hors service : la clé API du fournisseur d'IA côté serveur est invalide ou révoquée. Réessayez plus tard : réenvoyer la question mainten"
     },
     {
+      "scenario": "groq_cle_invalide",
+      "provider": "groq",
+      "fault": "reelle",
       "label": "/chat [fr] aucune fuite technique (message du fournisseur, traceback, request_id)",
       "ok": true,
-      "detail": "{\"detail\": \"🛑 Le générateur de réponses est hors service : les crédits du fournisseur d'IA côté serveur sont épuisés. Réessayez plus tard : réenvoyer la question maintenant ne peut"
+      "detail": "{\"detail\": \"🛑 Le générateur de réponses est hors service : la clé API du fournisseur d'IA côté serveur est invalide ou révoquée. Réessayez plus tard : réenvoyer la question mainten"
     },
     {
+      "scenario": "groq_cle_invalide",
+      "provider": "groq",
+      "fault": "reelle",
       "label": "/chat [en] -> 503 avec message d'indisponibilite, pas un « reessayez »",
       "ok": true,
-      "detail": "code=503 body={\"detail\": \"🛑 The answer generator is out of service: the AI provider credits on the server side are exhausted. Please come back later: resending the question now cannot change the"
+      "detail": "code=503 body={\"detail\": \"🛑 The answer generator is out of service: the AI provider API key on the server side is invalid or revoked. Please come back later: resending the question now cannot ch"
     },
     {
+      "scenario": "groq_cle_invalide",
+      "provider": "groq",
+      "fault": "reelle",
       "label": "/chat [en] aucune fuite technique (message du fournisseur, traceback, request_id)",
       "ok": true,
-      "detail": "{\"detail\": \"🛑 The answer generator is out of service: the AI provider credits on the server side are exhausted. Please come back later: resending the question now cannot change the"
+      "detail": "{\"detail\": \"🛑 The answer generator is out of service: the AI provider API key on the server side is invalid or revoked. Please come back later: resending the question now cannot ch"
     },
     {
-      "label": "les questions suivantes sont coupees avant le graphe (aucun appel payant)",
+      "scenario": "groq_cle_invalide",
+      "provider": "groq",
+      "fault": "reelle",
+      "label": "les questions sont coupees avant appel (aucune requete facturable au fournisseur)",
       "ok": true,
-      "detail": "appels_llm=0 executions_graphe=0 refus_avant_graphe=2"
+      "detail": "appels=0 graphes=0 refus=2"
     },
     {
+      "scenario": "groq_cle_invalide",
+      "provider": "groq",
+      "fault": "reelle",
       "label": "le log operateur nomme la cause exacte",
       "ok": true,
-      "detail": "[c1217be5e8] requete refusee: fournisseur LLM hors service (credits du fournisseur epuises (http=400))"
+      "detail": "2026-12-25 14:18:47,039 | WARNING | [70bc60bafd] requete refusee: fournisseur LLM hors service (cle groq invalide ou revoquee (http=401))"
+    },
+    {
+      "scenario": "anthropic_credit_epuise",
+      "provider": "anthropic",
+      "fault": "reelle",
+      "label": "boot : readiness ouverte — la panne n'est pas detectable sans payer une generation (interdit par le cahier des charges)",
+      "ok": true,
+      "detail": "code=200 llm_ok=True kind=None"
+    },
+    {
+      "scenario": "anthropic_credit_epuise",
+      "provider": "anthropic",
+      "fault": "reelle",
+      "label": "boot : la base vectorielle reste chargee (panne limitee au generateur)",
+      "ok": true,
+      "detail": "{'points': 69, 'origin': 'preindexed', 'retrieval': {'alpha': 0.1, 'mode': 'hybride_cosine_lexicale', 'corpus': 69}}"
+    },
+    {
+      "scenario": "anthropic_credit_epuise",
+      "provider": "anthropic",
+      "fault": "reelle",
+      "label": "/chat [fr] -> 503 avec message d'indisponibilite, pas un « reessayez »",
+      "ok": true,
+      "detail": "code=503 body={\"detail\": \"🛑 Le générateur de réponses est hors service : les crédits payants du fournisseur d'IA côté serveur sont épuisés. Réessayez plus tard : réenvoyer la question maintenant"
+    },
+    {
+      "scenario": "anthropic_credit_epuise",
+      "provider": "anthropic",
+      "fault": "reelle",
+      "label": "/chat [fr] aucune fuite technique (message du fournisseur, traceback, request_id)",
+      "ok": true,
+      "detail": "{\"detail\": \"🛑 Le générateur de réponses est hors service : les crédits payants du fournisseur d'IA côté serveur sont épuisés. Réessayez plus tard : réenvoyer la question maintenant"
+    },
+    {
+      "scenario": "anthropic_credit_epuise",
+      "provider": "anthropic",
+      "fault": "reelle",
+      "label": "/chat [en] -> 503 avec message d'indisponibilite, pas un « reessayez »",
+      "ok": true,
+      "detail": "code=503 body={\"detail\": \"🛑 The answer generator is out of service: the paid AI provider credits on the server side are exhausted. Please come back later: resending the question now cannot chang"
+    },
+    {
+      "scenario": "anthropic_credit_epuise",
+      "provider": "anthropic",
+      "fault": "reelle",
+      "label": "/chat [en] aucune fuite technique (message du fournisseur, traceback, request_id)",
+      "ok": true,
+      "detail": "{\"detail\": \"🛑 The answer generator is out of service: the paid AI provider credits on the server side are exhausted. Please come back later: resending the question now cannot chang"
+    },
+    {
+      "scenario": "anthropic_credit_epuise",
+      "provider": "anthropic",
+      "fault": "reelle",
+      "label": "la premiere question decouvre reellement la panne aupres du fournisseur",
+      "ok": true,
+      "detail": "tentatives_fournisseur_apres_la_1re_question=1"
+    },
+    {
+      "scenario": "anthropic_credit_epuise",
+      "provider": "anthropic",
+      "fault": "reelle",
+      "label": "les questions suivantes sont coupees avant tout nouvel appel payant (une fois le verrou pose)",
+      "ok": true,
+      "detail": "{'appels_apres_q1': 1, 'appels_apres_q2': 1, 'refus_avant_graphe': 1}"
+    },
+    {
+      "scenario": "anthropic_credit_epuise",
+      "provider": "anthropic",
+      "fault": "reelle",
+      "label": "/ready passe en 503 et nomme la cause des qu'un echec fournisseur est constate",
+      "ok": true,
+      "detail": "{'code': 503, 'provider_kind': 'billing', 'llm_ok': False, 'detail': 'credits payants du fournisseur epuises (http=400)'}"
+    },
+    {
+      "scenario": "anthropic_credit_epuise",
+      "provider": "anthropic",
+      "fault": "reelle",
+      "label": "le log operateur nomme la cause exacte",
+      "ok": true,
+      "detail": "2026-12-25 14:19:07,236 | WARNING | [a8b01d1308] requete refusee: fournisseur LLM hors service (credits payants du fournisseur epuises (http=400))"
     }
-  ]
+  ],
+  "observations": {
+    "groq_cle_invalide": {
+      "boot_code": 503,
+      "boot_ready": false,
+      "boot_llm_ok": false,
+      "boot_kind": "auth",
+      "boot_error": "LLMError: groq authentification : invalid_request_error invalid_api_key Invalid API Key",
+      "tentatives_fournisseur_totales": 0,
+      "journaux": [
+        "2026-12-25 14:18:24,307 | INFO    | [boot-78f3d08b] step_start step=prepare.vector_store service=qdrant",
+        "2026-12-25 14:18:44,018 | INFO    | [boot-78f3d08b] step_start step=prepare.llm service=groq model=openai/gpt-oss-120b",
+        "2026-12-25 14:18:44,337 | ERROR   | [boot-78f3d08b] step_fail step=prepare.llm service=groq duration_ms=319.2 http_status=401 error_type=LLMError error=groq authentification : invalid_request_error invalid_api_key Invali",
+        "2026-12-25 14:18:46,032 | WARNING | [4c113f2a68] requete refusee: fournisseur LLM hors service (cle groq invalide ou revoquee (http=401))",
+        "2026-12-25 14:18:47,039 | WARNING | [70bc60bafd] requete refusee: fournisseur LLM hors service (cle groq invalide ou revoquee (http=401))"
+      ],
+      "logs_operateur": "2026-12-25 14:18:47,039 | WARNING | [70bc60bafd] requete refusee: fournisseur LLM hors service (cle groq invalide ou revoquee (http=401))"
+    },
+    "anthropic_credit_epuise": {
+      "boot_code": 200,
+      "boot_ready": true,
+      "boot_llm_ok": true,
+      "boot_kind": null,
+      "boot_error": null,
+      "tentatives_fournisseur_totales": 1,
+      "journaux": [
+        "2026-12-25 14:18:51,716 | INFO    | [boot-9e2a32b9] step_start step=prepare.vector_store service=qdrant",
+        "2026-12-25 14:19:04,506 | INFO    | [boot-9e2a32b9] step_start step=prepare.llm service=anthropic model=claude-sonnet-4-6",
+        "2026-12-25 14:19:04,804 | INFO    | [boot-9e2a32b9] step_start step=prepare.telemetry service=langfuse required=False",
+        "2026-12-25 14:19:05,319 | INFO    | [boot-9e2a32b9] pipeline operationnel en 13.6s (base=qdrant_embedded, points=69, provider=anthropic, modeles={'claude-sonnet-4-6': True})",
+        "2026-12-25 14:19:05,731 | INFO    | [7945ee5d28] chat session=anon-85ede5f3dd2d lang=fr question_chars=51 history=0",
+        "2026-12-25 14:19:05,731 | INFO    | [7945ee5d28] step_start step=request service=copilot session=anon-85ede5f3dd2d language=fr",
+        "2026-12-25 14:19:05,758 | INFO    | [7945ee5d28] step_start step=graph.invoke service=langgraph session=anon-85ede5f3dd2d language=fr",
+        "2026-12-25 14:19:05,770 | INFO    | [7945ee5d28] step_start step=retrieve service=qdrant_embedded collection=novatech_docs top_k=8",
+        "2026-12-25 14:19:05,841 | INFO    | [7945ee5d28] step_start step=anthropic.router service=anthropic model=claude-sonnet-4-6 attempt=1",
+        "2026-12-25 14:19:06,060 | ERROR   | [7945ee5d28] step_fail step=anthropic.router service=anthropic duration_ms=219.0 http_status=400 error_type=LLMError error=anthropic erreur : invalid_request_error Your credit balance ",
+        "2026-12-25 14:19:06,061 | INFO    | [7945ee5d28] step_start step=generate service=anthropic model=claude-sonnet-4-6",
+        "2026-12-25 14:19:06,061 | INFO    | [7945ee5d28] step_start step=anthropic.generate service=anthropic model=claude-sonnet-4-6 attempt=1",
+        "2026-12-25 14:19:06,224 | ERROR   | [7945ee5d28] step_fail step=anthropic.generate service=anthropic duration_ms=163.0 http_status=400 error_type=LLMError error=anthropic erreur : invalid_request_error Your credit balanc",
+        "2026-12-25 14:19:06,224 | ERROR   | [7945ee5d28] step_fail step=generate service=anthropic duration_ms=163.5 http_status=400 error_type=LLMError error=anthropic erreur : invalid_request_error Your credit balance is too l",
+        "2026-12-25 14:19:06,225 | ERROR   | [7945ee5d28] step_fail step=graph.invoke service=langgraph duration_ms=466.3 http_status=400 error_type=LLMError error=anthropic erreur : invalid_request_error Your credit balance is t",
+        "2026-12-25 14:19:06,228 | ERROR   | [7945ee5d28] step_fail step=request service=copilot duration_ms=496.9 http_status=400 error_type=LLMError error=anthropic erreur : invalid_request_error Your credit balance is too low ",
+        "2026-12-25 14:19:06,228 | ERROR   | [7945ee5d28] chat echec type=LLMError status=400 chain=LLMError: anthropic erreur : invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans",
+        "2026-12-25 14:19:07,236 | WARNING | [a8b01d1308] requete refusee: fournisseur LLM hors service (credits payants du fournisseur epuises (http=400))"
+      ],
+      "logs_operateur": "2026-12-25 14:19:07,236 | WARNING | [a8b01d1308] requete refusee: fournisseur LLM hors service (credits payants du fournisseur epuises (http=400))"
+    }
+  },
+  "provenance": {
+    "git_sha": "25e02f6",
+    "utc": "2026-12-25T20:19:09Z",
+    "python": "3.14.6",
+    "pannes": "reelles (reponses HTTP du fournisseur, aucun bouchon)",
+    "scenarios": [
+      "groq_cle_invalide",
+      "anthropic_credit_epuise"
+    ]
+  }
 }

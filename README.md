@@ -13,7 +13,7 @@ tags:
   - rag
   - langgraph
   - fastapi
-  - anthropic
+  - groq
   - qdrant
   - fr
   - en
@@ -27,7 +27,7 @@ short_description: RAG multi-agents bilingue sur documentation d'entreprise
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![LangGraph](https://img.shields.io/badge/LangGraph-121212?style=for-the-badge&logo=langchain&logoColor=white)
 ![Qdrant embarqué](https://img.shields.io/badge/Qdrant-Embarqu%C3%A9_DC244C?style=for-the-badge&logo=qdrant&logoColor=white)
-![Anthropic Claude](https://img.shields.io/badge/Claude-Anthropic-191919?style=for-the-badge&logo=anthropic&logoColor=white)
+![Groq gratuit](https://img.shields.io/badge/Groq-Free%20Tier-F55036?style=for-the-badge&logo=groq&logoColor=white)
 ![RAG bilingue](https://img.shields.io/badge/RAG-FR_%2F_EN-7B3FE4?style=for-the-badge&logoColor=white)
 
 ## 📖 Description
@@ -58,9 +58,9 @@ FastAPI  api/routes/chat.py                →  127.0.0.1:8000 (processus fils)
 LangGraph  core/graph.py → agents/orchestrator.py
    ↓
 1. retrieve   Qdrant embarqué (en mémoire) + BAAI/bge-small-en-v1.5
-2. grade      routeur Claude : le contexte suffit-il ?  → generate | web_search
-3. generate   Claude (contexte + historique + langue)
-4. evaluate   LLM-as-judge (jamais bloquant)
+2. grade      routeur openai/gpt-oss-20b : le contexte suffit-il ?  → generate | web_search
+3. generate   openai/gpt-oss-120b, secours openai/gpt-oss-20b (contexte + historique + langue)
+4. evaluate   LLM-as-judge openai/gpt-oss-20b (jamais bloquant)
    ↓
 Réponse + sources (page) + parcours agents + scores + tokens
 ```
@@ -99,18 +99,26 @@ Trois encodeurs candidats ont été comparés sur un jeu FR + EN avec un jeu de 
 
 ### Pertinence : le score cosine ne suffit pas
 
-Mesure sur 37 questions (`evaluation/metrics/score_bands.json`) : les scores top-1 se
-recouvrent — médiane **0,687** pour les questions couvertes par le PDF, **0,577** hors
-sujet, **0,689** pour des questions sur NovaTech sans réponse dans le document. Aucun
-seuil absolu ne peut donc juger la pertinence sans provoquer de faux refus : le
-`SIMILARITY_FLOOR` reste un simple coupe-circuit anti-bruit, et **la décision appartient
-au grader LLM**.
+Mesure sur 37 questions, **avec la fusion adoptée** (`evaluation/metrics/score_bands.json`,
+relevé 2026-12-25) : les scores top-1 se recouvrent — médiane **0,684** pour les 21 questions
+couvertes par le PDF, **0,533** pour les 10 questions hors sujet, **0,689** pour les 6 questions
+sur NovaTech sans réponse dans le document. La fusion écarte davantage le hors-sujet (médiane
+0,577 → 0,533) sans supprimer le chevauchement. Aucun seuil absolu ne peut donc juger la
+pertinence sans provoquer de faux refus : le `SIMILARITY_FLOOR` reste un simple coupe-circuit
+anti-bruit, et **la décision appartient au grader LLM**.
 
-Sur 23 questions testées (`evaluation/metrics/grader_decisions.json`) : **12/12**
-questions pertinentes conservent leur contexte, **11/11** questions hors sujet ou hors
-document sont écartées. Les passages écartés par le grader sont **retirés du contexte et
-des sources** : une question hors sujet renvoie une déclaration d'absence, jamais une
-citation inventée.
+Campagne de 23 questions (`evaluation/metrics/grader_decisions.json`) : **12/12** questions
+pertinentes conservent leur contexte, **11/11** questions hors sujet ou hors document sont
+écartées. Ce relevé est celui du **routeur Claude de la phase 0** ; sa ré-émission sur le routeur
+Groq est **mesurée impossible aujourd'hui**, non reportée par confort — la première question de la
+grille réelle a reçu un HTTP 429 `tokens per day` (`openai/gpt-oss-20b`, « Limit 200000, Used
+199 543, Requested 1 582, try again in 8m6s », trace publiée dans
+`evaluation/metrics/groq_quota_cut.json`), soit ≈ 195 tokens/min de reprise et donc plusieurs
+heures avant les 23 appels. L'artefact versionné porte `complete: false` et sa cause plutôt qu'une
+grille silencieusement incomplète. Le filtre lui-même ne dépend pas du modèle : les passages
+écartés par le grader sont **retirés du contexte et des sources**, donc une question hors sujet
+renvoie une déclaration d'absence, jamais une citation inventée — et un routeur affamé rend la
+main, il ne fait pas échouer la réponse (`agents/orchestrator.py`, `grade_documents_route`).
 
 ---
 
@@ -118,11 +126,13 @@ citation inventée.
 
 Contraintes de conception, toutes vérifiées par injection de pannes réelle :
 
-* **Un modèle d'embedding et un client Anthropic par processus** (pool de connexions réutilisée).
-* **Délais explicites partout** : `LLM_CONNECT_TIMEOUT=10s`, `LLM_READ_TIMEOUT=120s`,
-  retry SDK borné `LLM_MAX_RETRIES=2` (vérifié : 3 tentatives sur 503, **1 seule** sur 401).
+* **Un modèle d'embedding et un client HTTP par processus** (pool de connexions réutilisée).
+* **Délais explicites partout** : `LLM_CONNECT_TIMEOUT=10s`, `LLM_READ_TIMEOUT=90s`,
+  tentatives bornées `LLM_MAX_ATTEMPTS=2` par modèle (vérifié : 2 appels HTTP sur 503,
+  **1 seul** sur 401 — une clé refusée n'est pas retentée).
 * **`/health` ≠ `/ready`** : `/health` constate le processus, `/ready` exige des points
-  vectoriels, un appel Claude valide et l'état de la télémétrie.
+  vectoriels, une validation du fournisseur (liste des modèles, **zéro token généré**) et
+  l'état de la télémétrie.
 * **Aucune question acceptée avant que le pipeline ne soit prêt** : l'interface verrouille
   la zone de saisie tant que `/ready` n'est pas vert (sonde toutes les 4 s), et le backend
   renvoie `503` avec un message dans la langue choisie.
@@ -130,8 +140,11 @@ Contraintes de conception, toutes vérifiées par injection de pannes réelle :
   réponse conservée, score annoncé indisponible ; routeur en panne → génération directe
   depuis les documents ; Langfuse injoignable → mode `degrade`, pipeline continue.
 * **Une panne définitive du fournisseur ferme la démonstration, sans la déguiser** :
-  401/402/403/404 et le message « credit balance is too low » (Anthropic répond HTTP 400,
-  pas 402) sont classés `permanent` par `classify_llm_error`. Le backend abaisse alors sa
+  401/402/403/404 et le message « credit balance is too low » (réponse HTTP 400 chez
+  Anthropic, jamais 402) sont classés `permanent` par `classify_llm_error`. Un 429 « tokens
+  per day » qui annonce une reprise en quelques minutes (mesuré chez Groq : « try again in
+  4m24s ») reste **temporaire** : seul un délai ≥ 1 h verrouille le modèle pour la journée.
+  Le backend abaisse alors sa
   readiness, refuse les questions suivantes **avant** tout appel payant, et l'interface
   affiche un bandeau rouge nommant la cause (`credits du fournisseur épuisés`) au lieu d'un
   « initialisation en cours » mensonger qui ferait cliquer les visiteurs dans le vide.
@@ -141,37 +154,68 @@ Contraintes de conception, toutes vérifiées par injection de pannes réelle :
 * **Backend surveillé** : `app.py` relance le processus uvicorn s'il meurt (3 relances)
   et remonte ses logs dans ceux du Space.
 * **Aucune divulgation** : pas de traceback, pas de clé, pas d'en-tête dans les réponses
-  HTTP ni dans les logs (`core/telemetry.py` masque tout champ KEY/TOKEN/SECRET/PASSWORD).
+  HTTP. Dans les journaux, `core/telemetry.py` masque tout champ KEY/TOKEN/SECRET/PASSWORD **et**
+  toute empreinte rencontrée dans le texte libre (`redact()` + filtre sur le handler) : identifiants
+  `org_…` que le fournisseur écrit lui-même dans ses messages 429, clés `gsk_…`/`sk-ant-…`,
+  jetons `Bearer` et JWT. Motif de contrôle : le message réellement reçu de Groq, journalisé
+  (`harness.py`, 37/37).
 
 ### Résultats d'injection de pannes
 
-13 scénarios in-processus et 6 scénarios sur de vrais processus uvicorn
-(`evaluation/metrics/test_faults.json`, 19/19) : index absent, index tronqué, index de mauvaise
-dimension, Qdrant Cloud forcé et injoignable, question hors sujet, évaluateur en panne,
-routeur en panne, 503 transitoire, coupure réseau persistante, 401 réel, Langfuse mort,
-clé API invalide, limites de fréquence, backend tué.
+26 scénarios in-processus et 10 scénarios sur de vrais processus uvicorn
+(`evaluation/metrics/test_faults.json`, 37/37) : index absent, index tronqué, index de mauvaise
+dimension, Qdrant Cloud forcé et injoignable, backend mémoire en panne puis recharge de secours
+sur **les deux chemins de classement** (cosine seule et fusion), question hors sujet, évaluateur
+en panne, routeur en panne, 503 transitoire, coupure réseau persistante, 401 réel, Langfuse mort,
+clé API invalide, limites de fréquence, quota du jour avec heure de reprise annoncée, backend tué.
 
-S'y ajoutent 10 contrôles obtenus sur une **panne réelle et non simulée** : le compte
-Anthropic de l'environnement de développement a vu ses crédits passer à zéro en cours de
-tests. `evaluation/metrics/test_provider_gate.json` vérifie que `/ready` refuse (503) en
-nommant `provider_kind="billing"`, que `llm_ok` tombe à `false` alors que la base vectorielle
-reste chargée (69 points), que les questions FR et EN reçoivent un message d'indisponibilité
-localisé sans la moindre fuite du message fournisseur, et qu'ensuite **aucun appel payant
-n'est retenté** (0 exécution de graphe mesurée après le premier refus).
+Les contrôles de panne fournisseur sont obtenus sur **deux pannes réelles et non simulées**
+(`evaluation/provider_gate.py`, sortie `test_provider_gate.json`) :
+
+* `groq_cle_invalide` — la vraie API Groq répond HTTP 401 à une clé falsifiée : `/ready` refuse
+  (503) en nommant `provider_kind="auth"`, `llm_ok` tombe à `false` pendant que la base
+  vectorielle reste chargée (69 points, mode `hybride_cosine_lexicale`), les questions FR et EN
+  reçoivent un message d'indisponibilité localisé sans la moindre fuite du message fournisseur,
+  et le deuxième visiteur est coupé **avant** que le graphe ne s'exécute (0 appel, 0 exécution
+  mesurée).
+* `anthropic_credit_epuise` — HTTP 400 « Your credit balance is too low » sur le compte Anthropic
+  local (mesuré en phase 0, re-mesuré ici). Ce cas enseigne une asymétrie qu'il faut dire :
+  `GET /v1/models` répond **200** même crédits à zéro, donc une readiness qui ne paie pas de
+  tokens ne peut pas voir cette panne-là au démarrage — la fermer aurait coûté une génération de
+  test, ce que le brief interdit. Ce qui est vérifié est plus fort qu'un 503 immédiat : la
+  **première** question découvre la panne, `/ready` bascule alors en 503 avec
+  `provider_kind="billing"`, et **plus aucune question suivante ne retente l'appel** (tentatives
+  comptées dans les logs du processus). Le cas est conservé parce qu'il prouve la propriété qui
+  compte pour le brief : **aucune dépense ne peut être déclenchée sans autorisation**.
+
+Ce comptage a découvert un **défaut d'exploitation, corrigé depuis** : `core.telemetry.log()`
+renvoyait un logger sans handler lorsque `configure_logging()` n'avait pas été appelé — le cas du
+backend uvicorn, qui n'appelle que `agents.ingestion`. Seuls WARNING et plus remontaient donc par
+le handler de dernier recours : les traces `step_start`, l'heure de démarrage du pipeline et les
+lignes `chat session=` disparaissaient des journaux du conteneur. La configuration est désormais
+paresseuse (premier usage = logger configuré), ce qui rend ces traces lisibles dans les logs du
+Space et rend le contrôle « plus aucune tentative après une panne définitive » réellement
+vérifiable — sans lui, `provider_gate.py` comptait 0 tentative par construction.
 
 ---
 
 ## ⚙️ Configuration
 
 Les variables d'environnement ont toutes un défaut fonctionnel : **aucune n'est
-obligatoire pour démarrer**, sauf `ANTHROPIC_API_KEY`.
+obligatoire pour démarrer**, sauf la clé du fournisseur retenu (`GROQ_API_KEY` par défaut).
 
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | — | **seul secret requis** (génération, routage, évaluation) |
-| `ANTHROPIC_MODEL` | `claude-sonnet-4-6` | modèle utilisé |
-| `LLM_READ_TIMEOUT` / `LLM_CONNECT_TIMEOUT` | `120` / `10` | délais HTTP vers Anthropic |
-| `LLM_MAX_RETRIES` | `2` | tentatives supplémentaires bornées |
+| `LLM_PROVIDER` | `groq` | fournisseur utilisé par toute la chaîne (génération, routage, évaluation) |
+| `GROQ_API_KEY` | — | **seul secret requis** en configuration par défaut |
+| `GROQ_GENERATION_MODEL` | `openai/gpt-oss-120b` | modèle de génération primaire |
+| `GROQ_FALLBACK_MODEL` | `openai/gpt-oss-20b` | secours gratuit (routeur et évaluateur l'utilisent aussi par défaut) |
+| `GROQ_ROUTER_MODEL` / `GROQ_JUDGE_MODEL` | secours gratuit | modèle visé par le routeur / le juge, avant bascule |
+| `ENABLE_PAID_FALLBACK` | `false` | à `true` seulement, Anthropic peut intervenir en secours — jamais en fonctionnement normal |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | — / `claude-sonnet-4-6` | **facultatif**, ignoré tant que `ENABLE_PAID_FALLBACK` est faux |
+| `LLM_READ_TIMEOUT` / `LLM_CONNECT_TIMEOUT` | `90` / `10` | délais HTTP vers le fournisseur |
+| `LLM_MAX_ATTEMPTS` | `2` | tentatives HTTP bornées par modèle |
+| `LLM_DAILY_REQUEST_LIMIT` / `LLM_DAILY_TOKEN_LIMIT` | `92` / `180000` | budget applicatif, sous le quota gratuit mesuré du fournisseur |
 | `QDRANT_URL` / `QDRANT_API_KEY` | — | **optionnel** : serveur Qdrant (cloud ou local) |
 | `QDRANT_PREFER_CLOUD` | `false` | base vectorielle **dans le processus** (`QdrantClient(":memory:")`) ; à `true` on tente Qdrant distant, avec repli embarqué si injoignable |
 | `QDRANT_TIMEOUT` | `10` | délai de la sonde `get_collections()` vers un Qdrant distant |
@@ -195,7 +239,7 @@ obligatoire pour démarrer**, sauf `ANTHROPIC_API_KEY`.
 ├── api/routes/chat.py          # /chat /ready /health /ingest, readiness, limites, mapping d'erreurs
 ├── core/graph.py               # graphe public, prepare(), sonde LLM/télémétrie/checkpoint
 ├── agents/orchestrator.py      # retrieval → grading → génération → évaluation, usage tokens
-├── agents/evaluator.py         # parsing et normalisation des scores LLM-as-judge
+├── agents/evaluator.py         # hérité de la phase 0 (evaluateur Anthropic) : plus importé par aucune route
 ├── agents/ingestion.py         # ingestion vers Qdrant (embarqué ou distant)
 ├── core/vector_store.py        # Qdrant embarqué, chunking, signature, reconstruction auto
 ├── core/telemetry.py           # logs structurés par étape, masquage des secrets
@@ -222,8 +266,9 @@ seul réplica). Conséquences assumées :
   (mesures `autonomy.py`).
 * **Modèle d'embedding pré-déclaré** (`models:` du frontmatter) pour qu'il soit déjà
   présent dans le cache du conteneur après un rebuild d'image.
-* **Secrets** : `ANTHROPIC_API_KEY` (obligatoire), `LANGFUSE_*` (optionnels) dans les
-  Variables du Space. Aucune clé n'est envoyée au navigateur, l'appel Anthropic part du
+* **Secrets** : `GROQ_API_KEY` (obligatoire), `LANGFUSE_*` (optionnels) dans les
+  Variables du Space. `ANTHROPIC_API_KEY` n'est lu que si `ENABLE_PAID_FALLBACK=true`.
+  Aucune clé n'est envoyée au navigateur, l'appel fournisseur part du
   backend.
 * **Accès public sans authentification** (`gated: false`), protégé par limites de débit.
 
@@ -256,37 +301,82 @@ l'écart est rappelé plus bas.
 
 ### Qualité documentaire (jeu **HELDOUT** : 15 questions jamais utilisées pour régler quoi que ce soit)
 
-| Indicateur | Valeur | Nature |
-|---|---|---|
-| recall@8 | **0,867** (12/15) | mesuré (`retrieval_quality.json`) |
-| recall@1 | 0,400 | mesuré |
-| MRR | 0,549 | mesuré |
-| rappel français (9 questions) | **1,000**, MRR 0,559 | mesuré |
-| rappel anglais (6 questions) | 0,667, MRR 0,533 | mesuré |
-| Page citée = page de l'oracle | 0,867 (1,000 en FR) | mesuré |
-| Questions non récupérables | « EN headcount » (rang 17), « EN payment » (hors top-20) | mesuré |
-| Contrôle de surapprentissage | Δ recall TUNED→HELDOUT = −0,133, Δ MRR = **+0,098** | mesuré |
-| Latence de la recherche vectorielle | médiane **31 ms**, max 33 ms (top-8, base en mémoire) | mesuré |
-| Passages uniques / redondants | 6,3 pages uniques, 0,2 paire redondante pour top-8 | mesuré |
-| Contexte rendu au générateur | 4 987 caractères ≈ **1 385 tokens** par question | mesuré en caractères, tokens **estimés** (÷ ≈3,6) |
+Mesures ci-dessous prises **avec la fusion cosine + BM25 active** (`RETRIEVAL_HYBRID_ALPHA = 0,1`,
+`retrieval_quality.json` → `index.retrieval.mode = hybride_cosine_lexicale`) ; la colonne « avant »
+rappelle le comportement cosine seule de la phase 1.
+
+| Indicateur | Valeur | Avant (cosine seule) | Nature |
+|---|---|---|---|
+| recall@8 | **0,933** (14/15) | 0,867 (12/15) | mesuré (`retrieval_quality.json`) |
+| recall@1 | **0,667** | 0,400 | mesuré |
+| MRR | **0,722** | 0,549 | mesuré |
+| rappel français (9 questions) | **1,000**, MRR 0,837 | 1,000, MRR 0,559 | mesuré |
+| rappel anglais (6 questions) | 0,833, MRR 0,549 | 0,667, MRR 0,533 | mesuré |
+| Page citée = page de l'oracle | 0,933 (1,000 en FR) | 0,867 | mesuré |
+| Questions non récupérables | « EN payment » — le fait n'apparaît qu'au **63ᵉ** des 69 passages | + « EN headcount » (rang 17) | mesuré |
+| Contrôle de surapprentissage | Δ recall TUNED→HELDOUT = −0,067, Δ MRR = **+0,194** | −0,133 / +0,098 | mesuré |
+| Latence de la recherche vectorielle | médiane **31,9 ms**, max 40,1 ms (top-8, encodage de la requete inclus) | 31,0 / 33,2 ms | mesuré |
+| Coût propre au classement fusionné | médiane **2,48 ms**, max 7,79 ms (recherches sur requêtes pré-encodées, 69 passages classés, backend embarqué local) | 0 (classement Qdrant) | mesuré (`hybrid_ab.json`, réémis 2026-12-25) |
+| Memoire du cache lexical | **+0,415 MiB** d'objets Python, 0 MiB au releve processus, identique pour α = 0 / 0,1 / 1 | — | mesuré (object walk 0,415 / tracemalloc 0,414 + releve RAM) |
+| Passages uniques / redondants | 5,9 pages uniques, 0,3 paire redondante pour top-8 | 6,3 / 0,2 | mesuré |
+| Contexte rendu au générateur | 5 073 caractères ≈ **1 409 tokens** par question | 4 987 / 1 385 | mesuré en caractères, tokens **estimés** (÷ ≈3,6) |
 
 Le jeu TUNED (6 questions de réglage) sert uniquement de témoin : il affiche rappel 1,000 /
-MRR 0,451. Le MRR du jeu HELDOUT étant **supérieur**, les réglages ne sont pas un ajustement
+MRR 0,528. Le MRR du jeu HELDOUT étant **supérieur**, les réglages ne sont pas un ajustement
 aux questions d'exemple.
+
+Le passage de 0,867 à 0,933 ne vient pas d'un modèle plus gros mais du score lexical calcule sur
+le texte **déjà** stocké dans l'index : `evaluation/hybrid_ab.py` classe les 69 passages par
+`(1−α)·cosine + α·BM25 normalisé` à travers `core.vector_store.search()` elle-même (donc
+l'ordre mesuré est l'ordre de production), balaye α de 0 à 1 plus un RRF(k=60), et n'adopte une
+valeur que si **aucune** question déjà trouvée n'est perdue. À 0,1 : une question gagnée
+(« EN headcount », rang 17 → 8), zéro perdue, et **zéro bascule de route** sur les 32 questions
+de la grille — les questions hors sujet et hors document reçoivent le même verdict de routage
+qu'avant. Le refus lui-même reste la décision du routeur LLM : le filtre `SIMILARITY_FLOOR` laisse
+passer les 8 passages même sur « recette des crêpes » (mesuré : 8 passages retenus sur 8), donc
+`hybrid_ab.py` marque ce contrôle **non testé** hors ligne plutôt que « refus préservé ».
 
 ### Disponibilité et robustesse (processus réels, lancés depuis ce dépôt)
 
 | Suite | Résultat | Ce qui est réellement exercé |
 |---|---|---|
-| `boot.py` — `app.py` réel | **9/9** | interface publique à 18,4 s, pipeline prêt à 13,8 s, backend tué puis relancé en 20,7 s, aucune clé ni traceback dans la page (198 261 caractères analysés) |
-| `ui_gate.py` — interface contre un vrai backend | **14/14** | panne **réelle** : bannière FR **et** EN, verrou d'envoi maintenu après un clic de langue, câblage Gradio vérifié (`status_md` bien dans les sorties du bouton), réponse affichée sans texte documentaire inventé |
-| `harness.py all` — injections de pannes | **19/19** | Langfuse injoignable, Qdrant Cloud mort, gRPC injoignable, index absent/tronqué, 401, 429, 529, panne enveloppée par LangGraph, backend tué en cours de service |
-| `autonomy.py` — autonomie du Space | **9/9** | reconstruction sans index 24,3 s, rechargement de l'index versionné 18,2 s, index corrompu écarté puis reconstruit, deux processus sur le même fichier sans verrou |
+| `boot.py` — `app.py` réel | **9/9** | interface publique à 23,0 s, pipeline prêt à 16,3 s, backend tué puis relancé en 16,2 s, `/ready` jamais 200 avant la fin du chargement, aucune clé ni traceback dans la page (199 034 caractères analysés) |
+| `ui_gate.py` — interface contre un vrai backend | **15/15** | panne **rejouée** (HTTP 402 renvoyé par `llm_stub.py` à un vrai uvicorn, 0 appel payant) : bannière FR **et** EN, verrou d'envoi maintenu après un clic de langue, câblage Gradio vérifié (`status_md` bien dans les sorties du bouton), réponse affichée sans texte documentaire inventé |
+| `harness.py all` — injections de pannes | **37/37** | Langfuse injoignable, Qdrant Cloud mort, gRPC injoignable, index absent/tronqué, panne du backend mémoire puis recharge sur les deux chemins (cosine et fusion), 401, 429, 529, quota du jour avec heure annoncée, panne enveloppée par LangGraph, backend tué en cours de service, et **masquage des identifiants de compte** dans toute ligne journalisée (motif repris du message 429 réel de Groq, `org_…`/`gsk_…` neutralisés) |
+| `autonomy.py` — autonomie du Space | **10/10** | reconstruction sans index 24,4 s, rechargement de l'index versionné 18,2 s, index corrompu écarté puis reconstruit, deux processus sur le même fichier sans verrou, et **3 questions réellement générées par Groq sur le backend en cours de démarrage** (HTTP 200, `NovaTech.pdf — p. 12` cité, réponse exacte : 36 mois → 28 %) |
 | `backend_grid.py` — grille HTTP | **15/15** | concurrence, limiteur par adresse, isolation de session, 413/422, `/ingest` verrouillé, non-divulgation — **fournisseur bouchonné** |
-| `provider_gate.py` — verrou fournisseur | **10/10** | panne **réelle** (crédits épuisés) : `/ready` 503 avec `provider_kind=billing`, question refusée avant appel payant |
+| `provider_gate.py` — verrou fournisseur | **20/20** | deux pannes **réelles** : clé Groq falsifiée → HTTP 401 de l'API, `/ready` 503 `provider_kind=auth` dès le boot, 2 questions coupées **avant** le graphe (0 appel) ; crédits Anthropic épuisés → HTTP 400, readiness ouverte au boot (`/v1/models` répond 200 crédits à zéro), la 1ʳᵉ question déclenche **1** tentative réelle, `/ready` bascule en 503 `provider_kind=billing`, les questions suivantes **0** nouvelle tentative |
 | `real_grid.py` — grille à appels réels | **5/6** (`real_grid.json`) | backend + Claude réels : la seule ligne échouée est `/ready` = 200, impossible sans crédit fournisseur (attendu 301 s) ; le sentier bloqué est mesuré (503 à cause nommée `billing`, question coupée avant l'appel payant, base vectorielle intacte à 69 points) |
 
-### Génération réellement obtenue de Claude (mesurée le 2026-12-24 à 17:52, avant l'épuisement des crédits)
+### Génération réellement obtenue — Groq (fournisseur de production actuel)
+
+Trace versionnée `evaluation/metrics/groq_smoke.json`, mesurée le 2026-12-25 à 15:44 UTC, **avant**
+l'adoption de la fusion lexicale : trois questions posées au pipeline complet, backend réel,
+`openai/gpt-oss-120b` en génération et `openai/gpt-oss-20b` en routage/évaluation.
+
+| Question | Latence bout en bout | Sources citées | Auto-évaluation du juge | Tokens facturés |
+|---|---|---|---|---|
+| Effectif fin 2024 | 1,39 s | p. 6, p. 18, p. 2, p. 11, p. 7 | 0,2 · 0,9 · 0,5 | 3 988 / 218 (+121 raisonnement) |
+| Prime de cooptation | 1,35 s | p. 18, p. 24, p. 20, p. 6, p. 27, p. 12 | 0,95 · 0,95 · 0,95 | 3 722 / 203 (+104 raisonnement) |
+| EN headcount | 1,71 s | aucune (route web, refus poli) | 0,95 · 0,9 · 0,9 | 2 171 / 286 (+188 raisonnement) |
+
+Les réponses sont justes et en 1,4 s environ — deux fois moins cher et sept fois plus vite que
+l'époque Claude mesurée ci-dessous. Deux enseignements à dire tels quels : le juge a noté
+**fidélité 0,2** une réponse factuellement correcte (« 847 collaborateurs », p. 6), donc
+l'auto-évaluation reste faillible et ne vaut pas preuve ; et la troisième question, hors PDF,
+reçoit un refus honnête plutôt qu'une réponse inventée. La même question, après adoption de la
+fusion α = 0,1, est récupérée par le retrieval (rang 17 → 8, `hybrid_ab.json`) — la grille
+complète de comparaison des deux modèles reste à rejouer après la remise à zéro glissante du quota
+(`evaluation/groq_benchmark.py`, ~78 appels réels attendus).
+
+S'y ajoutent, hors suite dédiée : **trois questions réellement générées par Groq contre le backend
+en cours de démarrage** (`autonomy.py`, HTTP 200, `NovaTech.pdf — p. 12` cité, réponse exacte
+« 36 mois → 28 % »).
+
+### Génération réellement obtenue de Claude (phase 0, héritée — plus le chemin de production)
+
+Mesurée le 2026-12-24 à 17:52, avant l'épuisement des crédits ; conservée comme trace, aucune de
+ces lignes ne décrit le comportement Groq.
 
 | Question | Latence | Sources retournées | Auto-évaluation |
 |---|---|---|---|
@@ -310,9 +400,9 @@ vérifiée par `provider_gate.py` et par le contrôle 11 de `harness.py`.
 | RAM pic, arbre complet (backend + embedding) | 658 MiB en grille, 840 MiB avec Gradio | mesuré |
 | Taille de l'index versionné | 315 KiB (69 points, 384 dimensions) | mesuré |
 | Cache du modèle d'embedding | 11,2 GiB sur disque, retéléchargé après rebuild d'image | mesuré |
-| Entrées par question | ≈ 2 400 tokens, dont **1 385 tokens de contexte vectorisé** (4 987 caractères réellement mesurés sur le jeu HELDOUT) et le reste en consigne système | volume **mesuré** en caractères, tokens **estimés** (÷ ≈3,6) ; comptage Anthropic non obtenu |
-| Sorties par question | ≈ 500 tokens | **estimation** — les 5 générations réellement obtenues de Claude n'ont pas laissé de comptage `usage` dans l'artefact, et les crédits ont été coupés avant qu'on puisse le relever |
-| Coût par question | ≈ 0,015 $ (Sonnet 4.6, 3 $/M entrées, 15 $/M sorties) | **estimation** sur tarifs publics, non facturés mesurés |
+| Entrées par question | **1 587 + 1 666 + 735 = 3 988 tokens** pour la question « effectif » (routeur + générateur + juge), 3 722 et 2 171 pour les deux autres — comptage `usage` réellement renvoyé par Groq | **mesuré** (`groq_smoke.json`) ; le contexte vectorisé représente la majeure partie de l'entrée du routeur |
+| Sorties par question | 203 à 286 tokens, dont **104 à 188 tokens de raisonnement** comptés par le fournisseur comme sortie | **mesuré** |
+| Coût par question | **0 €** — le compte gratuit est facturé à l'usage, et l'usage est plafonné côté application (`LLM_DAILY_REQUEST_LIMIT=92`, `LLM_DAILY_TOKEN_LIMIT=180 000`) sous le plafond gratuit mesuré (100 requêtes, 200 000 tokens par modèle et par jour glissant) | mesuré (aucune carte bancaire sur le compte ; aucun appel payant activé, `ENABLE_PAID_FALLBACK=false`) |
 | Questions simultanément servies | 2 servies, 3 refusées proprement (5 visiteurs) ; plafond par défaut `MAX_CONCURRENT_RUNS=3` | mesuré en simulé |
 
 ### Space publique
@@ -345,8 +435,8 @@ finale `2a58eb46`, celle qui est en ligne, après synchronisation complète des 
 | Code réellement servi par la Space | 4 marqueurs de la correction retrouvés dans `interface/gradio_app.py` lu en `raw/main` à la révision `9f2cdfcc` (26 940 caractères) | mesuré, production |
 | Réponse HTTP de la page publique, sans token | 200 | mesuré, production |
 | Délai de reprise après veille | 0,4–0,5 s | mesuré, production |
-| Voyant d'état visible | « 🛑 Démonstration indisponible — les crédits du fournisseur Claude sont épuisés » | mesuré |
-| Langue du voyant après clic sur **EN** | « 🛑 **Demo unavailable** — the Claude provider credits are exhausted » | mesuré |
+| Voyant d'état visible | « 🛑 Démonstration indisponible — les crédits du fournisseur Claude sont épuisés » | mesuré, phase 1 (le voyant ne nomme plus le fournisseur : « les crédits payants du fournisseur sont épuisés ») |
+| Langue du voyant après clic sur **EN** | « 🛑 **Demo unavailable** — the Claude provider credits are exhausted » | mesuré, phase 1 (« the paid provider credits are exhausted » depuis) |
 | Questions posées (4 FR + 2 EN vierges) | refusées en **0,4–0,5 s**, médiane 0,5 s, max 0,5 s | mesuré |
 | Marqueurs internes dans la réponse (`Traceback`, `Errno`, `.py", line`, `sk-ant`, `Bearer`…) | **0** sur les 6 réponses + le voyant | mesuré |
 | Zone de saisie, bouton « Envoyer », 5 boutons d'exemple | **désactivés** tant que le pipeline n'est pas prêt | mesuré, DOM public |
@@ -370,9 +460,11 @@ GET /ready HTTP/1.1" 503 Service Unavailable        ← répété, jamais 200 ta
 
 Le refus en 0,4 s n'est **pas** une réponse : c'est le verrou fournisseur qui parle avant tout
 appel payant. Les contrôles « question générée avec source paginée » et « trois visiteurs
-obtiennent une réponse citée » sont donc en échec assumé (6/14), et la démonstration ne pourra
-afficher de réponse réelle que quand le compte Anthropic de la Space sera rétabli — voir
-[Limites connues](#️-limites-connues-aucune-masquée).
+obtiennent une réponse citée » sont donc en échec assumé (6/14), la démonstration ne pouvant
+afficher de réponse réelle tant que le compte payant est à sec. Ce qui a changé depuis : la
+phase 2 a basculé la génération, le routage et l'évaluation sur les modèles gratuits de Groq,
+et la campagne publique anonyme est rejouée sur cette base (voir « Phase 2 — fournisseur
+gratuit » en fin de document).
 
 Ce qui n'est **pas** atteignable par un appelant externe : `gr.State`. L'API publique de
 `/respond` ne déclare que `(message, history)` ; la langue et la session se règlent en
@@ -381,13 +473,97 @@ déclenchant les endpoints des boutons, ce que `public_probe.py` fait réellemen
 
 ---
 
+## ⚡ Phase 2 — fournisseur gratuit Groq
+
+La phase 1 a buté sur un seul point : le compte payant du générateur était à sec (HTTP 400
+`Your credit balance is too low`, mesuré **dans** le conteneur). La phase 2 déplace toute la
+chaîne sur l'offre **gratuite** de Groq, sans toucher à l'architecture validée (Qdrant embarqué,
+index pré-calculé + rebuild automatique, LangGraph, FastAPI + Gradio, readiness réelle,
+instrumentation, anti-abus, UI bilingue).
+
+### Ce qui sert réellement aujourd'hui
+
+| Fonction du pipeline | Modèle visé | Secours automatique |
+| --- | --- | --- |
+| Génération de la réponse | `openai/gpt-oss-120b` | `openai/gpt-oss-20b` |
+| Routage (le contexte suffit-il ?) | `openai/gpt-oss-20b` | `openai/gpt-oss-120b` |
+| Auto-évaluation | `openai/gpt-oss-20b` | `openai/gpt-oss-120b` |
+
+Anthropic reste **importable mais désactivé** : `ENABLE_PAID_FALLBACK=false` par défaut, aucun
+modèle Anthropic dans les chaînes de secours, aucune dépendance de readiness. `agents/evaluator.py`
+est un script de phase 0 qu'aucune route n'appelle.
+
+### Quotas gratuits mesurés (2026-12-25, appels réels)
+
+* **100 requêtes et 200 000 tokens par modèle et par « jour »** — les compteurs sont **par
+  modèle** et **glissants** : relevé à 19/100 restants sur `openai/gpt-oss-20b` avec remise à zéro
+  annoncée à **+19 h 26 m**, et 32/100 sur `openai/gpt-oss-120b` avec **+16 h 19 m**. Il n'existe
+  donc **aucune** réinitialisation à minuit UTC, et aucune documentation Groq ne la garantit.
+* Un 429 peut citer « tokens per day (TPD) … Please try again in **4m24s** » : la fenêtre est
+  glissante et **provisoire**. `core/llm.py` ne verrouille le modèle que si l'attente annoncée
+  vaut l'échelle du jour (`LLM_DAY_LOCK_SECONDS=3600`) ; sinon le retry attend la durée dite.
+* `GET /models` (la readiness) ne consomme **aucun** token et ne renvoie **aucun** en-tête de
+  quota (réponses servies par le cache CDN) — la vérification du démarrage est donc gratuite, et
+  le relevé de quota ne peut provenir que d'une réponse de génération.
+
+### Garde-fous de quota appliqués
+
+* Budget applicatif **sous** le quota lu : `LLM_DAILY_REQUEST_LIMIT=92`, `LLM_DAILY_TOKEN_LIMIT=180000`.
+* Verrou **par modèle** : un modèle épuisé n'est plus réessayé, le suivant prend le relais ; le
+  verrou se lève tout seul à l'heure communiquée par le fournisseur.
+* **Refus avant appel** sur panne définitive : le deuxième visiteur d'une journée à sec ne
+  consomme plus un seul appel (prouvé en HTTP : 2 appels pour la première question, 0 pour la suivante).
+* Readness sans génération : 1 liste de modèles au boot, 0 génération, et 8 sondes `/ready` +
+  `/health` n'ajoutent **aucun** appel fournisseur.
+* Transport borné : `LLM_MAX_ATTEMPTS=2`, attente plafonnée à `LLM_RETRY_WAIT_MAX=15 s`,
+  `LLM_READ_TIMEOUT=90 s`, budget d'appels et de tokens **par question**, historical cap, graphe
+  acyclique (pas de boucle d'agent).
+* Une heure de reprise ne s'affiche **que** si le fournisseur l'a annoncée ; sinon le message dit
+  que la reprise est automatique, sans date inventée. Quand plusieurs modèles sont verrouillés,
+  c'est la **première** fenêtre libre de la chaîne qui est annoncée (`core/llm.py:next_release`),
+  pas la dernière — promettre 07:00 alors qu'un modèle du rôle répond déjà à 03:40 ferait attendre
+  un créneau inutilement.
+* Le code de cause exposé par `/ready` est normalisé (`quota_jour` côté releve local et
+  `quota_day` côté 429 décrivent la même cause pour le visiteur).
+* **Recharge de secours bornée de la base vectorielle** : si une recherche échoue alors que le
+  service tournait, l'index est rechargé depuis le fichier versionné (sinon reconstruit depuis le
+  PDF), au plus `VECTOR_RECOVERY_MAX_ATTEMPTS=2` fois par processus et jamais à moins de
+  `VECTOR_RECOVERY_COOLDOWN_S=300` s d'intervalle. Les compteurs (`search_errors`,
+  `recovery_attempts`) restent lisibles dans `/ready` : une réparation silencieuse ne serait pas
+  honnête envers la veille.
+
+### Ce qui n'est pas encore mesuré sur cette base
+
+La comparaison complète `gpt-oss-120b` contre `gpt-oss-20b` (routage, génération, évaluation) et
+la campagne publique anonyme complète consomment le même quota journalier : elles sont
+exécutées après la remise à zéro glissante, chacune sur un budget séparé. Tant que ces deux
+campagnes ne sont pas closes, le verdict reste **partiel** — voir §Limites connues.
+
+Le **classement hybride cosine + BM25** est mesuré et **adopté** à 0,1 depuis
+`evaluation/metrics/hybrid_ab.json` (tableau « qualité documentaire » plus haut) : rappel HELDOUT
+0,867 → 0,933, aucune question perdue, +2,5 ms de classement, +0,4 MiB de mémoire. La sonde
+préalable, hors dépôt, donnait le même gain ; la reprise à travers `vector_store.search()` l'a
+confirmé et a rendu le chiffre citable comme comportement de production. `RETRIEVAL_HYBRID_ALPHA`
+reste un levier : à 0 le chemin Qdrant cosine seul de la phase 1 est rejoué à l'identique.
+
+### Surveillance sans dépense
+
+`.github/workflows/demo-watch.yml` (cron `30 6 * * 1`, ou déclenchement manuel) exécute
+`evaluation/watchdog.py` : réveil de la Space, une question FR et une question EN avec oracle
+vérifié sur le PDF, contrôle des citations, détection des familles de panne (facturation, quota,
+modèle retiré, clé invalide, réseau, backend absent) et rapport succinct dans le résumé de run.
+**Aucune clé Groq côté client, aucun token Hugging Face, aucun sondage court** — la surveillance
+ne doit pas servir à maintenir artificiellement la Space éveillée.
+
+---
+
 ## ⚠️ Limites connues (aucune masquée)
 
-* **2 questions anglaises sur 15 du jeu tenu en réserve ne sont pas récupérables** par
-  les trois encodeurs testés : « How many employees did NovaTech have at the end of
-  2024 ? » (rang 17) et « What supplier payment terms does NovaTech apply ? » (hors
-  top-20). Le PDF est rédigé en français ; les questions anglaises très factuelles
-  restent pénalisées. Un reranker multilingue serait la correction, pas un réglage de
+* **2 questions anglaises sur 15 du jeu tenu en réserve ne sont pas récupérables** dans le
+  top-8 : « How many employees did NovaTech have at the end of 2024 ? » et « What supplier
+  payment terms does NovaTech apply ? » (rang 0 = fait absent des 8 passages rendus,
+  `metrics/retrieval_quality.json`). Le PDF est rédigé en français ; les questions anglaises très
+  factuelles restent pénalisées. Un reranker multilingue serait la correction, pas un réglage de
   seuil.
 * **Les scores qualité sont des estimations LLM**, pas des mesures objectives.
 * **Pas de mémoire persistante** : la conversation vit dans l'historique transmis entre
@@ -400,16 +576,26 @@ déclenchant les endpoints des boutons, ce que `public_probe.py` fait réellemen
   `request_id`). Cette route n'écoute que `127.0.0.1` dans le conteneur et n'est pas
   joignable depuis l'extérieur — seul `$PORT` (Gradio) est public — mais elle reste faite
   pour l'opérateur, pas pour le visiteur : l'interface ne relaye que la cause traduite.
-* **Un seul point de défaillance externe assumé : le compte Anthropic.** La base
-  vectorielle ne dépend plus d'aucun service, mais la génération reste un appel payant.
-  Constaté le 2026-12-24 : les crédits du compte de développement sont épuisés (HTTP 400
-  « Your credit balance is too low »). **Mesuré identiquement en production** : la Space,
-  avec son propre secret `ANTHROPIC_API_KEY`, reçoit le même HTTP 400 dès `prepare()`
-  (logs du conteneur, 03:16:21, 03:29:05, puis 03:51:27 après le redémarrage du 21:50 —
-  `req_011CiMmHe38ezNNAi8RECo6U`), donc la démonstration affiche le bandeau
-  « indisponible — crédits du fournisseur épuisés » plutôt que de générer. Aucun substitut
-  n'a été branché automatiquement : changer de fournisseur ou recharger le compte est une
-  décision du propriétaire, pas un correctif technique.
+* **Un seul point de défaillance externe assumé : le compte LLM.** La base vectorielle ne
+  dépend plus d'aucun service. Depuis la phase 2, ce compte est **gratuit** : Groq (modèles
+  `openai/gpt-oss-120b` + `openai/gpt-oss-20b`), avec un budget applicatif calculé sous les
+  quotas mesurés (100 requêtes et 200 000 tokens par modèle et par jour) — aucune carte
+  bancaire, aucun rechargement, aucun service payant.
+  Historique de la phase 1 : le compte Anthropic de développement et celui de la Space ont
+  vu leurs crédits passer à zéro (HTTP 400 « Your credit balance is too low », logs du
+  conteneur des 03:16:21, 03:29:05 et 03:51:27, `req_011CiMmHe38ezNNAi8RECo6U`) ; la
+  démonstration avait affiché le bandeau de panne au lieu de générer, sans substitut branché
+  automatiquement. Cette dépendance est ce que la migration vers Groq supprime.
+* **Capacité quotidienne bornée par le quota gratuit** : une question coûte environ 2 à 3 appels
+  fournisseur (routage, génération, auto-évaluation), donc l'ordre de grandeur est **30 à 40
+  questions par jour** avant fermeture du verrou. Chiffre **calculé** sous les 100 requêtes et
+  200 000 tokens par modèle mesurés, pas une garantie du fournisseur : les compteurs sont
+  glissants et partagés avec toute autre utilisation de la clé.
+* **Deux campagnes restent à clore sur la base Groq** : la comparaison réelle
+  `gpt-oss-120b`/`gpt-oss-20b` (routage, génération, évaluation) et la campagne publique anonyme
+  complète. Elles consomment le même quota journalier et sont exécutées après remise à zéro ;
+  tant qu'elles ne sont pas closes sur la révision déployée, le verdict de cette phase demeure
+  **partiel**.
 * **Le poids du modèle d'embedding n'est pas dans l'image.** A chaque démarrage, le
   conteneur retélécharge `BAAI/bge-small-en-v1.5` (86,7 Mo transférés, reconstruct 133 Mo,
   ~2 s à 8 Mo/s) **sans token HF**, donc sous les limites non authentifiées du Hub. Le champ
@@ -420,7 +606,12 @@ déclenchant les endpoints des boutons, ce que `public_probe.py` fait réellemen
   lancement de Gradio (Python 3.11 du Space). Ces traceback restent dans les journaux HF,
   ne sont pas renvoyés au navigateur, et n'interrompent ni le backend ni l'interface.
 * **Le fallback web** (DuckDuckGo Instant Answer) est limité et sert à démontrer un
-  routage alternatif, pas à concurrencer un moteur de recherche.
+  routage alternatif, pas à concurrencer un moteur de recherche. Sa citation est donc
+  explicite : `Web (DuckDuckGo) — non vérifié dans le PDF NovaTech` (en anglais
+  `not verified against the NovaTech PDF`), et le générateur a l'ordre de déclarer
+  l'absence du fait dans les documents avant de le résumer. Une réponse marquée « Web »
+  n'est pas une preuve de retrieval : la campagne publique (`evaluation/public_probe.py`)
+  compte ce cas comme un échec de contrôle.
 
 ---
 

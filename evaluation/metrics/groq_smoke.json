@@ -1,0 +1,287 @@
+{
+  "provider": "groq",
+  "roles": {
+    "generate": [
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b"
+    ],
+    "router": [
+      "openai/gpt-oss-20b",
+      "openai/gpt-oss-120b"
+    ],
+    "evaluate": [
+      "openai/gpt-oss-20b",
+      "openai/gpt-oss-120b"
+    ]
+  },
+  "prepare_s": 48.56,
+  "llm": {
+    "provider": "groq",
+    "models": {
+      "openai/gpt-oss-120b": true,
+      "openai/gpt-oss-20b": true
+    },
+    "models_available": 11,
+    "roles": {
+      "generate": [
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b"
+      ],
+      "router": [
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b"
+      ],
+      "evaluate": [
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b"
+      ]
+    },
+    "ok": true,
+    "quota": {
+      "provider": "groq",
+      "day_utc": "2026-12-25",
+      "models": {},
+      "daily_request_limit": 92,
+      "daily_token_limit": 180000,
+      "blocked_until": null,
+      "block_reason": null
+    }
+  },
+  "quota_after_prepare": {
+    "provider": "groq",
+    "day_utc": "2026-12-25",
+    "models": {},
+    "daily_request_limit": 92,
+    "daily_token_limit": 180000,
+    "blocked_until": null,
+    "block_reason": null
+  },
+  "boot_llm_calls": 0,
+  "runs": [
+    {
+      "label": "effectif",
+      "lang": "fr",
+      "question": "Combien de collaborateurs NovaTech employait-elle fin 2024 ?",
+      "s": 1.39,
+      "answer_chars": 129,
+      "answer_head": "Fin 2024, NovaTech employait **847 collaborateurs** (voir « Effectif total » dans la section « Chiffres Clés 2024 » du document).",
+      "sources": [
+        "NovaTech.pdf — p. 6",
+        "NovaTech.pdf — p. 18",
+        "NovaTech.pdf — p. 2",
+        "NovaTech.pdf — p. 11",
+        "NovaTech.pdf — p. 7"
+      ],
+      "steps": [
+        "Retrieval vectoriel (Qdrant local)",
+        "Génération groq",
+        "Évaluation LLM-as-judge"
+      ],
+      "evaluation": {
+        "faithfulness": 0.2,
+        "relevance": 0.9,
+        "completeness": 0.5
+      },
+      "usage": {
+        "provider": "groq",
+        "calls": {
+          "router": {
+            "model": "openai/gpt-oss-20b",
+            "input": 1587,
+            "output": 51,
+            "reasoning": 40,
+            "total": 1638,
+            "latency_ms": 295.4
+          },
+          "generate": {
+            "model": "openai/gpt-oss-120b",
+            "input": 1666,
+            "output": 65,
+            "reasoning": 16,
+            "total": 1731,
+            "latency_ms": 514.0
+          },
+          "evaluate": {
+            "model": "openai/gpt-oss-20b",
+            "input": 735,
+            "output": 102,
+            "reasoning": 65,
+            "total": 837,
+            "latency_ms": 491.4
+          }
+        },
+        "input_tokens": 3988,
+        "output_tokens": 218,
+        "reasoning_tokens": 121,
+        "total_tokens": 4206,
+        "models": {
+          "router": "openai/gpt-oss-20b",
+          "generate": "openai/gpt-oss-120b",
+          "evaluate": "openai/gpt-oss-20b"
+        }
+      },
+      "oracle_pattern_hit": true
+    },
+    {
+      "label": "cooptation",
+      "lang": "fr",
+      "question": "Quel est le montant de la prime de cooptation interne ?",
+      "s": 1.35,
+      "answer_chars": 148,
+      "answer_head": "Le montant de la prime de cooptation interne est **2 000 € brut** pour tout recrutement abouti via le programme de cooptation【NovaTech.pdf — p. 18】.",
+      "sources": [
+        "NovaTech.pdf — p. 18",
+        "NovaTech.pdf — p. 24",
+        "NovaTech.pdf — p. 20",
+        "NovaTech.pdf — p. 6",
+        "NovaTech.pdf — p. 27",
+        "NovaTech.pdf — p. 12"
+      ],
+      "steps": [
+        "Retrieval vectoriel (Qdrant local)",
+        "Génération groq",
+        "Évaluation LLM-as-judge"
+      ],
+      "evaluation": {
+        "faithfulness": 0.95,
+        "relevance": 0.95,
+        "completeness": 0.95
+      },
+      "usage": {
+        "provider": "groq",
+        "calls": {
+          "router": {
+            "model": "openai/gpt-oss-20b",
+            "input": 1438,
+            "output": 27,
+            "reasoning": 16,
+            "total": 1465,
+            "latency_ms": 482.2
+          },
+          "generate": {
+            "model": "openai/gpt-oss-120b",
+            "input": 1517,
+            "output": 81,
+            "reasoning": 30,
+            "total": 1598,
+            "latency_ms": 324.7
+          },
+          "evaluate": {
+            "model": "openai/gpt-oss-20b",
+            "input": 767,
+            "output": 95,
+            "reasoning": 58,
+            "total": 862,
+            "latency_ms": 385.1
+          }
+        },
+        "input_tokens": 3722,
+        "output_tokens": 203,
+        "reasoning_tokens": 104,
+        "total_tokens": 3925,
+        "models": {
+          "router": "openai/gpt-oss-20b",
+          "generate": "openai/gpt-oss-120b",
+          "evaluate": "openai/gpt-oss-20b"
+        }
+      },
+      "oracle_pattern_hit": true
+    },
+    {
+      "label": "EN headcount",
+      "lang": "en",
+      "question": "How many employees did NovaTech have at the end of 2024?",
+      "s": 1.71,
+      "answer_chars": 220,
+      "answer_head": "I’m sorry, but the documents available do not contain information about the number of NovaTech employees at the end of 2024. If you can provide additional context or rephrase your question, I’ll be happy to help further.",
+      "sources": [],
+      "steps": [
+        "Retrieval vectoriel (Qdrant local)",
+        "Web Search: aucune source publique trouvée",
+        "Génération groq",
+        "Évaluation LLM-as-judge"
+      ],
+      "evaluation": {
+        "faithfulness": 0.95,
+        "relevance": 0.9,
+        "completeness": 0.9
+      },
+      "usage": {
+        "provider": "groq",
+        "calls": {
+          "router": {
+            "model": "openai/gpt-oss-20b",
+            "input": 1624,
+            "output": 111,
+            "reasoning": 101,
+            "total": 1735,
+            "latency_ms": 346.4
+          },
+          "generate": {
+            "model": "openai/gpt-oss-120b",
+            "input": 299,
+            "output": 63,
+            "reasoning": 7,
+            "total": 362,
+            "latency_ms": 277.0
+          },
+          "evaluate": {
+            "model": "openai/gpt-oss-20b",
+            "input": 248,
+            "output": 112,
+            "reasoning": 80,
+            "total": 360,
+            "latency_ms": 374.9
+          }
+        },
+        "input_tokens": 2171,
+        "output_tokens": 286,
+        "reasoning_tokens": 188,
+        "total_tokens": 2457,
+        "models": {
+          "router": "openai/gpt-oss-20b",
+          "generate": "openai/gpt-oss-120b",
+          "evaluate": "openai/gpt-oss-20b"
+        }
+      },
+      "oracle_pattern_hit": false
+    }
+  ],
+  "quota_after_runs": {
+    "provider": "groq",
+    "day_utc": "2026-12-25",
+    "models": {
+      "openai/gpt-oss-20b": {
+        "requests": 6,
+        "tokens": 6897,
+        "errors": 0,
+        "reset_at": null
+      },
+      "openai/gpt-oss-120b": {
+        "requests": 3,
+        "tokens": 3691,
+        "errors": 0,
+        "reset_at": null
+      }
+    },
+    "daily_request_limit": 92,
+    "daily_token_limit": 180000,
+    "blocked_until": null,
+    "block_reason": null
+  },
+  "provenance": {
+    "git_sha": "25e02f6",
+    "mesure_utc": "2026-12-25T15:44:58Z",
+    "publie_utc": "2026-12-25T20:12:36Z",
+    "source": "logs/groq_smoke.json (execution reelle, copier-coller integral des mesures)",
+    "fournisseur": "Groq, offre gratuite, cle lue dans .env",
+    "appels_fournisseur_reels": 9
+  },
+  "reading_notes": [
+    "Trois questions jouent tout le pipeline sur le vrai compte gratuit : 3 reponses reelement generationnees, 1,35 a 1,71 s par question, latence par appel fournisseur consignee, tokens factures par role (routeur/generateur/juge) releves dans `usage`.",
+    "`oracle_pattern_hit` est evalue contre le texte du PDF : 2/3. La ligne manquante est « EN headcount », ou le routeur a dit NON alors que la reponse est dans le document.",
+    "« EN headcount » a ete mesure AVANT l'adoption du classement hybride (RETRIEVAL_HYBRID_ALPHA) : ce cas est justement la question gagnee par la fusion (rang 17 -> 8, voir hybrid_ab.json). La presente trace reste publiee telle quelle, sans reprise, parce qu'elle atteste d'un etat antérieur.",
+    "`evaluation.faithfulness` vaut 0,2 sur une reponse factuellement correcte (« 847 collaborateurs », p. 6) : le juge sur-reagit. C'est une limite mesuree, pas une preuve de reponse fausse ; la qualite du juge fait l'objet du benchmark BLOC 4.",
+    "`quota.daily_request_limit=92` et `daily_token_limit=180000` sont les plafonds que l'application s'impose a elle-meme (marge sous 100 requetes et 200 000 tokens par modele et par jour), pas les valeurs renvoyees par le fournisseur."
+  ]
+}

@@ -10,8 +10,10 @@
       "NovaTech.pdf"
     ],
     "error": null,
+    "search_errors": 0,
+    "recovery_attempts": 0,
     "cloud_fallback_reason": "desactive (QDRANT_PREFER_CLOUD=false)",
-    "embed_load_s": 3.02,
+    "embed_load_s": 2.75,
     "ready": true,
     "embed_model": "BAAI/bge-small-en-v1.5",
     "dim": 384,
@@ -19,27 +21,32 @@
       "chunk_size_words": 110,
       "overlap_words": 20
     },
-    "index_path": "_quality_index.json"
+    "index_path": "_quality_index.json",
+    "retrieval": {
+      "alpha": 0.1,
+      "mode": "hybride_cosine_lexicale",
+      "corpus": 69
+    }
   },
   "summary": {
     "TUNED": {
       "n": 6,
       "top_k": 8,
       "recall@k": 1.0,
-      "recall@1": 0.167,
-      "mrr": 0.451,
+      "recall@1": 0.333,
+      "mrr": 0.528,
       "page_cited_ok_rate": 1.0,
       "mean_unique_pages": 6.33,
       "mean_redundant_pairs": 0.33,
-      "mean_context_chars": 4963,
-      "mean_context_tokens_approx": 1378,
-      "search_ms_median": 35.2,
-      "search_ms_max": 36.6,
+      "mean_context_chars": 5076,
+      "mean_context_tokens_approx": 1410,
+      "search_ms_median": 36.5,
+      "search_ms_max": 40.5,
       "by_language": {
         "fr": {
           "n": 5,
           "recall@8": 1.0,
-          "mrr": 0.492,
+          "mrr": 0.583,
           "page_cited_ok": 1.0
         },
         "en": {
@@ -55,22 +62,22 @@
         {
           "label": "certif FR",
           "lang": "fr",
-          "rank": 2,
+          "rank": 3,
           "hits_for_fact": 1,
           "top_pages": [
-            2,
+            27,
+            6,
             23,
             27,
-            6,
+            8,
             27,
-            18,
-            6,
-            27
+            2,
+            11
           ],
-          "unique_pages": 5,
+          "unique_pages": 6,
           "redundant_pairs": 2,
-          "context_chars": 5153,
-          "context_tokens_approx": 1431,
+          "context_chars": 4781,
+          "context_tokens_approx": 1328,
           "page_cited_ok": true,
           "oracle_pages": [
             23
@@ -82,19 +89,19 @@
           "rank": 4,
           "hits_for_fact": 1,
           "top_pages": [
+            29,
+            16,
+            27,
+            23,
             6,
             11,
-            2,
-            23,
-            10,
-            29,
             29,
             10
           ],
-          "unique_pages": 6,
+          "unique_pages": 7,
           "redundant_pairs": 0,
-          "context_chars": 5404,
-          "context_tokens_approx": 1501,
+          "context_chars": 5470,
+          "context_tokens_approx": 1519,
           "page_cited_ok": true,
           "oracle_pages": [
             23
@@ -103,22 +110,22 @@
         {
           "label": "ISO 27001",
           "lang": "fr",
-          "rank": 3,
+          "rank": 4,
           "hits_for_fact": 1,
           "top_pages": [
             27,
-            29,
-            23,
-            18,
             16,
             27,
-            16,
-            29
+            23,
+            29,
+            10,
+            27,
+            23
           ],
           "unique_pages": 5,
           "redundant_pairs": 0,
-          "context_chars": 5728,
-          "context_tokens_approx": 1591,
+          "context_chars": 5860,
+          "context_tokens_approx": 1628,
           "page_cited_ok": true,
           "oracle_pages": [
             23
@@ -131,18 +138,18 @@
           "hits_for_fact": 1,
           "top_pages": [
             12,
-            13,
-            25,
             22,
-            7,
-            20,
+            13,
             27,
-            26
+            25,
+            26,
+            9,
+            20
           ],
           "unique_pages": 8,
           "redundant_pairs": 0,
-          "context_chars": 4110,
-          "context_tokens_approx": 1142,
+          "context_chars": 4102,
+          "context_tokens_approx": 1139,
           "page_cited_ok": true,
           "oracle_pages": [
             12
@@ -151,22 +158,22 @@
         {
           "label": "SLA BC",
           "lang": "fr",
-          "rank": 2,
+          "rank": 1,
           "hits_for_fact": 1,
           "top_pages": [
             14,
             14,
-            24,
-            19,
-            28,
-            22,
+            27,
+            25,
             14,
-            12
+            27,
+            7,
+            24
           ],
-          "unique_pages": 6,
+          "unique_pages": 5,
           "redundant_pairs": 0,
-          "context_chars": 4660,
-          "context_tokens_approx": 1294,
+          "context_chars": 5267,
+          "context_tokens_approx": 1463,
           "page_cited_ok": true,
           "oracle_pages": [
             14
@@ -175,22 +182,22 @@
         {
           "label": "RPO RTO",
           "lang": "fr",
-          "rank": 8,
+          "rank": 3,
           "hits_for_fact": 1,
           "top_pages": [
-            12,
-            9,
             14,
-            18,
             27,
+            29,
+            12,
+            14,
             28,
-            7,
-            29
+            22,
+            9
           ],
-          "unique_pages": 8,
+          "unique_pages": 7,
           "redundant_pairs": 0,
-          "context_chars": 4724,
-          "context_tokens_approx": 1312,
+          "context_chars": 4979,
+          "context_tokens_approx": 1383,
           "page_cited_ok": true,
           "oracle_pages": [
             10,
@@ -202,32 +209,31 @@
     "HELDOUT": {
       "n": 15,
       "top_k": 8,
-      "recall@k": 0.867,
-      "recall@1": 0.4,
-      "mrr": 0.549,
-      "page_cited_ok_rate": 0.867,
-      "mean_unique_pages": 6.27,
-      "mean_redundant_pairs": 0.2,
-      "mean_context_chars": 4987,
-      "mean_context_tokens_approx": 1385,
-      "search_ms_median": 31.0,
-      "search_ms_max": 33.2,
+      "recall@k": 0.933,
+      "recall@1": 0.667,
+      "mrr": 0.722,
+      "page_cited_ok_rate": 0.933,
+      "mean_unique_pages": 5.93,
+      "mean_redundant_pairs": 0.27,
+      "mean_context_chars": 5073,
+      "mean_context_tokens_approx": 1409,
+      "search_ms_median": 31.9,
+      "search_ms_max": 40.1,
       "by_language": {
         "fr": {
           "n": 9,
           "recall@8": 1.0,
-          "mrr": 0.559,
+          "mrr": 0.837,
           "page_cited_ok": 1.0
         },
         "en": {
           "n": 6,
-          "recall@8": 0.667,
-          "mrr": 0.533,
-          "page_cited_ok": 0.667
+          "recall@8": 0.833,
+          "mrr": 0.549,
+          "page_cited_ok": 0.833
         }
       },
       "misses": [
-        "EN headcount",
         "EN payment"
       ],
       "wrong_page": [],
@@ -235,22 +241,22 @@
         {
           "label": "effectif",
           "lang": "fr",
-          "rank": 2,
+          "rank": 1,
           "hits_for_fact": 3,
           "top_pages": [
             6,
             18,
             2,
-            11,
+            6,
+            18,
             7,
             18,
-            6,
             6
           ],
-          "unique_pages": 5,
+          "unique_pages": 4,
           "redundant_pairs": 0,
-          "context_chars": 5101,
-          "context_tokens_approx": 1417,
+          "context_chars": 5280,
+          "context_tokens_approx": 1467,
           "page_cited_ok": true,
           "oracle_pages": [
             6,
@@ -264,18 +270,18 @@
           "hits_for_fact": 2,
           "top_pages": [
             18,
-            24,
-            20,
-            6,
             18,
             27,
-            12,
-            12
+            18,
+            20,
+            6,
+            7,
+            24
           ],
           "unique_pages": 6,
           "redundant_pairs": 0,
-          "context_chars": 4406,
-          "context_tokens_approx": 1224,
+          "context_chars": 4305,
+          "context_tokens_approx": 1196,
           "page_cited_ok": true,
           "oracle_pages": [
             18
@@ -284,22 +290,22 @@
         {
           "label": "offboarding",
           "lang": "fr",
-          "rank": 6,
+          "rank": 3,
           "hits_for_fact": 1,
           "top_pages": [
             18,
             27,
-            6,
-            9,
-            7,
             16,
             6,
-            18
+            18,
+            6,
+            27,
+            6
           ],
-          "unique_pages": 6,
+          "unique_pages": 4,
           "redundant_pairs": 0,
-          "context_chars": 5566,
-          "context_tokens_approx": 1546,
+          "context_chars": 5522,
+          "context_tokens_approx": 1534,
           "page_cited_ok": true,
           "oracle_pages": [
             16
@@ -313,17 +319,17 @@
           "top_pages": [
             6,
             12,
-            3,
-            22,
+            10,
+            6,
             24,
-            8,
-            9,
-            14
+            7,
+            3,
+            22
           ],
-          "unique_pages": 8,
+          "unique_pages": 7,
           "redundant_pairs": 0,
-          "context_chars": 4501,
-          "context_tokens_approx": 1250,
+          "context_chars": 4726,
+          "context_tokens_approx": 1313,
           "page_cited_ok": true,
           "oracle_pages": [
             24
@@ -336,18 +342,18 @@
           "hits_for_fact": 1,
           "top_pages": [
             16,
-            22,
             6,
-            28,
+            22,
             27,
-            15,
+            23,
             9,
-            13
+            28,
+            15
           ],
           "unique_pages": 8,
           "redundant_pairs": 0,
-          "context_chars": 4795,
-          "context_tokens_approx": 1332,
+          "context_chars": 5090,
+          "context_tokens_approx": 1414,
           "page_cited_ok": true,
           "oracle_pages": [
             16
@@ -360,18 +366,18 @@
           "hits_for_fact": 1,
           "top_pages": [
             27,
+            27,
+            27,
             6,
             22,
             14,
-            27,
-            18,
-            10,
-            22
+            20,
+            10
           ],
           "unique_pages": 6,
           "redundant_pairs": 1,
-          "context_chars": 4551,
-          "context_tokens_approx": 1264,
+          "context_chars": 5197,
+          "context_tokens_approx": 1444,
           "page_cited_ok": true,
           "oracle_pages": [
             27
@@ -380,22 +386,22 @@
         {
           "label": "enquete",
           "lang": "fr",
-          "rank": 2,
+          "rank": 1,
           "hits_for_fact": 1,
           "top_pages": [
-            6,
             18,
+            6,
             7,
             6,
+            28,
             2,
-            20,
-            12,
-            23
+            24,
+            18
           ],
-          "unique_pages": 7,
+          "unique_pages": 6,
           "redundant_pairs": 0,
-          "context_chars": 4492,
-          "context_tokens_approx": 1248,
+          "context_chars": 5017,
+          "context_tokens_approx": 1394,
           "page_cited_ok": true,
           "oracle_pages": [
             18
@@ -404,16 +410,16 @@
         {
           "label": "diversite",
           "lang": "fr",
-          "rank": 3,
+          "rank": 1,
           "hits_for_fact": 1,
           "top_pages": [
-            7,
-            22,
             18,
+            24,
+            7,
             23,
+            22,
             23,
             14,
-            24,
             6
           ],
           "unique_pages": 7,
@@ -428,22 +434,22 @@
         {
           "label": "audit",
           "lang": "fr",
-          "rank": 3,
+          "rank": 1,
           "hits_for_fact": 1,
           "top_pages": [
-            16,
-            16,
             23,
+            16,
+            16,
+            27,
             21,
             22,
-            27,
-            3,
-            25
+            29,
+            3
           ],
           "unique_pages": 7,
           "redundant_pairs": 0,
-          "context_chars": 4847,
-          "context_tokens_approx": 1346,
+          "context_chars": 4833,
+          "context_tokens_approx": 1342,
           "page_cited_ok": true,
           "oracle_pages": [
             23
@@ -452,23 +458,23 @@
         {
           "label": "EN headcount",
           "lang": "en",
-          "rank": 0,
-          "hits_for_fact": 0,
+          "rank": 8,
+          "hits_for_fact": 1,
           "top_pages": [
             2,
-            6,
-            11,
             29,
-            1,
-            8,
             7,
-            6
+            1,
+            6,
+            8,
+            11,
+            18
           ],
-          "unique_pages": 7,
+          "unique_pages": 8,
           "redundant_pairs": 0,
-          "context_chars": 4993,
-          "context_tokens_approx": 1387,
-          "page_cited_ok": false,
+          "context_chars": 4849,
+          "context_tokens_approx": 1347,
+          "page_cited_ok": true,
           "oracle_pages": [
             6,
             18
@@ -481,18 +487,18 @@
           "hits_for_fact": 1,
           "top_pages": [
             16,
-            23,
-            16,
-            23,
             29,
-            10,
+            23,
             16,
-            20
+            14,
+            14,
+            16,
+            29
           ],
-          "unique_pages": 5,
+          "unique_pages": 4,
           "redundant_pairs": 0,
-          "context_chars": 5651,
-          "context_tokens_approx": 1570,
+          "context_chars": 5568,
+          "context_tokens_approx": 1547,
           "page_cited_ok": true,
           "oracle_pages": [
             16
@@ -506,17 +512,17 @@
           "top_pages": [
             16,
             22,
+            29,
             16,
-            16,
-            21,
             29,
             27,
-            16
+            16,
+            23
           ],
           "unique_pages": 5,
           "redundant_pairs": 0,
-          "context_chars": 5122,
-          "context_tokens_approx": 1423,
+          "context_chars": 5651,
+          "context_tokens_approx": 1570,
           "page_cited_ok": true,
           "oracle_pages": [
             16
@@ -530,17 +536,17 @@
           "top_pages": [
             23,
             27,
-            23,
+            27,
             10,
-            27,
             16,
-            27,
-            16
+            11,
+            28,
+            23
           ],
-          "unique_pages": 4,
+          "unique_pages": 6,
           "redundant_pairs": 2,
-          "context_chars": 5296,
-          "context_tokens_approx": 1471,
+          "context_chars": 5097,
+          "context_tokens_approx": 1416,
           "page_cited_ok": true,
           "oracle_pages": [
             23
@@ -553,18 +559,18 @@
           "hits_for_fact": 0,
           "top_pages": [
             29,
-            11,
-            6,
             8,
-            2,
             6,
-            10,
+            1,
+            11,
+            29,
+            27,
             27
           ],
-          "unique_pages": 7,
-          "redundant_pairs": 0,
-          "context_chars": 5655,
-          "context_tokens_approx": 1571,
+          "unique_pages": 6,
+          "redundant_pairs": 1,
+          "context_chars": 4710,
+          "context_tokens_approx": 1308,
           "page_cited_ok": false,
           "oracle_pages": [
             26
@@ -573,22 +579,22 @@
         {
           "label": "EN RPO",
           "lang": "en",
-          "rank": 5,
+          "rank": 6,
           "hits_for_fact": 1,
           "top_pages": [
             15,
-            22,
-            14,
             12,
-            29,
+            14,
             14,
             22,
-            16
+            29,
+            12,
+            22
           ],
-          "unique_pages": 6,
+          "unique_pages": 5,
           "redundant_pairs": 0,
-          "context_chars": 4634,
-          "context_tokens_approx": 1287,
+          "context_chars": 5053,
+          "context_tokens_approx": 1404,
           "page_cited_ok": true,
           "oracle_pages": [
             10,
@@ -599,8 +605,8 @@
     }
   },
   "overfit_check": {
-    "delta_recall": 0.133,
-    "delta_mrr": -0.098,
+    "delta_recall": 0.067,
+    "delta_mrr": -0.194,
     "conclusion": "HELDOUT >= TUNED - 0,15 : les reglages ne sont pas propres aux questions d'exemple"
   }
 }

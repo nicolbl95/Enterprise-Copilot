@@ -1,112 +1,112 @@
 {
-  "qdrant": {
-    "url": "https://<cluster-qdrant-prive>",
-    "collection": "novatech_docs",
-    "api_key": "<present, 176 caracteres>",
-    "https_rest_version": {
-      "url_scheme": "https",
-      "host": "<cluster-qdrant-prive>",
-      "port": null,
-      "dns": [
-        "18.230.84.163",
-        "52.67.130.139",
-        "54.232.62.89"
-      ],
-      "error": "URLError: <urlopen error [WinError 10054] Une connexion existante a dû être fermée par l’hôte distant>",
-      "cause": "ConnectionResetError: [WinError 10054] Une connexion existante a dû être fermée par l’hôte distant",
-      "elapsed_s": 0.445
+  "provenance": {
+    "git_sha": "25e02f6",
+    "tree": "arbre modifie",
+    "drift": [
+      "core/vector_store.py",
+      "agents/orchestrator.py",
+      "core/llm.py",
+      "core/telemetry.py"
+    ],
+    "utc": "2026-12-25T20:38:01Z",
+    "python": "3.14.6",
+    "provider_calls": 0,
+    "interpreter": "python.exe",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "attendues": {
+    "fastapi": {
+      "ok": true,
+      "version": "0.138.0",
+      "utilise_par": "api/ — backend HTTP"
     },
-    "list_collections": {
-      "url_scheme": "https",
-      "host": "<cluster-qdrant-prive>",
-      "port": null,
-      "dns": [
-        "18.230.84.163",
-        "52.67.130.139",
-        "54.232.62.89"
-      ],
-      "error": "URLError: <urlopen error [WinError 10054] Une connexion existante a dû être fermée par l’hôte distant>",
-      "cause": "ConnectionResetError: [WinError 10054] Une connexion existante a dû être fermée par l’hôte distant",
-      "elapsed_s": 0.336
+    "uvicorn": {
+      "ok": true,
+      "version": "0.49.0",
+      "utilise_par": "app.py — processus serveur"
     },
-    "collection_info": {
-      "url_scheme": "https",
-      "host": "<cluster-qdrant-prive>",
-      "port": null,
-      "dns": [
-        "18.230.84.163",
-        "52.67.130.139",
-        "54.232.62.89"
-      ],
-      "error": "URLError: <urlopen error [WinError 10054] Une connexion existante a dû être fermée par l’hôte distant>",
-      "cause": "ConnectionResetError: [WinError 10054] Une connexion existante a dû être fermée par l’hôte distant",
-      "elapsed_s": 0.325
+    "gradio": {
+      "ok": true,
+      "version": "6.19.0",
+      "utilise_par": "interface/gradio_app.py — demonstration publique"
     },
-    "count": {
-      "url_scheme": "https",
-      "host": "<cluster-qdrant-prive>",
-      "port": null,
-      "dns": [
-        "18.230.84.163",
-        "52.67.130.139",
-        "54.232.62.89"
-      ],
-      "error": "URLError: <urlopen error [WinError 10054] Une connexion existante a dû être fermée par l’hôte distant>",
-      "cause": "ConnectionResetError: [WinError 10054] Une connexion existante a dû être fermée par l’hôte distant",
-      "elapsed_s": 0.335
+    "httpx": {
+      "ok": true,
+      "version": "0.28.1",
+      "utilise_par": "core/llm.py — seul transport vers le fournisseur"
     },
-    "search_zero_vec": {
-      "error": "URLError: <urlopen error [WinError 10054] Une connexion existante a dû être fermée par l’hôte distant>",
-      "elapsed_s": 0.319
+    "python-dotenv": {
+      "ok": true,
+      "version": "sans __version__",
+      "utilise_par": "core/llm.py — lecture de .env hors conteneur"
     },
-    "tcp_grpc_6343": {
-      "open": false,
-      "error": "TimeoutError: timed out",
-      "elapsed_s": 36.023
+    "qdrant-client": {
+      "ok": true,
+      "version": "sans __version__",
+      "utilise_par": "core/vector_store.py — backend vectoriel"
     },
-    "tcp_rest_6333": {
-      "open": true,
-      "elapsed_s": 0.143
+    "sentence-transformers": {
+      "ok": true,
+      "version": "5.6.0",
+      "utilise_par": "core/vector_store.py — encodeur local bge-small-en-v1.5"
+    },
+    "langgraph": {
+      "ok": true,
+      "version": "sans __version__",
+      "utilise_par": "core/graph.py — graphe du pipeline"
+    },
+    "langchain-core": {
+      "ok": true,
+      "version": "1.4.8",
+      "utilise_par": "agents/orchestrator.py — messages d'etat"
+    },
+    "pydantic": {
+      "ok": true,
+      "version": "2.13.4",
+      "utilise_par": "api/models.py — contrats d'entree/sortie"
     }
   },
-  "anthropic": {
-    "api_key": "<present, 108 caracteres>",
-    "messages": {
-      "status": 400,
-      "body": "{\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.\"},\"request_id\":\"req_011CiMebMLyT7Sq7XPYNbDzr\"}",
-      "elapsed_s": 0.289
+  "facultatives_absentes": {
+    "groq": {
+      "installe": false,
+      "note": "absente de l'interpreteur — chemin payant inexistant"
+    },
+    "anthropic": {
+      "installe": true,
+      "note": "importable mais jamais appele tant que ENABLE_PAID_FALLBACK est faux"
+    },
+    "langfuse": {
+      "installe": true,
+      "note": "importable mais jamais appele tant que ENABLE_PAID_FALLBACK est faux"
     }
   },
-  "langfuse": {
-    "base_url": "https://cloud.langfuse.com",
-    "public": "<present, 42 caracteres>",
-    "secret": "<present, 42 caracteres>",
-    "health": {
-      "url_scheme": "https",
-      "host": "cloud.langfuse.com",
-      "port": null,
-      "dns": [
-        "3.255.63.123",
-        "54.229.188.143",
-        "54.78.198.228"
-      ],
-      "status": 200,
-      "body": "{\"status\":\"OK\",\"version\":\"4.105.0\"}",
-      "elapsed_s": 0.475
-    }
-  },
-  "other_env_keys": {
-    "ANTHROPIC_API_KEY": "<present, 108 caracteres>",
+  "secrets": {
     "GROQ_API_KEY": "<present, 56 caracteres>",
-    "LANGFUSE_PUBLIC_KEY": "<present, 42 caracteres>",
-    "LANGFUSE_SECRET_KEY": "<present, 42 caracteres>",
-    "LANGFUSE_BASE_URL": "https://cloud.langfuse.com",
-    "QDRANT_HOST": "localhost",
-    "QDRANT_PORT": "6333",
-    "USE_REDIS_CHECKPOINT": "false",
-    "REDIS_URL": "redis://localhost:6379",
-    "QDRANT_URL": "https://<cluster-qdrant-prive>",
+    "ANTHROPIC_API_KEY": "<present, 108 caracteres>",
     "QDRANT_API_KEY": "<present, 176 caracteres>",
-    "QDRANT_COLLECTION": "novatech_docs"
+    "LANGFUSE_PUBLIC_KEY": "<present, 42 caracteres>",
+    "LANGFUSE_SECRET_KEY": "<present, 42 caracteres>"
+  },
+  "fournisseur_actif": {
+    "LLM_PROVIDER": "groq",
+    "ENABLE_PAID_FALLBACK": "false",
+    "roles": {
+      "generate": [
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b"
+      ],
+      "router": [
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b"
+      ],
+      "evaluate": [
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b"
+      ]
+    },
+    "budget_applicatif": {
+      "requetes_jour": 92,
+      "tokens_jour": 180000
+    }
   }
 }

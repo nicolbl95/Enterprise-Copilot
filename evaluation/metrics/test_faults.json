@@ -1,129 +1,275 @@
-[
-  {
-    "test": "index absent -> reconstruction automatique",
-    "pass": true,
-    "detail": "origin=rebuilt points=69 22.6s",
-    "kind": "in-process",
-    "provider": "bouchon local (credits Anthropic epuises)"
+{
+  "provenance": {
+    "git_sha": "25e02f6",
+    "utc": "2026-12-25T20:34:06Z",
+    "python": "3.14.6",
+    "phases_rejouees_cette_execution": [
+      "in-process",
+      "serveur"
+    ],
+    "cette_execution": "37/37",
+    "artefact_complet": "37/37",
+    "provider": "bouchon local evaluation/llm_stub.py — transport HTTP, processus, filesystem et classification reellement mesures ; texte non genere par Groq (les pannes visees ne s'obtiennent pas a volonte chez le fournisseur, et le quota gratuit est de 100 requetes/modele/jour)"
   },
-  {
-    "test": "index corrompu -> reconstruction automatique",
-    "pass": true,
-    "detail": "origin=rebuilt points=69 9.8s",
-    "kind": "in-process",
-    "provider": "bouchon local (credits Anthropic epuises)"
-  },
-  {
-    "test": "index incompatible (dimension/version) -> reconstruction",
-    "pass": true,
-    "detail": "origin=rebuilt points=69 9.7s",
-    "kind": "in-process",
-    "provider": "bouchon local (credits Anthropic epuises)"
-  },
-  {
-    "test": "Qdrant Cloud mort -> repli embarque + recherche fonctionnelle",
-    "pass": true,
-    "detail": "backend=qdrant_embedded en 10.3s",
-    "kind": "in-process",
-    "provider": "bouchon local (credits Anthropic epuises)"
-  },
-  {
-    "test": "recherche brute : le floor n'est pas un juge de pertinence (informatif)",
-    "pass": true,
-    "detail": "top1=0.584 floor=0.2",
-    "kind": "in-process",
-    "provider": "bouchon local (credits Anthropic epuises)"
-  },
-  {
-    "test": "grader dit NON -> web_search, aucune page NovaTech citee comme preuve",
-    "pass": true,
-    "detail": "sources=[] answer='[Réponse produite par le bouchon de test, pas par Claude] Le contexte documentaire transmis au générateur comm'",
-    "kind": "in-process",
-    "provider": "bouchon local (credits Anthropic epuises)"
-  },
-  {
-    "test": "agent evaluateur en panne -> reponse conservee, evaluation declaree indisponible",
-    "pass": true,
-    "detail": "answer='[Réponse produite par le bouchon de test, pas par Claude] Le contexte documentaire transmi' eval=None steps=['Retrieval vectoriel (Qdrant local)', 'Génération Claude', 'Évaluation indisponible']",
-    "kind": "in-process",
-    "provider": "bouchon local (credits Anthropic epuises)"
-  },
-  {
-    "test": "routeur en panne -> reponse quand meme generee depuis les documents",
-    "pass": true,
-    "detail": "sources=['NovaTech.pdf — p. 2', 'NovaTech.pdf — p. 23', 'NovaTech.pdf — p. 27'] answer='[Réponse produite par le bouchon de test, pas par Claude] Le contexte documentai'",
-    "kind": "in-process",
-    "provider": "bouchon local (credits Anthropic epuises)"
-  },
-  {
-    "test": "503 transitoire -> retry SDK borne puis reponse",
-    "pass": true,
-    "detail": "tentatives=3 max_retries=2 text='Réponse obtenue après retries.'",
-    "kind": "in-process",
-    "provider": "bouchon local (credits Anthropic epuises)"
-  },
-  {
-    "test": "réseau Anthropic coupé sur generate -> erreur retryable remonte",
-    "pass": true,
-    "detail": "type=APIConnectionError meaning=reseau vers api.anthropic.com coupe retryable=True tentative=1",
-    "kind": "in-process",
-    "provider": "bouchon local (credits Anthropic epuises)"
-  },
-  {
-    "test": "401 réel -> erreur classée 'clé invalide', non retryable, jamais retentée",
-    "pass": true,
-    "detail": "type=AuthenticationError status=401 meaning=cle API invalide ou revoquee appels_llm={'router': 1, 'generate': 1} tentatives_http=2",
-    "kind": "in-process",
-    "provider": "bouchon local (credits Anthropic epuises)"
-  },
-  {
-    "test": "Langfuse injoignable -> sonde 'degrade' et reponse generee quand meme",
-    "pass": true,
-    "detail": "probe={'mode': 'degrade', 'error': 'ConnectError'} answer='[Réponse produite par le bouchon de test, pas par Claude] Le contexte documentai'",
-    "kind": "in-process",
-    "provider": "bouchon local (credits Anthropic epuises)"
-  },
-  {
-    "test": "panne fournisseur enveloppée -> classée fournisseur (502), verrou posé, jamais 500",
-    "pass": true,
-    "detail": "type=BadRequestError status=400 kind=permanent gate='credits du fournisseur epuises (http=400)' ready=False",
-    "kind": "in-process",
-    "provider": "bouchon local (credits Anthropic epuises)"
-  },
-  {
-    "test": "serveur avec Langfuse mort -> /ready et /chat reussissent",
-    "pass": true,
-    "detail": "ready=200 telemetry={'mode': 'degrade', 'error': 'ConnectError'} chat=200 sources=['NovaTech.pdf — p. 2', 'NovaTech.pdf — p. 27']",
-    "kind": "serveur"
-  },
-  {
-    "test": "serveur avec Qdrant Cloud forc + mort -> demo fonctionnelle",
-    "pass": true,
-    "detail": "backend=qdrant_embedded points=69 chat=200 sources=['NovaTech.pdf — p. 6', 'NovaTech.pdf — p. 11', 'NovaTech.pdf — p. 2', 'NovaTech.pdf — p. 23', 'NovaTech.pdf — p. 10', 'NovaTech.pdf — p. 29']",
-    "kind": "serveur"
-  },
-  {
-    "test": "clé API invalide -> /ready refuse (boot_error), message /chat clair sans divulgation",
-    "pass": true,
-    "detail": "alive=True ready=503 boot_error=\"AuthenticationError: Error code: 401 - {'type': 'error', 'error': {'type': 'auth\" chat=503 body={\"detail\": \"🛑 Le générateur de réponses est hors service : la clé API du fournisseur d'IA côté serveur est invalide ou révoquée. Réessayez p",
-    "kind": "serveur"
-  },
-  {
-    "test": "clé API invalide -> le log de boot nomme l'étape et le service en échec",
-    "pass": true,
-    "detail": "[\"[boot-01db2995] pipeline NON operationnel: AuthenticationError: Error code: 401 - {'type': 'error', 'error': {'type': 'authentication_error', 'message': 'invalid x-api-key'}, 'request_id': 'req_011CiMffF7uk2tA59Bxfmgnb'}\"]",
-    "kind": "serveur"
-  },
-  {
-    "test": "limite de frequence depassee -> HTTP 429 avec message clair",
-    "pass": true,
-    "detail": "codes=[200, 200, 429, 429]",
-    "kind": "serveur"
-  },
-  {
-    "test": "backend FastAPI arrêté -> service réellement injoignable pour le visiteur",
-    "pass": true,
-    "detail": "avant=200 après=0 (ConnectionResetError: [WinError 10054] Une connexion existan) points_avant_kill=69",
-    "kind": "serveur"
-  }
-]
+  "results": [
+    {
+      "test": "index absent -> reconstruction automatique",
+      "pass": true,
+      "detail": "origin=rebuilt points=69 30.2s",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "index corrompu -> reconstruction automatique",
+      "pass": true,
+      "detail": "origin=rebuilt points=69 7.9s",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "index incompatible (dimension/version) -> reconstruction",
+      "pass": true,
+      "detail": "origin=rebuilt points=69 8.6s",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "Qdrant Cloud mort -> repli embarque + recherche fonctionnelle",
+      "pass": true,
+      "detail": "backend=qdrant_embedded en 10.1s",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "chemin cosine : client memoire en panne -> recharge de secours et reponse quand meme",
+      "pass": true,
+      "detail": "hits=3 tentatives=1 erreurs=1 err=None",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "chemin cosine : deuxieme panne dans le delai de carence -> echec signale, pas de reconstruction en boucle",
+      "pass": true,
+      "detail": "exception=RuntimeError tentatives=1 erreurs=2",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "chemin hybride : cache fusionne corrompu -> recharge de secours et reponse quand meme",
+      "pass": true,
+      "detail": "hits=3 tentatives=1 erreurs=3 err=None mode=hybride_cosine_lexicale",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "service vectoriel nominal retabli apres la panne de secours, compteurs conserves",
+      "pass": true,
+      "detail": "hits=3 top=0.639 tentatives=1 erreurs=3",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "recherche brute : le floor n'est pas un juge de pertinence (informatif)",
+      "pass": true,
+      "detail": "top1=0.584 floor=0.2",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "grader dit NON -> web_search, aucune page NovaTech citee comme preuve",
+      "pass": true,
+      "detail": "sources=[] answer='[Réponse produite par le bouchon de test, pas par le modèle] Le contexte documentaire transmis au générateur c'",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "modele primaire 404 -> le secours gratuit produit la reponse, sans erreur remontee",
+      "pass": true,
+      "detail": "ordre=[('openai/gpt-oss-120b', 'generate'), ('openai/gpt-oss-20b', 'generate')] answer='[Réponse produite par le bouchon de test, pas par le modèle] Le contex'",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "503 transitoire -> une seule tentative supplementaire, attente de 1 s, puis reponse",
+      "pass": true,
+      "detail": "appels_http=2 attente=1.0s tentatives_max=2",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "503 permanent -> erreur classee fournisseur retryable apres exactement 2 modeles x LLM_MAX_ATTEMPTS appels",
+      "pass": true,
+      "detail": "appels_http=4 code=upstream provider_error=True",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "429 provisoire avec Retry-After 3 s -> patiente 3 s puis reussit, 2 appels HTTP",
+      "pass": true,
+      "detail": "attente=3.0s appels_http=2",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "duree Groq « 17h2m24s » lue en secondes et plafonnee par LLM_RETRY_WAIT_MAX",
+      "pass": true,
+      "detail": "duree=61344.0s attente_appliquee=15.0s",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "quota du jour du modele leger -> reponse gardee, evaluation abandonnee, verrou par modele et plus aucun appel sur le modele epuise",
+      "pass": true,
+      "detail": "bloques=['openai/gpt-oss-20b'] eval=None appels suivants=['openai/gpt-oss-120b']",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "fenetre TPD glissante (reprise 4m24 annoncee) -> classee provisoire, jamais verrou journalier, question suivante repondue",
+      "pass": true,
+      "detail": "code=rate_limit kind=transient attente=264.384s bloques=[] reponse2=True",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "modele qui repond vide (raisonnement) -> plafond releve d'un cran puis echec classe, aucune reponse inventee",
+      "pass": true,
+      "detail": " plafonds=[128, 512] code=empty",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "JSON d'evaluation invalide -> reponse conservee et evaluation absent, jamais un score fabrique",
+      "pass": true,
+      "detail": "eval=None steps=['Retrieval vectoriel (Qdrant local)', 'Génération groq', 'Évaluation indisponible']",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "401 -> classe 'cle invalide', non retryable, un seul appel HTTP par site, aucune cle divulguee",
+      "pass": true,
+      "detail": "code=auth status=401 retryable=False appels_http=2",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "cle absente du conteneur -> erreur classee AVANT appel reseau (0 requete sortante)",
+      "pass": true,
+      "detail": "code=auth meaning='cle groq absente du conteneur' appels=0",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "message du fournisseur -> identifiant d'organisation et cle masques avant journalisation",
+      "pass": true,
+      "detail": "log='step_fail error=groq quota : rate_limit_exceeded Rate limit reached for model `openai/gpt-oss-20b` in organization `org_'",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "reseau coupe vers le fournisseur -> erreur retryable remonte, aucune reponse inventee, quota local restitue",
+      "pass": true,
+      "detail": "type=LLMError code=network retryable=True quota_apres_panne=24->24",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "Langfuse injoignable -> sonde 'degrade' et reponse generee quand meme",
+      "pass": true,
+      "detail": "probe={'mode': 'degrade', 'error': 'ConnectError'} answer='[Réponse produite par le bouchon de test, pas par le modèle] Le contexte documen'",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "panne fournisseur enveloppée -> classée fournisseur (permanent), verrou posé, jamais 500",
+      "pass": true,
+      "detail": "type=LLMError status=402 kind=permanent gate='credits payants du fournisseur epuises (http=402)' ready=False",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "quota du jour -> verrou avec l'heure de reprise du fournisseur (+70 min, pas minuit) et message nommant la cause",
+      "pass": true,
+      "detail": "reprise dans 4200s fr=\"🛑 Le générateur de réponses est hors service : le quota gratuit quotidien du fournisseur d'IA est épuisé (repr\"",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "quota du jour sans reprise annoncee -> verrou pose mais AUCUNE heure affichee",
+      "pass": true,
+      "detail": "announced=False texte=\"🛑 Le générateur de réponses est hors service : le quota gratuit quotidien du fournisseur d'IA est épuisé. Rées\"",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "serveur avec Langfuse mort -> /ready et /chat reussissent",
+      "pass": true,
+      "detail": "ready=200 telemetry={'mode': 'degrade', 'error': 'ConnectError'} chat=200 sources=['NovaTech.pdf — p. 27', 'NovaTech.pdf — p. 6']",
+      "kind": "serveur",
+      "provider": "bouchon local (transport HTTP reel, texte non genere par Groq)"
+    },
+    {
+      "test": "serveur avec Qdrant Cloud forc + mort -> demo fonctionnelle",
+      "pass": true,
+      "detail": "backend=qdrant_embedded points=69 chat=200 sources=['NovaTech.pdf — p. 29', 'NovaTech.pdf — p. 16', 'NovaTech.pdf — p. 27', 'NovaTech.pdf — p. 23', 'NovaTech.pdf — p. 6', 'NovaTech.pdf — p. 11', 'NovaTech.pdf — p. 10']",
+      "kind": "serveur",
+      "provider": "bouchon local (transport HTTP reel, texte non genere par Groq)"
+    },
+    {
+      "test": "clé Groq invalide -> /ready refuse (boot_error), /chat 503 nommant la cause, sans divulgation interne",
+      "pass": true,
+      "detail": "alive=True ready=503 provider_kind=auth boot_error='LLMError: groq authentification : authentication_error invalid API key' chat=503 body={\"detail\": \"🛑 Le générateur de réponses est hors service : la clé API du fournisseur d'IA côté serveur est invalide ou révoquée. R",
+      "kind": "serveur",
+      "provider": "bouchon local (transport HTTP reel, texte non genere par Groq)"
+    },
+    {
+      "test": "clé Groq invalide -> le log de boot nomme l'étape et le service en échec",
+      "pass": true,
+      "detail": "['2026-12-25 14:32:07,133 | ERROR   | [boot-e9ca4869] pipeline NON operationnel: LLMError: groq authentification : authentication_error invalid API key']",
+      "kind": "serveur",
+      "provider": "bouchon local (transport HTTP reel, texte non genere par Groq)"
+    },
+    {
+      "test": "quota du jour coté fournisseur -> 503 avec heure de reprise annoncée, puis refus AVANT appel (le 2e visiteur ne consomme plus de quota)",
+      "pass": true,
+      "detail": "actifs=True appels=2->2 kind=quota_day resumes_at=2026-12-26T08:12:29Z echoues=[] body={\"detail\": \"🛑 Le générateur de réponses est hors service : le quota gratuit quotidien du fournisseur d'IA est épuisé (reprise annoncee vers 08:12 UTC). Réessayez plus tard : réenvoyer la question main",
+      "kind": "serveur",
+      "provider": "bouchon local (transport HTTP reel, texte non genere par Groq)"
+    },
+    {
+      "test": "modèle primaire indisponible -> /chat 200 et génération réellement portée par le secours",
+      "pass": true,
+      "detail": "chat=200 ordre_modeles=['openai/gpt-oss-120b', 'openai/gpt-oss-20b'] sources=['NovaTech.pdf — p. 6', 'NovaTech.pdf — p. 29']",
+      "kind": "serveur",
+      "provider": "bouchon local (transport HTTP reel, texte non genere par Groq)"
+    },
+    {
+      "test": "limite de frequence depassee -> HTTP 429 avec message clair",
+      "pass": true,
+      "detail": "codes=[200, 200, 429, 429]",
+      "kind": "serveur",
+      "provider": "bouchon local (transport HTTP reel, texte non genere par Groq)"
+    },
+    {
+      "test": "démarrage : 1 liste de modèles et 0 génération ; les 8 sondes /ready et /health n'ajoutent AUCUN appel fournisseur",
+      "pass": true,
+      "detail": "appels_completion=0 liste_boot=1 liste_apres_sondes=1 pret_apres=200 sondes=4",
+      "kind": "serveur",
+      "provider": "bouchon local (transport HTTP reel, texte non genere par Groq)"
+    },
+    {
+      "test": "/ready expose le fournisseur, les rôles et les plafonds sans appeler le modèle",
+      "pass": true,
+      "detail": "provider=groq roles={'generate': ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], 'router': ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'], 'evaluate': ['openai/gpt-oss-20b', 'openai/gpt-oss-120b']} quota_local=[]",
+      "kind": "serveur",
+      "provider": "bouchon local (transport HTTP reel, texte non genere par Groq)"
+    },
+    {
+      "test": "backend FastAPI arrêté -> service réellement injoignable pour le visiteur",
+      "pass": true,
+      "detail": "avant=200 après=0 (ConnectionResetError: [WinError 10054] Une connexion existan) points_avant_kill=69",
+      "kind": "serveur",
+      "provider": "bouchon local (transport HTTP reel, texte non genere par Groq)"
+    }
+  ]
+}

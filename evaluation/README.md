@@ -17,29 +17,43 @@ chiffre cité dans la documentation provient d'un fichier de `metrics/`.
    écrit dans le code (`overfit_check`), pas dans un commentaire.
 4. **Un script ne touche jamais l'index versionné.** Les mesures d'écriture utilisent une
    copie sous `metrics/_quality_index.json`, supprimée à la fin.
+5. **Toute mesure dit sur quel code elle a été prise.** `provenance.py` consigne la revision,
+   l'**état réel de l'arbre** (`propre` / `arbre modifie` + quels fichiers pilotes diffèrent de
+   `HEAD`), l'horodatage UTC, l'interpréteur et le nombre d'appels fournisseur consommés. Un
+   artefact partiel ou un dry-run s'écrit dans son propre fichier : il ne peut pas effacer la
+   mesure complète qu'il remplace.
 
 ## Reproduire
 
 Depuis la racine du dépôt, avec un interprète qui contient les dépendances du backend
-(`qdrant_client`, `sentence-transformers`, `fastapi`, `anthropic`, et `gradio` pour
+(`qdrant_client`, `sentence-transformers`, `fastapi`, `httpx`, et `gradio` pour
 `boot.py`) :
 
 ```bash
 venv/Scripts/python.exe evaluation/build_index.py        # (ré)indexe et affiche la signature
 venv/Scripts/python.exe evaluation/retrieval_report.py   # recall@k, MRR, redondance, latence
 venv/Scripts/python.exe evaluation/score_bands.py        # répartition des scores cosine (justifie le floor)
-venv/Scripts/python.exe evaluation/grader_decisions.py   # décisions OUI/NON du routeur
+venv/Scripts/python.exe evaluation/grader_decisions.py --dry-run   # contexte du routeur, 0 appel → grader_decisions_dryrun.json
+venv/Scripts/python.exe evaluation/grader_decisions.py             # décisions OUI/NON réelles (1 appel/question) ; course coupée → grader_decisions_partial.json
 venv/Scripts/python.exe evaluation/compare_encoders.py   # benchmark des modèles d'embedding
 venv/Scripts/python.exe evaluation/boot.py               # vrai app.py : Gradio + backend + ready
 venv/Scripts/python.exe evaluation/provider_gate.py      # verrou du pipeline sur panne fournisseur
 venv/Scripts/python.exe evaluation/ui_gate.py            # callbacks de l'UI contre un vrai backend (langue, verrou, non-divulgation)
 venv/Scripts/python.exe evaluation/harness.py all        # injection de pannes (phase A `inprocess`, phase B `servers`)
 venv/Scripts/python.exe evaluation/backend_grid.py       # grille HTTP avec fournisseur bouchonné
-venv/Scripts/python.exe evaluation/real_grid.py          # grille HTTP avec appels Claude réels
+venv/Scripts/python.exe evaluation/groq_benchmark.py     # qualité réelle des deux modèles Groq gratuits
+venv/Scripts/python.exe evaluation/real_grid.py          # [phase 0] grille HTTP avec appels Claude réels
 venv/Scripts/python.exe evaluation/autonomy.py           # démarrage à froid, rebuild, concurrence
-venv/Scripts/python.exe evaluation/credit_probe.py       # état du compte Anthropic (sans clé en clair)
+venv/Scripts/python.exe evaluation/deps_report.py        # dépendances réellement importables + forme des secrets
+venv/Scripts/python.exe evaluation/credit_probe.py       # [phase 0] état du compte Anthropic (sans clé en clair)
 venv/Scripts/python.exe evaluation/public_probe.py after  # contrôles anonymes sur la Space déployée
 ```
+
+`groq_benchmark.py` et `watchdog.py` sont les deux seuls harnais, avec `public_probe.py`, à
+consommer ou à toucher le fournisseur **réel**. Le quota gratuit est de 100 requêtes par jour
+et **par modèle**, avec des remises à zéro glissantes (mesuré le 2026-12-25) : une campagne de
+mesure se planifie donc, et s'arrête quand le fournisseur dit non — jamais en réessayant plus
+fort.
 
 `public_probe.py` est le seul script à viser la production : il n'utilise ni port local, ni
 token, ni session — exactement ce que voit un visiteur en navigation privée. Le nom du fichier
@@ -62,31 +76,49 @@ payant, seule la recherche vectorielle est mesurée.
 
 | Fichier | Ce qui est mesuré | Nature |
 |---|---|---|
-| `retrieval_quality.json` | recall@8, recall@1, MRR, justesse de la page citée, pages uniques, paires redondantes, tokens de contexte, latence de recherche, par langue, + contrôle de surapprentissage | mesuré |
-| `score_bands.json` | scores cosine top-1/top-8 pour questions couvertes / hors sujet / hors document | mesuré |
-| `grader_decisions.json` | décision du routeur LLM pour chaque question | mesuré |
+| `retrieval_quality.json` | recall@8, recall@1, MRR, justesse de la page citée, pages uniques, paires redondantes, tokens de contexte, latence de recherche, par langue, + contrôle de surapprentissage ; la version courante est émise **avec la fusion α=0,1 adoptée**, `index.retrieval` rappelle le mode mesuré | mesuré |
+| `score_bands.json` | scores cosine top-1/top-8 pour questions couvertes / hors sujet / hors document, + `retrieval` (mode réellement exécuté) et provenance `provider_calls: 0` | mesuré, hors ligne — réémis 2026-12-25 **avec la fusion α=0,1** (37 questions : médianes 0,684 ON / 0,533 OFF / 0,689 ABSENT) |
+| `grader_decisions.json` | décision OUI/NON réellement obtenue du routeur pour les 23 questions (12 ON / 6 OFF / 5 ABSENT) | mesuré — **routeur Claude, phase 0** ; conservé tel quel, le script n'écrit plus dans ce fichier une course incomplète ni un dry-run |
+| `grader_decisions_partial.json` | trace réelle de la tentative Groq : 1 appel, HTTP 429 `tokens per day` sur `openai/gpt-oss-20b` (« Used 198 976, Requested 1 648, try again in 4m29s »), `complete: false` | mesuré, **Groq réel** — preuve du blocage, pas une grille exploitable |
 | `ab_chunking*.json` | comparatif A/B des fenêtres de chunks | mesuré |
 | `ab_models.json` | comparatif des encodeurs (recall, MRR, taille, temps de chargement) | mesuré |
+| `hybrid_ab.json` | rang du fait attendu selon 11 valeurs d'`RETRIEVAL_HYBRID_ALPHA` + fusion RRF, **classé par `core.vector_store.search()` elle-même** (pas une implémentation parallèle), rappel TUNED/HELDOUT, questions gagnées/perdues, latence de recherche, mémoire du cache lexical (object walk + tracemalloc + relevé RAM, stabilité selon α), diff du contexte assemblé et de la route entre α=0 et α adopté sur 32 questions, provenance avec `provider_calls: 0` | mesuré, **hors ligne** (0 appel fournisseur) |
 | `test_backend_sim.json` | concurrence, limiteur, isolation, non-divulgation | **simulé** (fournisseur bouchonné, voir la note ci-dessous) |
-| `real_grid.json` | grille fonctionnelle HTTP avec appels Claude réels (latences, tokens, RAM) | mesuré, local |
-| `real_provider_partial.json` | 5 questions réellement générées par Claude (2026-12-24 17:52, latences 7,0–10,0 s, sources paginées, auto-évaluation) et 6 lignes en HTTP 500 qui ont révélé le bug de classification des erreurs enveloppées | mesuré, local, **partiel** (crédits coupés en cours de grille) |
+| `real_grid.json` | [phase 0] grille fonctionnelle HTTP avec appels Claude réels (latences, tokens, RAM) — conservée comme trace, plus aucune ligne de cette époque ne prouve le comportement Groq | mesuré, local, **hérité** |
+| `real_provider_partial.json` | [phase 0] 5 questions réellement générées par Claude (2026-12-24 17:52, latences 7,0–10,0 s, sources paginées, auto-évaluation) et 6 lignes en HTTP 500 qui ont révélé le bug de classification des erreurs enveloppées | mesuré, local, **partiel**, hérité |
+| `groq_benchmark.json` | qualité réelle des deux modèles gratuits (`openai/gpt-oss-120b` vs `20b`) : exactitude factuelle face au PDF, justesse des citations, fidélité au contexte, FR/EN, sortie structurée valide, latence, tokens consommés, aveu d'absence | **pas encore émis** — le harnais `groq_benchmark.py` est prêt (reprise `--resume`, arrêt sur 429 réel, couverture consignée) mais ~78 appels réels sont attendus après la remise à zéro glissante ; une tentative a été coupée en cours par le quota (trace `logs/groq_benchmark.log`) |
 | `public_validation_<campagne>.json` | contrôles anonymes sur la Space déployée, via Gradio (aucun token) ; `before_deploy` consigne la panne d'origine reproduite sur le sha `81a9a5cf`, `after_deploy`/`final`/`restart` le comportement corrigé (shas `21292739`, `28bd7a89`), `deployed_9f2cdf` et `restart_9f2cdf` la campagne à 14 contrôles sur la révision courante, avant puis après un redémarrage réel de la Space, et `sync_2a58eb4` la confirmation rejouée sur la révision en ligne | mesuré, **production** |
-| `ui_gate.json` | callbacks de l'interface contre un vrai backend : bannière traduite **par le clic sur le bouton de langue** (et pas seulement par `status_line`), envoi verrouillé, aucune réponse inventée | mesuré sur panne **réelle** |
+| `groq_smoke.json` | trois questions réellement générées bout en bout sur le compte gratuit : latence par question (1,35–1,71 s) et par appel, tokens facturés par rôle (routeur / générateur / juge), sources citées, `oracle_pattern_hit` 2/3, relevé du quota avant/après | mesuré, local, **Groq réel** (2026-12-25 15:44 UTC, état **avant** l'adoption de la fusion ; la question manquée est précisément celle que la fusion a depuis récupérée) |
+| `groq_quota_cut.json` | les deux HTTP 429 réellement reçus pendant la tentative de benchmark : classe `tokens per day`, « Limit 200000, Used 198906, Requested 1706 », délai annoncé « try again in 4m24 » ; identité d'organisation non publiée | mesuré, **Groq réel** |
+| `ui_gate.json` | callbacks de l'interface contre un vrai backend uvicorn : bannière traduite **par le clic sur le bouton de langue** (et pas seulement par `status_line`), envoi verrouillé, aucune réponse inventée | mesuré, local, panne **rejouée** par `llm_stub.py` (HTTP 402 renvoyé à l'application, 0 appel payant) |
 | `test_boot.json` | `app.py` réel : Gradio public, backend supervisé, `/ready`, relance du backend | mesuré, local |
-| `test_faults.json` | injection de pannes in-processus et serveur | mixte, étiqueté ligne par ligne |
+| `test_faults.json` | injection de pannes in-processus et serveur — dont l'heure de reprise annoncée par le fournisseur seulement, le refus avant appel pendant le verrou, la recharge bornée de la base vectorielle après panne du store en mémoire, et le masquage des identifiants de compte dans les lignes journalisées | mixte, étiqueté ligne par ligne ; **37/37** sur l'arbre mesuré (`git_sha 25e02f6`, `tree: arbre modifie`, pilote `core/telemetry.py`) |
 | `test_autonomy.json` | démarrage à froid, rebuild, index corrompu, double lecture, empreinte disque | mesuré, local |
-| `test_provider_gate.json` | verrouillage du pipeline sur panne définitive du fournisseur | mesuré sur panne **réelle** |
-| `deps_report.json` | présence/version/chargement de chaque dépendance | mesuré |
+| `test_provider_gate.json` | verrouillage du pipeline sur panne définitive du fournisseur, avec le **comptage des tentatives réellement parties vers le fournisseur** (`step_start service=…` dans les logs du processus) | mesuré sur deux pannes **réelles** (401 Groq / 400 Anthropic), 20/20 |
+| `deps_report.json` | dépendances réellement **importées** dans l'interpréteur de l'application (version ou erreur de chargement), absence volontaire des SDK payants, forme non réversible des secrets (`<present, N caracteres>`), rôles et budget applicatif actifs ; généré par `deps_report.py` | mesuré, 0 appel fournisseur |
 
 ## Pourquoi certaines lignes sont « simulées »
 
-Le compte Anthropic utilisé par l'environnement de développement a ses **crédits épuisés**
-(mesuré par `credit_probe.py` : HTTP 400 `Your credit balance is too low`). Sans réponse du
-fournisseur, `/ready` reste à 503 et les garanties de concurrence, de limite de fréquence ou
-de tolérance Langfuse ne peuvent plus être exercées. Ces lignes-là sont donc obtenues avec
-`evaluation/llm_stub.py`, un serveur HTTP local qui imite l'API Anthropic — uniquement dans les
-scripts de test, jamais dans la Space.
+Le fournisseur de production est **Groq, offres gratuites** (`openai/gpt-oss-120b` en génération,
+`openai/gpt-oss-20b` en secours, routage et jugement). Le compte Anthropic de la phase 0 a ses
+crédits épuisés (mesuré par `credit_probe.py` : HTTP 400 `Your credit balance is too low`) et
+n'intervient plus ni dans le fonctionnement normal, ni dans la readiness, ni dans les secours
+automatiques : `ENABLE_PAID_FALLBACK=false` par défaut.
+
+Le bouchon `evaluation/llm_stub.py` reste indispensable, mais pour une autre raison que
+l'absence de fournisseur : **il faut pouvoir provoquer des pannes précises et les rejouer**.
+Un quota journalier, un 404 de modèle, un 429 à `Retry-After` ou une fenêtre TPD glissante ne
+s'obtiennent pas à la demande chez le fournisseur — et le quota gratuit real est de 100 requêtes
+par jour **et par modèle**, à remise à zéro glissante (mesuré le 2026-12-25 : 19 h 26 m et
+16 h 19 m restantes). Consumer 30 appels pour observer une panne qu'on peut injecter
+déterministement serait gaspiller la démonstration.
+
+Le bouchon parle le protocole Groq (`/v1/chat/completions`, en-têtes `x-ratelimit-*`) et imite
+aussi l'API Anthropic, pour que les tests hérités restent exécutables. Il n'est jamais utilisé
+dans la Space.
 
 Elles prouvent l'**orchestration** (retrieval réelle, sources réelles, HTTP réelle), pas la
-**qualité du texte**. Toute affirmation de qualité factuelle vient des lignes réellement
-générées par Claude, ou de la validation publique.
+**qualité du texte**. Toute affirmation de qualité factuelle vient de `groq_benchmark.json`
+(appels Groq réels, locaux), de `public_validation_<campagne>.json` (Space déployée, anonymement)
+ou des lignes réellement générées de l'époque Claude — ces dernières étant explicitement
+marquées « phase 0 ».

@@ -1,7 +1,12 @@
 {
-  "passed": 14,
-  "total": 14,
+  "passed": 15,
+  "total": 15,
   "results": [
+    {
+      "label": "premier visiteur sur credits epuises -> echec honnete qui nomme la cause, jamais 500",
+      "ok": true,
+      "detail": "code=503 body={\"detail\": \"🛑 Le générateur de réponses est hors service : les crédits payants du fournisseur d'IA côté serveur sont épuisés. Réessayez plus tard : réenvoyer la"
+    },
     {
       "label": "l'interface voit le refus du backend (pipeline non pret)",
       "ok": true,
@@ -15,12 +20,12 @@
     {
       "label": "banniere [fr] nomme la panne au lieu d'annoncer une initialisation",
       "ok": true,
-      "detail": "🛑 **Démonstration indisponible** — les crédits du fournisseur Claude sont épuisés. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requê"
+      "detail": "🛑 **Démonstration indisponible** — les crédits payants du fournisseur sont épuisés. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requ"
     },
     {
       "label": "banniere [en] nomme la panne au lieu d'annoncer une initialisation",
       "ok": true,
-      "detail": "🛑 **Demo unavailable** — the Claude provider credits are exhausted. The knowledge base stays loaded, but no answer can be generated while the provider rejects requests. Retrying will not help: the ope"
+      "detail": "🛑 **Demo unavailable** — the paid provider credits are exhausted. The knowledge base stays loaded, but no answer can be generated while the provider rejects requests. Retrying will not help: the opera"
     },
     {
       "label": "zone de saisie et bouton desactives tant que le generateur est hors service",
@@ -30,7 +35,7 @@
     {
       "label": "le statut affiche au visiteur est le message bloque (fr)",
       "ok": true,
-      "detail": "🛑 **Démonstration indisponible** — les crédits du fournisseur Claude sont épuisés. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fourniss"
+      "detail": "🛑 **Démonstration indisponible** — les crédits payants du fournisseur sont épuisés. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournis"
     },
     {
       "label": "le clic sur un bouton de langue met a jour la banniere d'etat",
@@ -50,7 +55,7 @@
     {
       "label": "banniere recalculee en anglais sur clic EN (panne reelle)",
       "ok": true,
-      "detail": "🛑 **Demo unavailable** — the Claude provider credits are exhausted. The knowledge base stays loaded, but no answer can be generated while the provider rejects requests. Retrying will not help: the operator must restore t"
+      "detail": "🛑 **Demo unavailable** — the paid provider credits are exhausted. The knowledge base stays loaded, but no answer can be generated while the provider rejects requests. Retrying will not help: the operator must restore the"
     },
     {
       "label": "le verrou d'envoi suit la langue : meme blocage apres un clic EN",
@@ -60,17 +65,17 @@
     {
       "label": "retour en FR : la banniere redevient francaise",
       "ok": true,
-      "detail": "🛑 **Démonstration indisponible** — les crédits du fournisseur Claude sont épuisés. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requê"
+      "detail": "🛑 **Démonstration indisponible** — les crédits payants du fournisseur sont épuisés. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requ"
     },
     {
       "label": "si un visiteur envoie malgre tout, la reponse affichee explique la panne",
       "ok": true,
-      "detail": "🛑 **Démonstration indisponible** — les crédits du fournisseur Claude sont épuisés. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requê"
+      "detail": "🛑 **Démonstration indisponible** — les crédits payants du fournisseur sont épuisés. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requ"
     },
     {
       "label": "aucun texte invente de reponse documentaire n'est retourne",
       "ok": true,
-      "detail": "🛑 **Démonstration indisponible** — les crédits du fournisseur Claude sont épuisés. La base documentaire reste chargée, m"
+      "detail": "🛑 **Démonstration indisponible** — les crédits payants du fournisseur sont épuisés. La base documentaire reste chargée, "
     }
   ]
 }

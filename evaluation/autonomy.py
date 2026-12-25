@@ -3,10 +3,11 @@
 Tout est mesure sur de vrais processus uvicorn demarres avec un vrai environnement.
 Aucune valeur n'est supposee : les seuls chiffres ecrits ici sont ceux observes.
 
-Note d'etat : le compte Anthropic local a ses credits epuises (mesure
-tools/probe_credit.py). /ready repond donc 503 en permanence, avec provider_kind="billing".
-L'autonomie vectorielle est mesuree sur le chargement de la base (points > 0) ; le refus de
-generer est, lui, une preuve que l'etatement de panne est honnete.
+Note d'etat (phase 2) : le fournisseur actif est Groq, cle lue dans PROJECT/.env. Le controle
+ne suppose donc ni panne ni disponibilite : il classe chaque reponse visiteur (reponse reelle
+citee / refus qui nomme sa cause / derive) et n'admet que les deux premieres. L'autonomie
+vectorielle, elle, se mesure sur le chargement de la base (points > 0), independamment du
+generateur.
 """
 import json
 import os
@@ -66,8 +67,9 @@ class Backend:
         env = os.environ.copy()
         env["PYTHONUNBUFFERED"] = "1"
         env["PYTHONPATH"] = str(PROJECT)
-        # Pas de cle forcee : le backend lit lui-meme PROJECT/.env (load_dotenv) et tombe
-        # donc sur la panne reelle du compte (credits epuises), celle que la Space verra.
+        # Pas de cle forcee : le backend lit lui-meme PROJECT/.env (load_dotenv), exactement
+        # comme la Space lit ses Variables. L'etat du fournisseur observe ici est donc celui
+        # d'une configuration reelle, non celui d'un bouchon.
         env.update(env_extra)
         self.t0 = time.time()
         self.proc = subprocess.Popen(
@@ -213,36 +215,61 @@ record("index corrompu ecarte puis reconstruit (jamais utilise partiel)",
        f"origin={ready3.get('index_origin')} points={ready3.get('points')}")
 
 # ---------------------------------------------------------------- 4. question pendant le boot
+# Le demarrage est synchrone (`@app.on_event("startup")`, api/routes/chat.py:223) : le port
+# n'offre aucune reponse tant que le pipeline n'est pas pret ou verrouille. C'est la protection
+# du visiteur, et la seule chose que cette fenetre puisse mesurer — une question « pendant le
+# build » n'atteint jamais le routeur. Cette version du controle partait d'un fournisseur mort et
+# attendait donc un 503 systematique ; avec un generateur operationnel la reponse attendue est un
+# 200 cite. L'invariant verifie n'est donc pas le code HTTP mais l'absence de reponse inventee.
 scratch.unlink(missing_ok=True)
 b = Backend(PORT0 + 3, {"VECTOR_INDEX_PATH": str(scratch)}, "boot-window")
 t_open = time.time()
-while time.time() - t_open < 90:
-    if b.get("/health")[0] == 200:
+probes = []
+while time.time() - t_open < 120:
+    probes.append(b.get("/health", timeout=2)[0])
+    if probes[-1] == 200:
         break
     time.sleep(0.5)
 port_open_s = round(time.time() - b.t0, 1)
+served_early = [c for c in probes[:-1] if c]
+
+
+def visitor_verdict(code, body):
+    """Classe une reponse visiteur : reponse reelle citee, refus nomme, ou derive inacceptable."""
+    text = json.dumps(body, ensure_ascii=False) if isinstance(body, dict) else str(body)
+    if code == 200 and isinstance(body, dict) and body.get("answer") and body.get("sources"):
+        return "reponse_citee", text
+    if code in (503, 429) and isinstance(body, dict) and body.get("detail"):
+        return "refus_nomme", text
+    return "derive", text
+
+
 codes = []
 bodies = []
+verdicts = []
 for _ in range(3):
     c, body = b.post("/chat", {"question": "Quelle remise pour 36 mois ?", "response_language": "fr"})
+    verdict, text = visitor_verdict(c, body)
     codes.append(c)
-    bodies.append(json.dumps(body, ensure_ascii=False)[:160] if isinstance(body, dict) else str(body)[:160])
+    verdicts.append(verdict)
+    bodies.append(text[:160])
     time.sleep(1)
 store_s4, _, ready4 = b.wait_store()
 after = b.post("/chat", {"question": "Quelle remise obtient-on avec un engagement de 36 mois ?",
                          "response_language": "fr"})
+after_verdict, after_text = visitor_verdict(*after)
 out("question posee avant la fin du build -> refus propre, jamais une reponse inventee",
-    port_open_s=port_open_s, codes_boot=codes, bodies_boot=bodies, store_ready_s=store_s4,
-    after_status=after[0], after_body=json.dumps(after[1], ensure_ascii=False)[:200]
-    if isinstance(after[1], dict) else str(after[1])[:200],
+    port_open_s=port_open_s, sondes=len(probes), reponses_avant_le_boot=served_early,
+    codes_boot=codes, verdicts_boot=verdicts, bodies_boot=bodies, store_ready_s=store_s4,
+    after_verdict=after_verdict, provider_kind=(ready4 or {}).get("provider_kind"),
     ram=b.stop())
-record("pendant le build : 503 (ou 429) et aucune reponse de generator",
-       all(c in (503, 429) for c in codes) and all("answer" not in str(x) for x in bodies),
-       codes)
-after_body = json.dumps(after[1], ensure_ascii=False) if isinstance(after[1], dict) else str(after[1])
-record("apres le build : refus honnete du fournisseur, aucune reponse inventee",
-       after[0] == 503 and "detail" in after_body and "answer" not in after_body,
-       after_body[:200])
+record("le port ne sert aucune requete tant que le pipeline n'est pas pret", not served_early,
+       f"{len(probes)} sondes avant le 200, codes inattendus={sorted(set(served_early))}")
+record("aucune question ne recoit une reponse inventee ni une erreur 500",
+       all(v in ("reponse_citee", "refus_nomme") for v in verdicts),
+       f"codes={codes} verdicts={verdicts}")
+record("apres le boot : reponse reelle avec source, ou refus qui nomme sa cause",
+       after_verdict in ("reponse_citee", "refus_nomme"), after_text[:200])
 
 # ---------------------------------------------------------------- 5. deux processus, meme fichier
 shutil.copyfile(REAL_INDEX, scratch)
@@ -281,9 +308,15 @@ passed = sum(1 for r in checks if r["ok"])
 print(f"\n=== SYNTHESE AUTONOMIE : {passed}/{len(checks)} CONTROLES ===")
 for r in rows:
     print(json.dumps(r, ensure_ascii=False)[:400])
+sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=str(PROJECT),
+                     capture_output=True, text=True).stdout.strip() or None
 (LOGS / "test_autonomy.json").write_text(
     json.dumps({"checks": checks, "measures": rows, "passed": passed, "total": len(checks),
                 "interpreter": str(TEST_PY),
+                "provenance": {"git_sha": sha,
+                               "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                               "processus": "uvicorn reels (aucun bouchon), environnement lu "
+                                            "dans PROJECT/.env"},
                 "interpreter_version": subprocess.run(
                     [str(TEST_PY), "-c", "import sys;print(sys.version.split()[0])"],
                     capture_output=True, text=True).stdout.strip()},

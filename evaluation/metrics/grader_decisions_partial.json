@@ -1,0 +1,42 @@
+{
+  "provenance": {
+    "git_sha": "25e02f6",
+    "provider": "groq",
+    "router_models": [
+      "openai/gpt-oss-20b",
+      "openai/gpt-oss-120b"
+    ],
+    "utc": "2026-12-25T20:28:18Z",
+    "real_provider_calls": 1,
+    "dry_run": false,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "models_used": []
+  },
+  "confusion": {
+    "ON": {
+      "total": 0,
+      "grade_ok_generate": 0,
+      "sent_to_web": 0
+    },
+    "OFF": {
+      "total": 0,
+      "grade_ok_generate": 0,
+      "sent_to_web": 0
+    },
+    "ABSENT": {
+      "total": 0,
+      "grade_ok_generate": 0,
+      "sent_to_web": 0
+    }
+  },
+  "rows": [],
+  "complete": false,
+  "stopped_reason": {
+    "group": "ON",
+    "label": "certif FR",
+    "question": "Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?",
+    "error": "LLMError: groq quota : tokens rate_limit_exceeded Rate limit reached for model `openai/gpt-oss-20b` in organization `org_redige` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198976, Requested 1648. Please try again in 4m29.567999999s. Need more tokens? Upgrade to Dev Tier today at http"
+  },
+  "hint": "relancer apres la remise a zero glissante du quota gratuit ; ne pas publier un artefact incomplet comme preuve de la grille"
+}

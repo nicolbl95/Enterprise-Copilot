@@ -1,0 +1,52 @@
+{
+  "mesure": "reelle (reponse HTTP 429 du fournisseur, aucun bouchon)",
+  "scene": "tentative de benchmark complet le 2026-12-25 : la course s'est arretee sur le plafond journalier de tokens, ce qui est la mesure attendue et non un echec du harnais",
+  "provenance": {
+    "git_sha": "25e02f6",
+    "source": "logs/groq_benchmark.log (identite d'organisation redigee) + logs de la grille grader_decisions (identite d'organisation redigee)",
+    "utc": "2026-12-25T20:25:47Z"
+  },
+  "ce_que_prouve_cette_trace": [
+    "le plafond gratuit est bien de 200 000 tokens par modele et par jour, constate dans le message du fournisseur lui-meme",
+    "le delai de reprise annonce (« Please try again in … ») est lu et exploite : compteur glissant de quelques minutes, pas une remise a zero a minuit",
+    "les compteurs sont par modele : les deux 429 de cette trace visent `openai/gpt-oss-20b` et aucun echec n'a ete enregistre pour `openai/gpt-oss-120b` sur la meme fenetre (2 echecs / 4 tentatives cadrees), donc le plafond de tokens de l'un ne bloque pas l'autre — le harnais ne suppose pas cette independance, il la constate"
+  ],
+  "429_restants": [
+    {
+      "modele": "openai/gpt-oss-20b",
+      "http_status": 429,
+      "classe": "tokens per day",
+      "limite": 200000,
+      "utilise": 198906,
+      "demande": 1706,
+      "attente_annoncee_s": "4m24",
+      "ligne_brute_redigee": "route/openai/gpt-o:effectif route/openai/gpt-o:effectif route/openai/gpt-o:cooptation route/openai/gpt-o:cooptation route/openai/gpt-o:offboarding route/openai/gpt-o:offboarding route/openai/gpt-o:EN NPS route/openai/gpt-o:EN NPS route/openai/gpt-o:EN training budg route/openai/gpt-o:EN training budg route/openai/gpt-o:teletravail route/openai/gpt-o:teletravail route/openai/gpt-o:logo route/openai"
+    },
+    {
+      "modele": "openai/gpt-oss-20b",
+      "http_status": 429,
+      "classe": "tokens per day",
+      "limite": 200000,
+      "utilise": 198784,
+      "demande": 1410,
+      "attente_annoncee_s": "1m23",
+      "ligne_brute_redigee": "route/openai/gpt-o:meteo route/openai/gpt-o:meteo [bm-route-meteo-openai/gpt-oss-20b] step_fail step=groq.router service=groq duration_ms=166.4 http_status=429 error_type=LLMError error=groq quota : tokens rate_limit_exceeded Rate limit reached for model `openai/gpt-oss-20b` in organization `org_redige` service tier `on_demand` on tokens per da chain=LLMError: groq quota : tokens rate_limit_exceed"
+    },
+    {
+      "modele": "openai/gpt-oss-20b",
+      "http_status": 429,
+      "classe": "tokens per day",
+      "limite": 200000,
+      "utilise": 199543,
+      "demande": 1582,
+      "attente_annoncee_s": "8m6s.",
+      "contexte": "premiere question de la grille reelle des decisions du routeur (`evaluation/grader_decisions.py`, 23 appels attendus) — la course s'arrete la, l'artefact marque complete=false plutot que de publier une grille vide",
+      "ligne_brute_redigee": "LLMError: groq quota : tokens rate_limit_exceeded Rate limit reached for model `openai/gpt-oss-20b` in organization `org_redige` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199543, Requested 1582. Please try again in 8m6s. Need more tokens? Upgrade to Dev Tier toda"
+    }
+  ],
+  "rythme_de_reprise_constate": {
+    "calcul": "1582 tokens demandes pour une attente annoncee de 8m6s. (486 s)",
+    "rendement_estime_tokens_par_min": 195.3,
+    "lecture": "le compteur est glissant : la reprise annoncee est de quelques minutes pour un appel isole, mais laisser vieillir les ~200 000 tokens consommes aujourd'hui demande plusieurs heures — d'ou le report de la grille et du benchmark apres la remise a zero glissante"
+  }
+}

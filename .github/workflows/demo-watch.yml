@@ -1,0 +1,54 @@
+name: Veille hebdomadaire de la démonstration
+
+# Ce que surveille ce workflow (BLOC 9) : la Space publique est-elle atteignable, une
+# question documentaire recoit-elle toujours une reponse citee du PDF, et le generateur est-il
+# en etat de produire. Aucun secret n'est utilise : ni cle Groq (les appels partent du backend
+# de la Space), ni token Hugging Face (l'API publique est ouverte).
+#
+# Gratuité — etats reels des limites, documentes et non inventes :
+#   * Depot PUBLIC : les minutes d'Actions sont illimitees et gratuites. Ce job consomme
+#     moins d'une minute de calcul (une reprise de veille + deux questions).
+#   * Depot PRIVE : 2 000 minutes/mois gratuites ; ~4 jobs de 1 min par mois, soit ~2/mille
+#     du contingent.
+#   * Limite a connaitre : « In a public repository, scheduled workflows are automatically
+#     disabled when no repository activity has occurred in 60 days » — docs.github.com,
+#     actions/managing-workflow-runs/disabling-and-enabling-a-workflow. La veille se coupe
+#     donc toute seule si le projet est abandonne ; un push, ou une reactivation manuelle
+#     depuis Actions > Workflows (`gh workflow run`), la remet en marche.
+#   * Aucun delai minimal ni garantie d'heure de passage n'est documente par GitHub pour les
+#     workflows planifies : le cron est indicatif, le run peut etre retarde. La veille est
+#     donc concue comme un echantillon periodique, pas comme un monitoring temps reel.
+#   * Notification : aucune passerelle payante. En cas d'echec, GitHub envoie un e-mail au
+#     proprietaire (Watch > Actions) et le resume du job reste lisible dans l'onglet Actions.
+#
+# Ce qui est volontairement ABSENT : aucune frequence courte, aucun keep-alive. Sonder la
+# Space tous les jours — ou pire toutes les heures — la maintiendrait eveillee artificiellement
+# et masquerait le comportement reel du free tier (redemarrage a froid, veille).
+on:
+  schedule:
+    - cron: "30 6 * * 1"          # lundi 06:30 UTC, une fois par semaine
+  workflow_dispatch: {}           # relance manuelle pour verifier le circuit sans attendre
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependance minimale (pas le venv du projet)
+        run: python -m pip install --disable-pip-version-check requests gradio_client
+      - name: Sonde anonyme de la Space publique
+        run: python evaluation/watchdog.py
+      - name: Conserver la mesure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watchdog-${{ github.run_number }}
+          path: evaluation/metrics/watchdog_*.json
+          if-no-files-found: warn

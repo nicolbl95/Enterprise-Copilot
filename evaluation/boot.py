@@ -11,7 +11,7 @@ exécute really et vérifie les garanties de la section 5 de la mission :
      service redevient joignable (jamais prouvé jusqu'ici) ;
   5. la page publique ne contient ni clé, ni traceback.
 
-Le générateur est pointé vers evaluation/llm_stub.py : le compte Claude local est à zéro crédit.
+Le générateur est pointé vers evaluation/llm_stub.py : le quota gratuit quotidien de Groq est compté.
 Ce test mesure le démarrage, l'etat prêt et la reprise sur panne, pas la qualité du texte.
 
 Lancement :
@@ -47,7 +47,7 @@ from ram_watch import RamWatcher  # noqa: E402
 # Ports reserves dynamiquement : un port laisse vacant par une execution precedente peut etre
 # occupe par un backend stale lance a la main, dont les reponses ne décrivent pas cet essai.
 GRADIO_PORT, API_PORT, STUB_PORT = netkit.free_ports(3)
-LEAK = re.compile(r"sk-ant|ANTHROPIC_API_KEY|Traceback \(most recent call", re.I)
+LEAK = re.compile(r"sk-ant|gsk-|ANTHROPIC_API_KEY|GROQ_API_KEY|Traceback \(most recent call", re.I)
 
 results = []
 
@@ -109,7 +109,8 @@ for line in ((PROJECT / ".env").read_text(encoding="utf-8").splitlines() if (PRO
         env.setdefault(k.strip(), v.strip().strip('"'))
 stub, stub_url = llm_stub.start(STUB_PORT)
 env.update({"PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1", "PYTHONPATH": str(PROJECT),
-            "ANTHROPIC_BASE_URL": stub_url,
+            "LLM_PROVIDER": "groq", "GROQ_BASE_URL": stub_url,
+            "GROQ_API_KEY": "gsk-stub-local-non-reelle", "ENABLE_PAID_FALLBACK": "false",
             "API_HOST": "127.0.0.1", "API_PORT": str(API_PORT), "PORT": str(GRADIO_PORT),
             "BOOT_DEADLINE_S": "300",
             "VECTOR_INDEX_PATH": str(PROJECT / "knowledge" / "novatech_index.json")})
@@ -209,7 +210,7 @@ try:
     code, body = http(f"{api}/chat", timeout=180,
                       data=json.dumps({"question": "Quelles certifications NovaTech a-t-elle ?",
                                        "response_language": "fr", "session_id": "boot-1"}).encode())
-    # Le texte vient du bouchon : il ne peut pas conter les « p. N » que Claude produit.
+    # Le texte vient du bouchon : il ne peut pas conter les « p. N » que Groq produit.
     # Ce que ce controle prouve est donc structurel : la requete traverse Gradio -> FastAPI
     # -> graphe -> base vectorielle et revient avec des sources reelles du PDF.
     try:
@@ -218,7 +219,7 @@ try:
         payload = {}
     srcs = payload.get("sources") or []
     record("question -> backend lancé par app.py -> 200 avec sources documentaires paginées "
-           "(réponse texte produite par le bouchon, pas par Claude)",
+           "(réponse texte produite par le bouchon, pas par Groq)",
            code == 200 and bool(srcs) and all(re.search(r"p\. \d+", s) for s in srcs),
            f"code={code} sources={srcs[:4]}")
 
