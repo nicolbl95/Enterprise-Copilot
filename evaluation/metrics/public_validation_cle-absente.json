@@ -3,7 +3,7 @@
   {
    "name": "la revision deployee est lisible sans token",
    "pass": true,
-   "detail": "sha=367489ba1523093f43bd44e9819e095d21764d2d HTTP 200"
+   "detail": "sha=3b6b24c7ea0007466f0d8d9c363353c87c3dffeb HTTP 200"
   },
   {
    "name": "la Space sert bien le code corrige (contenu de la revision)",
@@ -18,7 +18,7 @@
   {
    "name": "la Space publique repond sans token ni session connectee",
    "pass": true,
-   "detail": "HTTP 200 apres 0.3s de veille/reprise"
+   "detail": "HTTP 200 apres 0.5s de veille/reprise"
   },
   {
    "name": "l'evenement de chat est exposé par l'interface publique",
@@ -44,7 +44,7 @@
  "summary": {
   "space": "nicolbl95/enterprise-knowledge-copilot",
   "base": "https://nicolbl95-enterprise-knowledge-copilot.hf.space",
-  "deployed_sha": "367489ba1523093f43bd44e9819e095d21764d2d",
+  "deployed_sha": "3b6b24c7ea0007466f0d8d9c363353c87c3dffeb",
   "campagne": "interrompue",
   "auth_mode": "anonyme, aucun token",
   "questions_posees": 1,
@@ -59,7 +59,7 @@
   "blocked": [
    "certif FR"
   ],
-  "wake_seconds": 0.3,
+  "wake_seconds": 0.5,
   "latency_seconds": [
    0.5
   ],
@@ -68,10 +68,10 @@
    "en": "/lambda_6"
   },
   "provenance": {
-   "git_sha": "1532dec",
+   "git_sha": "73b471e",
    "tree": "arbre modifie",
    "drift": [],
-   "utc": "2026-12-25T21:34:24Z",
+   "utc": "2026-12-25T21:37:52Z",
    "python": "3.14.6",
    "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
    "provider_calls": 0,

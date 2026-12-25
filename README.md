@@ -528,6 +528,13 @@ est un script de phase 0 qu'aucune route n'appelle.
 * Un 429 peut citer « tokens per day (TPD) … Please try again in **4m24s** » : la fenêtre est
   glissante et **provisoire**. `core/llm.py` ne verrouille le modèle que si l'attente annoncée
   vaut l'échelle du jour (`LLM_DAY_LOCK_SECONDS=3600`) ; sinon le retry attend la durée dite.
+* **8 000 tokens par minute et par modèle** (`x-ratelimit-limit-tokens`, relevé 2026-12-25 à
+  21:35 UTC, fenêtre glissante de 615 ms) : la limite qui mord sur un pic de visiteurs simultanés
+  n'est **pas** le contingent journalier. Or une question réelle consomme **2 457 à 4 206 tokens**
+  (`metrics/groq_smoke.json`, trois questions générées sur Groq, dont 104-188 tokens de
+  raisonnement) : la fenêtre minute bride donc le débit à quelques questions par minute, ce qui
+  justifie `max_concurrent_runs=3` et le burst de trois questions simultanées dans la campagne
+  publique.
 * `GET /models` (la readiness) ne consomme **aucun** token et ne renvoie **aucun** en-tête de
   quota (réponses servies par le cache CDN) — la vérification du démarrage est donc gratuite, et
   le relevé de quota ne peut provenir que d'une réponse de génération.
@@ -635,11 +642,14 @@ dans le conteneur, et la preuve que le circuit de veille fonctionne sans secret 
   conteneur des 03:16:21, 03:29:05 et 03:51:27, `req_011CiMmHe38ezNNAi8RECo6U`) ; la
   démonstration avait affiché le bandeau de panne au lieu de générer, sans substitut branché
   automatiquement. Cette dépendance est ce que la migration vers Groq supprime.
-* **Capacité quotidienne bornée par le quota gratuit** : une question coûte environ 2 à 3 appels
-  fournisseur (routage, génération, auto-évaluation), donc l'ordre de grandeur est **30 à 40
-  questions par jour** avant fermeture du verrou. Chiffre **calculé** sous les 100 requêtes et
-  200 000 tokens par modèle mesurés, pas une garantie du fournisseur : les compteurs sont
-  glissants et partagés avec toute autre utilisation de la clé.
+* **Capacité quotidienne bornée par le quota gratuit** : la répartition des appels est **mesurée**
+  (`metrics/groq_smoke.json`, trois questions réelles sur Groq) — 1 appel de génération sur
+  `openai/gpt-oss-120b` et **2** appels (routeur + évaluateur) sur `openai/gpt-oss-20b`. Le
+  modèle léger est donc le goulot : sous le verrou applicatif de 92 requêtes **par modèle**,
+  l'ordre de grandeur est **~45 questions par jour** (46 par le calcul 92/2, et 30 à 40 en
+  pratique dès qu'une question déclenche un retry). Chiffre **calculé** depuis les plafonds
+  mesurés, pas une garantie du fournisseur : les compteurs sont glissants et partagés avec toute
+  autre utilisation de la clé.
 * **Deux campagnes restent à clore sur la base Groq** : la comparaison réelle
   `gpt-oss-120b`/`gpt-oss-20b` (routage, génération, évaluation) et la campagne publique anonyme
   complète. Elles consomment le même quota journalier et sont exécutées après remise à zéro ;
