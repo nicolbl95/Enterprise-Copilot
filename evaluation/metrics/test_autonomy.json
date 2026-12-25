@@ -1,0 +1,178 @@
+{
+  "checks": [
+    {
+      "label": "reconstruction automatique sans index preexistant",
+      "ok": true,
+      "detail": "24.3s points=69"
+    },
+    {
+      "label": "aucune dependance Qdrant Cloud au demarrage",
+      "ok": true,
+      "detail": "qdrant_embedded"
+    },
+    {
+      "label": "index versionne recharge sans reconstruction",
+      "ok": true,
+      "detail": "origin=preindexed points=69"
+    },
+    {
+      "label": "rechargement plus rapide que la reconstruction",
+      "ok": true,
+      "detail": "charge=18.2s rebuild=24.3s"
+    },
+    {
+      "label": "index corrompu ecarte puis reconstruit (jamais utilise partiel)",
+      "ok": true,
+      "detail": "origin=rebuilt points=69"
+    },
+    {
+      "label": "pendant le build : 503 (ou 429) et aucune reponse de generator",
+      "ok": true,
+      "detail": "[503, 503, 503]"
+    },
+    {
+      "label": "apres le build : refus honnete du fournisseur, aucune reponse inventee",
+      "ok": true,
+      "detail": "{\"detail\": \"🛑 Le générateur de réponses est hors service : les crédits du fournisseur d'IA côté serveur sont épuisés. Réessayez plus tard : réenvoyer la question maintenant ne peut pas améliorer le ré"
+    },
+    {
+      "label": "deux processus lisent le meme index sans verrou ni corruption",
+      "ok": true,
+      "detail": "points=69/69 lignes_verrou=[]"
+    },
+    {
+      "label": "empreinte compatible avec le free tier HF (cpu-basic, pas de stockage persistant requis)",
+      "ok": true,
+      "detail": "cache=11479.7 MiB index_kib=315.3"
+    }
+  ],
+  "measures": [
+    {
+      "test": "démarrage à froid sans index (reconstruction complète)",
+      "health_s": 24.3,
+      "store_ready_s": 24.3,
+      "http": 503,
+      "points": 69,
+      "origin": "rebuilt",
+      "backend": "qdrant_embedded",
+      "sources": [
+        "NovaTech.pdf"
+      ],
+      "pipeline_ready": false,
+      "provider_kind": "billing",
+      "boot_error": "BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMfk1XjJvyNuYKGzLhvT'}",
+      "boot_note": "",
+      "boot_log": [
+        "[boot-87e5ac4b] pipeline NON operationnel: BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMfk1XjJvyNuYKGzLhvT'}"
+      ],
+      "ram": {
+        "peak_total_working_set_mib": 742.5,
+        "peak_single_process_mib": 738.1,
+        "peak_private_mib": 1236.4,
+        "final_total_working_set_mib": 742.5,
+        "max_processes_in_tree": 2,
+        "samples": 48
+      },
+      "index_written": true,
+      "index_bytes": 322855
+    },
+    {
+      "test": "redémarrage avec index pré-calculé sur disque",
+      "store_ready_s": 18.2,
+      "points": 69,
+      "origin": "preindexed",
+      "ram": {
+        "peak_total_working_set_mib": 651.1,
+        "peak_single_process_mib": 646.9,
+        "peak_private_mib": 1184.0,
+        "final_total_working_set_mib": 651.1,
+        "max_processes_in_tree": 2,
+        "samples": 36
+      },
+      "index_bytes": 322855
+    },
+    {
+      "test": "index tronqué sur disque -> rebuild et base operationnelle",
+      "store_ready_s": 24.3,
+      "points": 69,
+      "origin": "rebuilt",
+      "rebuild_log": "",
+      "ram": {
+        "peak_total_working_set_mib": 742.9,
+        "peak_single_process_mib": 738.7,
+        "peak_private_mib": 1236.2,
+        "final_total_working_set_mib": 742.9,
+        "max_processes_in_tree": 2,
+        "samples": 48
+      }
+    },
+    {
+      "test": "question posee avant la fin du build -> refus propre, jamais une reponse inventee",
+      "port_open_s": 22.8,
+      "codes_boot": [
+        503,
+        503,
+        503
+      ],
+      "bodies_boot": [
+        "{\"detail\": \"🛑 Le générateur de réponses est hors service : les crédits du fournisseur d'IA côté serveur sont épuisés. Réessayez plus tard : réenvoyer la questio",
+        "{\"detail\": \"🛑 Le générateur de réponses est hors service : les crédits du fournisseur d'IA côté serveur sont épuisés. Réessayez plus tard : réenvoyer la questio",
+        "{\"detail\": \"🛑 Le générateur de réponses est hors service : les crédits du fournisseur d'IA côté serveur sont épuisés. Réessayez plus tard : réenvoyer la questio"
+      ],
+      "store_ready_s": 25.9,
+      "after_status": 503,
+      "after_body": "{\"detail\": \"🛑 Le générateur de réponses est hors service : les crédits du fournisseur d'IA côté serveur sont épuisés. Réessayez plus tard : réenvoyer la question maintenant ne peut pas améliorer le ré",
+      "ram": {
+        "peak_total_working_set_mib": 741.9,
+        "peak_single_process_mib": 737.3,
+        "peak_private_mib": 1235.7,
+        "final_total_working_set_mib": 741.9,
+        "max_processes_in_tree": 2,
+        "samples": 51
+      }
+    },
+    {
+      "test": "deux backends concurrently sur le meme fichier d'index",
+      "store_ready_s": [
+        18.7,
+        18.7
+      ],
+      "points": [
+        69,
+        69
+      ],
+      "chat_statuses": [
+        503,
+        503
+      ],
+      "lock_lines": [],
+      "ram": [
+        {
+          "peak_total_working_set_mib": 651.2,
+          "peak_single_process_mib": 647.0,
+          "peak_private_mib": 1183.7,
+          "final_total_working_set_mib": 651.2,
+          "max_processes_in_tree": 2,
+          "samples": 36
+        },
+        {
+          "peak_total_working_set_mib": 651.2,
+          "peak_single_process_mib": 646.9,
+          "peak_private_mib": 1183.8,
+          "final_total_working_set_mib": 651.2,
+          "max_processes_in_tree": 2,
+          "samples": 36
+        }
+      ]
+    },
+    {
+      "test": "empreinte disque (cache des modeles + index versionne)",
+      "hf_cache_mib": 11479.7,
+      "index_kib": 315.3
+    }
+  ],
+  "passed": 9,
+  "total": 9,
+  "interpreter": "C:\\Users\\nicol\\Documents\\GitHub\\Second Project Enterprise-Copilot\\venv\\Scripts\\python.exe",
+  "interpreter_version": "3.14.6"
+}

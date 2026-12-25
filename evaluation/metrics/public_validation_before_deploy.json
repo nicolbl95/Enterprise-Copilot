@@ -1,0 +1,69 @@
+{
+ "results": [
+  {
+   "name": "la Space publique repond sans token ni session connectee",
+   "pass": true,
+   "detail": "HTTP 200 apres 0.4s de veille/reprise"
+  },
+  {
+   "name": "l'evenement de chat est exposé par l'interface publique",
+   "pass": true,
+   "detail": "endpoints=['/clear_conversation', '/lambda', '/lambda_1', '/lambda_2', '/lambda_3', '/lambda_4', '/lambda_5', '/lambda_6', '/respond', '/respond_1']"
+  },
+  {
+   "name": "certif FR: reponse generee avec source paginee, sans trace interne",
+   "pass": false,
+   "detail": "0.9s cite=False fait_verifie=False fuite=['Errno'] extrait=\"❌ Erreur HTTP pendant l'appel API : 500 Server Error: Internal Server Error for url: http://localhost:8000/chat\\n\\nDétail : {'detail': '[Errno 104] Connection reset by peer'}\""
+  },
+  {
+   "name": "remise 36: reponse generee avec source paginee, sans trace interne",
+   "pass": false,
+   "detail": "0.9s cite=False fait_verifie=False fuite=['Errno'] extrait=\"❌ Erreur HTTP pendant l'appel API : 500 Server Error: Internal Server Error for url: http://localhost:8000/chat\\n\\nDétail : {'detail': '[Errno 104] Connection reset by peer'}\""
+  },
+  {
+   "name": "chiffrement: reponse generee avec source paginee, sans trace interne",
+   "pass": false,
+   "detail": "0.9s cite=False fait_verifie=False fuite=['Errno'] extrait=\"❌ Erreur HTTP pendant l'appel API : 500 Server Error: Internal Server Error for url: http://localhost:8000/chat\\n\\nDétail : {'detail': '[Errno 104] Connection reset by peer'}\""
+  },
+  {
+   "name": "SLA BC (vierge): reponse generee avec source paginee, sans trace interne",
+   "pass": false,
+   "detail": "0.9s cite=False fait_verifie=False fuite=['Errno'] extrait=\"❌ Erreur HTTP pendant l'appel API : 500 Server Error: Internal Server Error for url: http://localhost:8000/chat\\n\\nDétail : {'detail': '[Errno 104] Connection reset by peer'}\""
+  },
+  {
+   "name": "EN patching: reponse generee avec source paginee, sans trace interne",
+   "pass": false,
+   "detail": "0.9s cite=False fait_verifie=False fuite=['Errno'] extrait=\"❌ Erreur HTTP pendant l'appel API : 500 Server Error: Internal Server Error for url: http://localhost:8000/chat\\n\\nDétail : {'detail': '[Errno 104] Connection reset by peer'}\""
+  },
+  {
+   "name": "EN retention (vierge): reponse generee avec source paginee, sans trace interne",
+   "pass": false,
+   "detail": "0.9s cite=False fait_verifie=False fuite=['Errno'] extrait=\"❌ Erreur HTTP pendant l'appel API : 500 Server Error: Internal Server Error for url: http://localhost:8000/chat\\n\\nDétail : {'detail': '[Errno 104] Connection reset by peer'}\""
+  },
+  {
+   "name": "trois visiteurs simultanes obtiennent tous une reponse",
+   "pass": true,
+   "detail": "3/3 reponses en 2.1s latences=[2.1, 0.9, 1.5]"
+  }
+ ],
+ "summary": {
+  "space": "nicolbl95/enterprise-knowledge-copilot",
+  "base": "https://nicolbl95-enterprise-knowledge-copilot.hf.space",
+  "wake_seconds": 0.4,
+  "latency_seconds": [
+   0.9,
+   0.9,
+   0.9,
+   0.9,
+   0.9,
+   0.9
+  ],
+  "median_latency": 0.9,
+  "max_latency": 0.9,
+  "burst_seconds": 2.1,
+  "blocked": [],
+  "authenticates": false,
+  "passed": 3,
+  "total": 9
+ }
+}

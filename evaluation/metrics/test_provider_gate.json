@@ -1,0 +1,56 @@
+{
+  "passed": 10,
+  "total": 10,
+  "results": [
+    {
+      "label": "boot : /ready refuse (503) au lieu de laisser poser des questions",
+      "ok": true,
+      "detail": "code=503 pipeline_ready=False"
+    },
+    {
+      "label": "boot : /ready nomme la cause (provider_kind)",
+      "ok": true,
+      "detail": "{'provider_kind': 'billing', 'provider_error': 'credits du fournisseur epuises (http=400)'}"
+    },
+    {
+      "label": "boot : llm_ok est honestement false",
+      "ok": true,
+      "detail": "llm_ok=False model=None"
+    },
+    {
+      "label": "boot : la base vectorielle reste chargee (panne limitee au generateur)",
+      "ok": true,
+      "detail": "{'points': 69, 'origin': 'preindexed'}"
+    },
+    {
+      "label": "/chat [fr] -> 503 avec message d'indisponibilite, pas un « reessayez »",
+      "ok": true,
+      "detail": "code=503 body={\"detail\": \"🛑 Le générateur de réponses est hors service : les crédits du fournisseur d'IA côté serveur sont épuisés. Réessayez plus tard : réenvoyer la question maintenant ne peut"
+    },
+    {
+      "label": "/chat [fr] aucune fuite technique (message du fournisseur, traceback, request_id)",
+      "ok": true,
+      "detail": "{\"detail\": \"🛑 Le générateur de réponses est hors service : les crédits du fournisseur d'IA côté serveur sont épuisés. Réessayez plus tard : réenvoyer la question maintenant ne peut"
+    },
+    {
+      "label": "/chat [en] -> 503 avec message d'indisponibilite, pas un « reessayez »",
+      "ok": true,
+      "detail": "code=503 body={\"detail\": \"🛑 The answer generator is out of service: the AI provider credits on the server side are exhausted. Please come back later: resending the question now cannot change the"
+    },
+    {
+      "label": "/chat [en] aucune fuite technique (message du fournisseur, traceback, request_id)",
+      "ok": true,
+      "detail": "{\"detail\": \"🛑 The answer generator is out of service: the AI provider credits on the server side are exhausted. Please come back later: resending the question now cannot change the"
+    },
+    {
+      "label": "les questions suivantes sont coupees avant le graphe (aucun appel payant)",
+      "ok": true,
+      "detail": "appels_llm=0 executions_graphe=0 refus_avant_graphe=2"
+    },
+    {
+      "label": "le log operateur nomme la cause exacte",
+      "ok": true,
+      "detail": "[c1217be5e8] requete refusee: fournisseur LLM hors service (credits du fournisseur epuises (http=400))"
+    }
+  ]
+}

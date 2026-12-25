@@ -1,0 +1,107 @@
+[
+  {
+    "variant": {
+      "CHUNK_STRIP_BOILERPLATE": "false",
+      "CHUNK_SIZE": "180",
+      "CHUNK_OVERLAP": "30"
+    },
+    "chunks": 48,
+    "rebuild_s": 44.8,
+    "recall@5": 0.75,
+    "mrr": 0.379,
+    "ranks": {
+      "certif FR": 5,
+      "certif EN": 0,
+      "ISO 27001": 3,
+      "remise 36": 1,
+      "SLA BC": 0,
+      "formation": 1,
+      "RPO RTO": 4,
+      "datacenters": 4
+    }
+  },
+  {
+    "variant": {
+      "CHUNK_STRIP_BOILERPLATE": "true",
+      "CHUNK_SIZE": "180",
+      "CHUNK_OVERLAP": "30"
+    },
+    "chunks": 47,
+    "rebuild_s": 11.8,
+    "recall@5": 0.75,
+    "mrr": 0.49,
+    "ranks": {
+      "certif FR": 4,
+      "certif EN": 0,
+      "ISO 27001": 3,
+      "remise 36": 1,
+      "SLA BC": 1,
+      "formation": 1,
+      "RPO RTO": 0,
+      "datacenters": 3
+    }
+  },
+  {
+    "variant": {
+      "CHUNK_STRIP_BOILERPLATE": "true",
+      "CHUNK_SIZE": "140",
+      "CHUNK_OVERLAP": "25"
+    },
+    "chunks": 57,
+    "rebuild_s": 13.7,
+    "recall@5": 0.875,
+    "mrr": 0.442,
+    "ranks": {
+      "certif FR": 3,
+      "certif EN": 0,
+      "ISO 27001": 3,
+      "remise 36": 3,
+      "SLA BC": 1,
+      "formation": 1,
+      "RPO RTO": 3,
+      "datacenters": 5
+    }
+  },
+  {
+    "variant": {
+      "CHUNK_STRIP_BOILERPLATE": "true",
+      "CHUNK_SIZE": "110",
+      "CHUNK_OVERLAP": "20"
+    },
+    "chunks": 69,
+    "rebuild_s": 18.9,
+    "recall@5": 0.875,
+    "mrr": 0.573,
+    "ranks": {
+      "certif FR": 2,
+      "certif EN": 4,
+      "ISO 27001": 3,
+      "remise 36": 1,
+      "SLA BC": 2,
+      "formation": 1,
+      "RPO RTO": 0,
+      "datacenters": 1
+    }
+  },
+  {
+    "variant": {
+      "CHUNK_STRIP_BOILERPLATE": "true",
+      "CHUNK_SIZE": "240",
+      "CHUNK_OVERLAP": "40"
+    },
+    "chunks": 43,
+    "rebuild_s": 12.0,
+    "recall@5": 0.875,
+    "mrr": 0.49,
+    "ranks": {
+      "certif FR": 4,
+      "certif EN": 0,
+      "ISO 27001": 3,
+      "remise 36": 1,
+      "SLA BC": 3,
+      "formation": 2,
+      "RPO RTO": 1,
+      "datacenters": 2
+    }
+  }
+]

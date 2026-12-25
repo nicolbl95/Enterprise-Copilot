@@ -1,0 +1,606 @@
+{
+  "top_k": 8,
+  "index": {
+    "backend": "qdrant_embedded",
+    "collection": "novatech_docs",
+    "points": 69,
+    "built_in_s": 0.13,
+    "index_origin": "rebuilt",
+    "source_files": [
+      "NovaTech.pdf"
+    ],
+    "error": null,
+    "cloud_fallback_reason": "desactive (QDRANT_EMBEDDED_DEFAULT=true)",
+    "embed_load_s": 6.16,
+    "ready": true,
+    "embed_model": "BAAI/bge-small-en-v1.5",
+    "dim": 384,
+    "chunking": {
+      "chunk_size_words": 110,
+      "overlap_words": 20
+    },
+    "index_path": "_quality_index.json"
+  },
+  "summary": {
+    "TUNED": {
+      "n": 6,
+      "top_k": 8,
+      "recall@k": 1.0,
+      "recall@1": 0.167,
+      "mrr": 0.451,
+      "page_cited_ok_rate": 1.0,
+      "mean_unique_pages": 6.33,
+      "mean_redundant_pairs": 0.33,
+      "mean_context_chars": 4963,
+      "mean_context_tokens_approx": 1378,
+      "search_ms_median": 97.4,
+      "search_ms_max": 118.8,
+      "by_language": {
+        "fr": {
+          "n": 5,
+          "recall@8": 1.0,
+          "mrr": 0.492,
+          "page_cited_ok": 1.0
+        },
+        "en": {
+          "n": 1,
+          "recall@8": 1.0,
+          "mrr": 0.25,
+          "page_cited_ok": 1.0
+        }
+      },
+      "misses": [],
+      "wrong_page": [],
+      "rows": [
+        {
+          "label": "certif FR",
+          "lang": "fr",
+          "rank": 2,
+          "hits_for_fact": 1,
+          "top_pages": [
+            2,
+            23,
+            27,
+            6,
+            27,
+            18,
+            6,
+            27
+          ],
+          "unique_pages": 5,
+          "redundant_pairs": 2,
+          "context_chars": 5153,
+          "context_tokens_approx": 1431,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            23
+          ]
+        },
+        {
+          "label": "certif EN",
+          "lang": "en",
+          "rank": 4,
+          "hits_for_fact": 1,
+          "top_pages": [
+            6,
+            11,
+            2,
+            23,
+            10,
+            29,
+            29,
+            10
+          ],
+          "unique_pages": 6,
+          "redundant_pairs": 0,
+          "context_chars": 5404,
+          "context_tokens_approx": 1501,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            23
+          ]
+        },
+        {
+          "label": "ISO 27001",
+          "lang": "fr",
+          "rank": 3,
+          "hits_for_fact": 1,
+          "top_pages": [
+            27,
+            29,
+            23,
+            18,
+            16,
+            27,
+            16,
+            29
+          ],
+          "unique_pages": 5,
+          "redundant_pairs": 0,
+          "context_chars": 5728,
+          "context_tokens_approx": 1591,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            23
+          ]
+        },
+        {
+          "label": "remise 36",
+          "lang": "fr",
+          "rank": 1,
+          "hits_for_fact": 1,
+          "top_pages": [
+            12,
+            13,
+            25,
+            22,
+            7,
+            20,
+            27,
+            26
+          ],
+          "unique_pages": 8,
+          "redundant_pairs": 0,
+          "context_chars": 4110,
+          "context_tokens_approx": 1142,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            12
+          ]
+        },
+        {
+          "label": "SLA BC",
+          "lang": "fr",
+          "rank": 2,
+          "hits_for_fact": 1,
+          "top_pages": [
+            14,
+            14,
+            24,
+            19,
+            28,
+            22,
+            14,
+            12
+          ],
+          "unique_pages": 6,
+          "redundant_pairs": 0,
+          "context_chars": 4660,
+          "context_tokens_approx": 1294,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            14
+          ]
+        },
+        {
+          "label": "RPO RTO",
+          "lang": "fr",
+          "rank": 8,
+          "hits_for_fact": 1,
+          "top_pages": [
+            12,
+            9,
+            14,
+            18,
+            27,
+            28,
+            7,
+            29
+          ],
+          "unique_pages": 8,
+          "redundant_pairs": 0,
+          "context_chars": 4724,
+          "context_tokens_approx": 1312,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            10,
+            29
+          ]
+        }
+      ]
+    },
+    "HELDOUT": {
+      "n": 15,
+      "top_k": 8,
+      "recall@k": 0.867,
+      "recall@1": 0.4,
+      "mrr": 0.549,
+      "page_cited_ok_rate": 0.867,
+      "mean_unique_pages": 6.27,
+      "mean_redundant_pairs": 0.2,
+      "mean_context_chars": 4987,
+      "mean_context_tokens_approx": 1385,
+      "search_ms_median": 67.1,
+      "search_ms_max": 84.2,
+      "by_language": {
+        "fr": {
+          "n": 9,
+          "recall@8": 1.0,
+          "mrr": 0.559,
+          "page_cited_ok": 1.0
+        },
+        "en": {
+          "n": 6,
+          "recall@8": 0.667,
+          "mrr": 0.533,
+          "page_cited_ok": 0.667
+        }
+      },
+      "misses": [
+        "EN headcount",
+        "EN payment"
+      ],
+      "wrong_page": [],
+      "rows": [
+        {
+          "label": "effectif",
+          "lang": "fr",
+          "rank": 2,
+          "hits_for_fact": 3,
+          "top_pages": [
+            6,
+            18,
+            2,
+            11,
+            7,
+            18,
+            6,
+            6
+          ],
+          "unique_pages": 5,
+          "redundant_pairs": 0,
+          "context_chars": 5101,
+          "context_tokens_approx": 1417,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            6,
+            18
+          ]
+        },
+        {
+          "label": "cooptation",
+          "lang": "fr",
+          "rank": 1,
+          "hits_for_fact": 2,
+          "top_pages": [
+            18,
+            24,
+            20,
+            6,
+            18,
+            27,
+            12,
+            12
+          ],
+          "unique_pages": 6,
+          "redundant_pairs": 0,
+          "context_chars": 4406,
+          "context_tokens_approx": 1224,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            18
+          ]
+        },
+        {
+          "label": "offboarding",
+          "lang": "fr",
+          "rank": 6,
+          "hits_for_fact": 1,
+          "top_pages": [
+            18,
+            27,
+            6,
+            9,
+            7,
+            16,
+            6,
+            18
+          ],
+          "unique_pages": 6,
+          "redundant_pairs": 0,
+          "context_chars": 5566,
+          "context_tokens_approx": 1546,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            16
+          ]
+        },
+        {
+          "label": "concentration",
+          "lang": "fr",
+          "rank": 5,
+          "hits_for_fact": 1,
+          "top_pages": [
+            6,
+            12,
+            3,
+            22,
+            24,
+            8,
+            9,
+            14
+          ],
+          "unique_pages": 8,
+          "redundant_pairs": 0,
+          "context_chars": 4501,
+          "context_tokens_approx": 1250,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            24
+          ]
+        },
+        {
+          "label": "chiffrement",
+          "lang": "fr",
+          "rank": 1,
+          "hits_for_fact": 1,
+          "top_pages": [
+            16,
+            22,
+            6,
+            28,
+            27,
+            15,
+            9,
+            13
+          ],
+          "unique_pages": 8,
+          "redundant_pairs": 0,
+          "context_chars": 4795,
+          "context_tokens_approx": 1332,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            16
+          ]
+        },
+        {
+          "label": "datacenters",
+          "lang": "fr",
+          "rank": 1,
+          "hits_for_fact": 1,
+          "top_pages": [
+            27,
+            6,
+            22,
+            14,
+            27,
+            18,
+            10,
+            22
+          ],
+          "unique_pages": 6,
+          "redundant_pairs": 1,
+          "context_chars": 4551,
+          "context_tokens_approx": 1264,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            27
+          ]
+        },
+        {
+          "label": "enquete",
+          "lang": "fr",
+          "rank": 2,
+          "hits_for_fact": 1,
+          "top_pages": [
+            6,
+            18,
+            7,
+            6,
+            2,
+            20,
+            12,
+            23
+          ],
+          "unique_pages": 7,
+          "redundant_pairs": 0,
+          "context_chars": 4492,
+          "context_tokens_approx": 1248,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            18
+          ]
+        },
+        {
+          "label": "diversite",
+          "lang": "fr",
+          "rank": 3,
+          "hits_for_fact": 1,
+          "top_pages": [
+            7,
+            22,
+            18,
+            23,
+            23,
+            14,
+            24,
+            6
+          ],
+          "unique_pages": 7,
+          "redundant_pairs": 0,
+          "context_chars": 5199,
+          "context_tokens_approx": 1444,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            18
+          ]
+        },
+        {
+          "label": "audit",
+          "lang": "fr",
+          "rank": 3,
+          "hits_for_fact": 1,
+          "top_pages": [
+            16,
+            16,
+            23,
+            21,
+            22,
+            27,
+            3,
+            25
+          ],
+          "unique_pages": 7,
+          "redundant_pairs": 0,
+          "context_chars": 4847,
+          "context_tokens_approx": 1346,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            23
+          ]
+        },
+        {
+          "label": "EN headcount",
+          "lang": "en",
+          "rank": 0,
+          "hits_for_fact": 0,
+          "top_pages": [
+            2,
+            6,
+            11,
+            29,
+            1,
+            8,
+            7,
+            6
+          ],
+          "unique_pages": 7,
+          "redundant_pairs": 0,
+          "context_chars": 4993,
+          "context_tokens_approx": 1387,
+          "page_cited_ok": false,
+          "oracle_pages": [
+            6,
+            18
+          ]
+        },
+        {
+          "label": "EN patching",
+          "lang": "en",
+          "rank": 1,
+          "hits_for_fact": 1,
+          "top_pages": [
+            16,
+            23,
+            16,
+            23,
+            29,
+            10,
+            16,
+            20
+          ],
+          "unique_pages": 5,
+          "redundant_pairs": 0,
+          "context_chars": 5651,
+          "context_tokens_approx": 1570,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            16
+          ]
+        },
+        {
+          "label": "EN retention",
+          "lang": "en",
+          "rank": 1,
+          "hits_for_fact": 1,
+          "top_pages": [
+            16,
+            22,
+            16,
+            16,
+            21,
+            29,
+            27,
+            16
+          ],
+          "unique_pages": 5,
+          "redundant_pairs": 0,
+          "context_chars": 5122,
+          "context_tokens_approx": 1423,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            16
+          ]
+        },
+        {
+          "label": "EN renewal",
+          "lang": "en",
+          "rank": 1,
+          "hits_for_fact": 1,
+          "top_pages": [
+            23,
+            27,
+            23,
+            10,
+            27,
+            16,
+            27,
+            16
+          ],
+          "unique_pages": 4,
+          "redundant_pairs": 2,
+          "context_chars": 5296,
+          "context_tokens_approx": 1471,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            23
+          ]
+        },
+        {
+          "label": "EN payment",
+          "lang": "en",
+          "rank": 0,
+          "hits_for_fact": 0,
+          "top_pages": [
+            29,
+            11,
+            6,
+            8,
+            2,
+            6,
+            10,
+            27
+          ],
+          "unique_pages": 7,
+          "redundant_pairs": 0,
+          "context_chars": 5655,
+          "context_tokens_approx": 1571,
+          "page_cited_ok": false,
+          "oracle_pages": [
+            26
+          ]
+        },
+        {
+          "label": "EN RPO",
+          "lang": "en",
+          "rank": 5,
+          "hits_for_fact": 1,
+          "top_pages": [
+            15,
+            22,
+            14,
+            12,
+            29,
+            14,
+            22,
+            16
+          ],
+          "unique_pages": 6,
+          "redundant_pairs": 0,
+          "context_chars": 4634,
+          "context_tokens_approx": 1287,
+          "page_cited_ok": true,
+          "oracle_pages": [
+            10,
+            29
+          ]
+        }
+      ]
+    }
+  },
+  "overfit_check": {
+    "delta_recall": 0.133,
+    "delta_mrr": -0.098,
+    "conclusion": "HELDOUT >= TUNED - 0,15 : les reglages ne sont pas propres aux questions d'exemple"
+  }
+}

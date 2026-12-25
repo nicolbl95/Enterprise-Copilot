@@ -1,5 +1,6 @@
 # pyright: reportAttributeAccessIssue=false
 
+import os
 import uuid
 import base64
 from pathlib import Path
@@ -13,7 +14,9 @@ import requests
 # 1. CONFIGURATION API
 # ============================================================
 
-API_URL = "http://localhost:8000"
+API_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
+REQUEST_TIMEOUT = float(os.getenv("GRADIO_REQUEST_TIMEOUT", "180"))
+MAX_HISTORY_MESSAGES = int(os.getenv("MAX_HISTORY_MESSAGES", "12"))
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 PDF_PATH = PROJECT_ROOT / "interface" / "assets" / "NovaTech.pdf"
@@ -69,38 +72,52 @@ TEXTS = {
         "relevance": "Pertinence",
         "completeness": "Complétude",
         "connection_error": (
-            "❌ Impossible de contacter l'API FastAPI.\n\n"
-            "Vérifie que l'API tourne bien sur : http://localhost:8000\n\n"
-            "Commande à lancer dans un autre terminal :\n"
-            "`python -m uvicorn api.routes.chat:app --reload --port 8000`"
+            "❌ Le backend interne du copilote n'est pas joignable.\n\n"
+            "L'interface a été chargée mais le service de génération ne répond pas. "
+            "Réessayez dans quelques instants."
         ),
         "timeout_error": (
-            "⏱️ L'API a mis trop longtemps à répondre. "
-            "Réessaie ou vérifie les logs FastAPI."
+            "⏱️ La génération a dépassé le délai attendu. "
+            "Réessayez, ou posez une question plus courte."
         ),
-        "http_error": "❌ Erreur HTTP pendant l'appel API",
-        "generic_error": "❌ Erreur pendant l'appel API",
+        "http_error": "❌ La génération a été interrompue.",
+        "generic_error": "❌ Erreur pendant l'appel au service de génération.",
+        "unavailable": "⚠️ Évaluation qualité indisponible pour cette réponse.",
+        "metrics": "⏱️ {ms} ms",
+        "tokens": " · ≈ {inp}+{out} tokens Claude",
+        "initializing": (
+            "⏳ **Initialisation du pipeline** — chargement du modèle d'embedding et de la "
+            "base vectorielle. Vous pourrez poser une question dès que le statut passe au vert."
+        ),
+        "blocked": (
+            "🛑 **Démonstration indisponible** — {reason}. La base documentaire reste chargée, "
+            "mais aucune réponse ne peut être générée tant que le fournisseur refuse les requêtes. "
+            "Ce n'est pas résolvable en réessayant : l'opérateur doit rétablir le compte."
+        ),
+        "ready": (
+            "✅ **Pipeline opérationnel** — {points} passages indexés, générateur `{model}`."
+        ),
         "sidebar": """
 ### 🧠 Architecture
 
 **Ce que démontre cette démo :**
 
-* **RAG d’entreprise** : recherche sémantique dans une base documentaire interne.
-* **Qdrant Cloud** : stockage vectoriel cloud, prêt pour un usage production.
-* **Anthropic API** : génération des réponses avec Claude via l’API Anthropic.
-* **LangGraph** : orchestration multi-agents avec étapes de retrieval, routage et évaluation.
-* **FastAPI** : backend REST séparé de l’interface.
-* **Gradio** : interface web déployable en un clic sur HuggingFace Spaces.
-* **Langfuse** : observabilité des appels LLM et suivi des traces.
-* **LLM-as-judge** : scoring automatique des réponses selon fidélité, pertinence et complétude.
+* **RAG d’entreprise** : recherche sémantique dans une base documentaire interne (PDF NovaTech).
+* **Qdrant local embarqué** : base vectorielle reconstruite automatiquement au démarrage, sans service externe ni secret.
+* **Embeddings BAAI/bge-small-en-v1.5** (384 dims) : modèle chargé une seule fois par processus.
+* **Anthropic Claude** : routage, génération et évaluation via l’API Anthropic.
+* **LangGraph** : orchestration multi-agents avec retrieval, grading, génération et évaluation.
+* **FastAPI + Gradio** : backend REST interne séparé, interface publique sans authentification.
+* **Langfuse (optionnel)** : télémétrique isolée, une panne n’interrompt jamais une réponse.
+* **LLM-as-judge** : scoring fidélité, pertinence, complétude.
 
 ---
 
 ### Agents
 
-**Agent 1** : Retrieval Qdrant  
+**Agent 1** : Retrieval vectoriel Qdrant local  
 **Agent 2** : Routage / grading LangGraph  
-**Agent 3** : Mémoire conversationnelle  
+**Agent 3** : Mémoire conversationnelle par session  
 **Agent 4** : Évaluation qualité LLM-as-judge  
 """,
         "examples": [
@@ -135,37 +152,52 @@ TEXTS = {
         "relevance": "Relevance",
         "completeness": "Completeness",
         "connection_error": (
-            "❌ Unable to contact the FastAPI backend.\n\n"
-            "Make sure the API is running at: http://localhost:8000\n\n"
-            "Command to run in another terminal:\n"
-            "`python -m uvicorn api.routes.chat:app --reload --port 8000`"
+            "❌ The internal copilot backend cannot be reached.\n\n"
+            "The interface loaded, but the generation service is not answering. "
+            "Please retry in a moment."
         ),
         "timeout_error": (
-            "⏱️ The API took too long to respond. "
-            "Try again or check the FastAPI logs."
+            "⏱️ Generation exceeded the expected time. "
+            "Please retry, or ask a shorter question."
         ),
-        "http_error": "❌ HTTP error during API call",
-        "generic_error": "❌ Error during API call",
+        "http_error": "❌ Generation was interrupted.",
+        "generic_error": "❌ Error while calling the generation service.",
+        "unavailable": "⚠️ Quality evaluation unavailable for this answer.",
+        "metrics": "⏱️ {ms} ms",
+        "tokens": " · ≈ {inp}+{out} Claude tokens",
+        "initializing": (
+            "⏳ **Pipeline is starting** — loading the embedding model and the vector index. "
+            "You can ask a question as soon as the status turns green."
+        ),
+        "blocked": (
+            "🛑 **Demo unavailable** — {reason}. The knowledge base stays loaded, but no answer "
+            "can be generated while the provider rejects requests. Retrying will not help: "
+            "the operator must restore the account."
+        ),
+        "ready": (
+            "✅ **Pipeline operational** — {points} indexed passages, generator `{model}`."
+        ),
         "sidebar": """
 ### 🧠 Architecture
 
 **What this demo demonstrates:**
 
-- **Enterprise RAG**: semantic search over internal company documentation.
-- **Qdrant Cloud**: cloud vector storage suitable for production-style retrieval.
-- **LangGraph**: multi-agent orchestration with retrieval, routing, and evaluation steps.
-- **FastAPI**: REST backend separated from the user interface.
-- **Gradio**: web interface deployable on HuggingFace Spaces.
-- **Langfuse**: observability for LLM calls and traces.
-- **LLM-as-judge**: automated response scoring for faithfulness, relevance, and completeness.
+- **Enterprise RAG**: semantic search over internal company documentation (NovaTech PDF).
+- **Embedded local Qdrant**: vector store rebuilt automatically at startup, no external service and no secret required.
+- **BAAI/bge-small-en-v1.5 embeddings** (384 dims): the model is loaded once per process.
+- **Anthropic Claude**: routing, generation and evaluation through the Anthropic API.
+- **LangGraph**: multi-agent orchestration across retrieval, grading, generation and evaluation.
+- **FastAPI + Gradio**: separate internal REST backend, public interface with no authentication.
+- **Langfuse (optional)**: isolated telemetry — an outage never interrupts an answer.
+- **LLM-as-judge**: faithfulness, relevance and completeness scoring.
 
 ---
 
 ### Agents
 
-**Agent 1**: Qdrant retrieval  
+**Agent 1**: Local Qdrant vector retrieval  
 **Agent 2**: LangGraph routing / grading  
-**Agent 3**: Conversational memory  
+**Agent 3**: Per-session conversational memory  
 **Agent 4**: LLM-as-judge quality evaluation  
 """,
         "examples": [
@@ -409,47 +441,37 @@ def chat_with_copilot(
                 "chat_history": clean_history,
                 "response_language": lang,
             },
-            timeout=180,
+            timeout=REQUEST_TIMEOUT,
         )
 
         response.raise_for_status()
         result = response.json()
 
     except requests.exceptions.ConnectionError:
-        return (
-            ui["connection_error"],
-            session_id,
-        )
+        return (ui["connection_error"], session_id)
 
     except requests.exceptions.Timeout:
-        return (
-            ui["timeout_error"],
-            session_id,
-        )
+        return (ui["timeout_error"], session_id)
 
-    except requests.exceptions.HTTPError as e:
+    except requests.exceptions.HTTPError:
         try:
-            error_detail = response.json()
+            detail = response.json().get("detail")
         except Exception:
-            error_detail = response.text
+            detail = None
+        # detail est un message utilisateur prepare par l'API, jamais un traceback.
+        return (f"{ui['http_error']} — {detail}" if detail else ui["http_error"], session_id)
 
-        return (
-            f"{ui['http_error']} : {str(e)}\n\n"
-            f"Détail : {error_detail}",
-            session_id,
-        )
-
-    except Exception as e:
-        return (
-            f"{ui['generic_error']} : {str(e)}",
-            session_id,
-        )
+    except Exception:
+        return (ui["generic_error"], session_id)
 
     answer = result.get("answer", "")
 
     sources = result.get("sources", [])
     if sources:
         answer += "\n\n---\n" + ui["sources_label"] + ", ".join(sources)
+    else:
+        answer += "\n\n---\n" + ("📁 **Sources :** aucune (information absente des documents)"
+                                 if lang == "fr" else "📁 **Sources:** none (information absent from the documents)")
 
     steps = result.get("steps", [])
     if steps:
@@ -468,6 +490,19 @@ def chat_with_copilot(
             + f"{ui['relevance']}: {relevance} | "
             + f"{ui['completeness']}: {completeness}"
         )
+    else:
+        answer += "\n\n" + ui["unavailable"]
+
+    request_id = result.get("request_id")
+    timing = result.get("timing_ms")
+    if timing:
+        footer = ui["metrics"].format(ms=timing)
+        usage = result.get("usage") or {}
+        if usage.get("input_tokens"):
+            footer += ui["tokens"].format(inp=usage["input_tokens"], out=usage["output_tokens"])
+        if request_id:
+            footer += f" · id {request_id}"
+        answer += f"\n\n<span style='opacity:.55;font-size:.85em'>{footer}</span>"
 
     return answer, session_id
 
@@ -475,6 +510,79 @@ def chat_with_copilot(
 # ============================================================
 # 3. CALLBACKS GRADIO
 # ============================================================
+
+_pipeline_ready = False
+
+# L'interface ne devine pas la cause : elle traduit le code renvoye par /ready. Un etat
+# « initiaisation en cours » mensonger laisserait les visiteurs cliquer « Envoyer » sans fin.
+BLOCKED_REASONS = {
+    "fr": {
+        "billing": "les crédits du fournisseur Claude sont épuisés",
+        "auth": "la clé API du fournisseur est invalide ou révoquée",
+        "forbidden": "le fournisseur refuse l'accès à ce modèle",
+        "model_missing": "le modèle configuré n'existe pas pour cette clé",
+        "other": "le fournisseur de génération refuse les requêtes",
+    },
+    "en": {
+        "billing": "the Claude provider credits are exhausted",
+        "auth": "the provider API key is invalid or revoked",
+        "forbidden": "the provider refuses access to this model",
+        "model_missing": "the configured model does not exist for this key",
+        "other": "the generation provider is rejecting requests",
+    },
+}
+
+
+def status_line(ui, lang: str, ready: bool, payload: Dict[str, Any]) -> str:
+    """Bannière d'état : vert si opérationnel, rouge si le fournisseur est hors service,
+    sinon « initialisation ». Annoncer une initialisation qui n'aboutira jamais enverrait
+    les visiteurs cliquer « Envoyer » dans le vide."""
+    if ready:
+        return ui["ready"].format(points=payload.get("points"), model=payload.get("model"))
+    kind = payload.get("provider_kind")
+    if kind:
+        reasons = BLOCKED_REASONS[lang]
+        return ui["blocked"].format(reason=reasons.get(kind, reasons["other"]))
+    return ui["initializing"]
+
+
+def probe_ready():
+    """Interroge /ready (jamais /health) : un processus vivant ne prouve pas un pipeline utilisable.
+
+    Le corps est lu meme sur 503 : c'est exactement le statut qui porte la cause
+    (provider_kind) et donc le message a afficher au visiteur.
+    """
+    global _pipeline_ready
+    try:
+        response = requests.get(f"{API_URL}/ready", timeout=4)
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = {}
+    except requests.RequestException:
+        payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
+    _pipeline_ready = bool(payload.get("pipeline_ready")) and payload.get("points", 0) > 0
+    return _pipeline_ready, payload
+
+
+def check_readiness(language: str):
+    """Verrouille l'envoi de question tant que le pipeline n'est pas operationnel."""
+    lang = language if language in TEXTS else "fr"
+    ui = TEXTS[lang]
+    ready, payload = probe_ready()
+    status = status_line(ui, lang, ready, payload)
+
+    waiting = "🛑 " if payload.get("provider_kind") else "⏳ ..."
+    return (
+        status,
+        gr.update(interactive=ready,
+                  placeholder=ui["textbox_placeholder"] if ready else waiting),
+        gr.update(interactive=ready),
+        *[gr.update(interactive=ready) for _ in range(len(ui["examples"]))],
+    )
+
 
 def respond(message, history, session_id, language):
     """
@@ -488,6 +596,12 @@ def respond(message, history, session_id, language):
     if history is None:
         history = []
 
+    lang = language if language in TEXTS else "fr"
+    ready, payload = probe_ready()
+    if not ready:
+        return "", history + [{"role": "user", "content": message},
+                              {"role": "assistant", "content": status_line(TEXTS[lang], lang, False, payload)}], session_id
+
     answer, new_session_id = chat_with_copilot(
         message=message,
         history=history,
@@ -497,6 +611,9 @@ def respond(message, history, session_id, language):
 
     history.append({"role": "user", "content": message})
     history.append({"role": "assistant", "content": answer})
+
+    if len(history) > MAX_HISTORY_MESSAGES:
+        del history[0: len(history) - MAX_HISTORY_MESSAGES]
 
     return "", history, new_session_id
 
@@ -549,7 +666,6 @@ def select_language(language: str):
 
 with gr.Blocks(
     title="NovaTech Copilot",
-    css=CUSTOM_CSS
 ) as demo:
 
     language_state = gr.State(value="fr")
@@ -573,6 +689,7 @@ with gr.Blocks(
                 )
 
     intro_html = gr.HTML(TEXTS["fr"]["intro"])
+    status_md = gr.Markdown(TEXTS["fr"]["initializing"])
 
     with gr.Row():
         with gr.Column(scale=3):
@@ -658,6 +775,11 @@ with gr.Blocks(
         inputs=[],
         outputs=language_outputs,
     )
+
+    readiness_outputs = [status_md, msg, submit_btn, *example_buttons]
+    readiness_timer = gr.Timer(float(os.getenv("READINESS_POLL_SECONDS", "4")))
+    demo.load(fn=check_readiness, inputs=[language_state], outputs=readiness_outputs)
+    readiness_timer.tick(fn=check_readiness, inputs=[language_state], outputs=readiness_outputs)
 
 
 # ============================================================

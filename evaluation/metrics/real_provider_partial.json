@@ -1,0 +1,211 @@
+{
+  "results": [
+    {
+      "test": "processus backend demarre",
+      "pass": true,
+      "detail": "30.4s"
+    },
+    {
+      "test": "endpoint /health",
+      "pass": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "test": "endpoint /ready (pipeline reellement operationnel)",
+      "pass": true,
+      "detail": "attendu 0.0s"
+    },
+    {
+      "test": "recherche vectorielle operationnelle",
+      "pass": true,
+      "detail": "points=69"
+    },
+    {
+      "test": "LLM disponible et modele valide",
+      "pass": true,
+      "detail": "model=claude-sonnet-4-6"
+    },
+    {
+      "test": "base vectorielle embarquee (pas de dependance cloud)",
+      "pass": true,
+      "detail": "qdrant_embedded"
+    },
+    {
+      "test": "telemetre Langfuse isolee",
+      "pass": true,
+      "detail": "{'mode': 'actif', 'status': 200}"
+    },
+    {
+      "test": "[fr] Quelles certifications NovaTech a-t-elle obtenues, e",
+      "pass": true,
+      "detail": "10.0s sources=['NovaTech.pdf — p. 2', 'NovaTech.pdf — p. 23'] eval={'faithfulness': 0.85, 'relevance': 1.0, 'completeness': 0.95} attendu=['ISO 27001', 'SOC 2'] present=[('ISO 27001', False), ('SOC 2', True)] langue_ok=True"
+    },
+    {
+      "test": "[fr] Quelle remise obtient-on avec un engagement de 36 mo",
+      "pass": true,
+      "detail": "7.3s sources=['NovaTech.pdf — p. 12', 'NovaTech.pdf — p. 13'] eval={'faithfulness': 1.0, 'relevance': 1.0, 'completeness': 1.0} attendu=['28'] present=[('28', True)] langue_ok=True"
+    },
+    {
+      "test": "[fr] Quel est le délai de première réponse pour le suppor",
+      "pass": true,
+      "detail": "7.0s sources=['NovaTech.pdf — p. 14', 'NovaTech.pdf — p. 24'] eval={'faithfulness': 0.85, 'relevance': 1.0, 'completeness': 0.9} attendu=['15'] present=[('15', True)] langue_ok=True"
+    },
+    {
+      "test": "[fr] Quel est le budget formation annuel par collaborateu",
+      "pass": true,
+      "detail": "10.0s sources=['NovaTech.pdf — p. 18', 'NovaTech.pdf — p. 20'] eval={'faithfulness': 1.0, 'relevance': 1.0, 'completeness': 1.0} attendu=['formation'] present=[('formation', True)] langue_ok=True"
+    },
+    {
+      "test": "[fr] Qu'est-ce que le RPO et le RTO en plan Premium, et q",
+      "pass": true,
+      "detail": "9.8s sources=['NovaTech.pdf — p. 12', 'NovaTech.pdf — p. 9'] eval=None attendu=['RPO', 'RTO'] present=[('RPO', True), ('RTO', True)] langue_ok=True"
+    },
+    {
+      "test": "[en] Which certifications has NovaTech obtained, and whic",
+      "pass": false,
+      "detail": "HTTP 500 {\"detail\":\"⚠️ Question processing was interrupted. Please retry; if it persists, the team has been notified. (référence 1ea459d5e4)\"}"
+    },
+    {
+      "test": "[en] What discount is granted for a 36-month commitment?",
+      "pass": false,
+      "detail": "HTTP 500 {\"detail\":\"⚠️ Question processing was interrupted. Please retry; if it persists, the team has been notified. (référence 75733067cc)\"}"
+    },
+    {
+      "test": "question personnalisee",
+      "pass": false,
+      "detail": "{\"detail\":\"⚠️ Traitement de la question interrompu. Réessayez ; si le problème persiste, l'équipe est avertie. (référence b0ed0b3240)\"}"
+    },
+    {
+      "test": "question de suivi avec historique",
+      "pass": false,
+      "detail": "{\"detail\":\"⚠️ Traitement de la question interrompu. Réessayez ; si le problème persiste, l'équipe est avertie. (référence ba0a408056)\"}"
+    },
+    {
+      "test": "isolation entre sessions",
+      "pass": false,
+      "detail": "{\"detail\":\"⚠️ Traitement de la question interrompu. Réessayez ; si le problème persiste, l'équipe est avertie. (référence 330b47018b)\"}"
+    },
+    {
+      "test": "5 visiteurs simultanés, 2 exécutions max, refus propres",
+      "pass": false,
+      "detail": "0.7s statuts=[500, 500, 503, 503, 503] reussis=0/5 fuites=[]"
+    },
+    {
+      "test": "question trop longue refusée",
+      "pass": true,
+      "detail": "HTTP 413 {\"detail\":\"❌ Question trop longue : 800 caractères maximum.\"}"
+    },
+    {
+      "test": "question vide refusée",
+      "pass": true,
+      "detail": "HTTP 422"
+    },
+    {
+      "test": "limiteur par adresse : 3 passent, la 4e bloqueuse (unitaire)",
+      "pass": true,
+      "detail": "[False, False, False, True, True]"
+    },
+    {
+      "test": "aucun secret dans les reponses HTTP",
+      "pass": true,
+      "detail": "exposes=[]"
+    },
+    {
+      "test": "route /ingest protégée sans jeton",
+      "pass": true,
+      "detail": "HTTP 503 {\"detail\":\"Ingestion manuelle désactivée (INGEST_TOKEN non configuré).\"}"
+    },
+    {
+      "test": "latence reelle par question",
+      "pass": true,
+      "detail": "[(0.4, 500), (0.4, 500)]"
+    }
+  ],
+  "ready": {
+    "pipeline_ready": true,
+    "boot_error": null,
+    "vector_store_backend": "qdrant_embedded",
+    "points": 69,
+    "index_origin": "preindexed",
+    "sources": [
+      "NovaTech.pdf"
+    ],
+    "llm_ok": true,
+    "model": "claude-sonnet-4-6",
+    "telemetry": {
+      "mode": "actif",
+      "status": 200
+    },
+    "checkpoint": {
+      "mode": "desactive",
+      "memoire": "chat_history par session"
+    },
+    "limits": {
+      "max_concurrent_runs": 2,
+      "rate_limit": "80/60s",
+      "max_question_chars": 800
+    }
+  },
+  "backend_tail": [
+    "[330b47018b] routeur indisponible (BadRequestError), generation directe depuis le contexte documentaire",
+    "[330b47018b] step_fail step=anthropic.generate service=anthropic duration_ms=172.8 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6oZxqPunBBKJCp6or'}",
+    "[330b47018b] anthropic.generate echec http_status=400 retryable=False meaning=erreur inattendue chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to",
+    "[330b47018b] step_fail step=generate service=anthropic duration_ms=173.1 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6oZxqPunBBKJCp6or'}",
+    "[330b47018b] step_fail step=graph.invoke service=langgraph duration_ms=398.0 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6oZxqPunBBKJCp6or'}",
+    "[330b47018b] step_fail step=request service=copilot duration_ms=400.0 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6oZxqPunBBKJCp6or'}",
+    "[330b47018b] chat echec type=BadRequestError status=400 chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6oZxqPunBBKJCp6or'}",
+    "INFO:     127.0.0.1:51756 - \"POST /chat HTTP/1.1\" 500 Internal Server Error",
+    "[1a9437b589] saturation: 2 executions en cours",
+    "INFO:     127.0.0.1:51760 - \"POST /chat HTTP/1.1\" 503 Service Unavailable",
+    "[b4833641af] saturation: 2 executions en cours",
+    "INFO:     127.0.0.1:51759 - \"POST /chat HTTP/1.1\" 503 Service Unavailable",
+    "[616335fa81] saturation: 2 executions en cours",
+    "INFO:     127.0.0.1:51761 - \"POST /chat HTTP/1.1\" 503 Service Unavailable",
+    "[f6cdae9a74] step_fail step=anthropic.router service=anthropic duration_ms=171.4 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6pmQ3PH5aCr43S8Kn'}",
+    "[f6cdae9a74] anthropic.router echec http_status=400 retryable=False meaning=erreur inattendue chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to",
+    "[f6cdae9a74] routeur indisponible (BadRequestError), generation directe depuis le contexte documentaire",
+    "[f966d6a860] step_fail step=anthropic.router service=anthropic duration_ms=310.5 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6qhD7yZ1u9XbnEtHM'}",
+    "[f966d6a860] anthropic.router echec http_status=400 retryable=False meaning=erreur inattendue chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to",
+    "[f966d6a860] routeur indisponible (BadRequestError), generation directe depuis le contexte documentaire",
+    "[f6cdae9a74] step_fail step=anthropic.generate service=anthropic duration_ms=206.1 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6qX3bT4yRqHcjiYzY'}",
+    "[f6cdae9a74] anthropic.generate echec http_status=400 retryable=False meaning=erreur inattendue chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to",
+    "[f6cdae9a74] step_fail step=generate service=anthropic duration_ms=206.3 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6qX3bT4yRqHcjiYzY'}",
+    "[f6cdae9a74] step_fail step=graph.invoke service=langgraph duration_ms=458.5 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6qX3bT4yRqHcjiYzY'}",
+    "[f6cdae9a74] step_fail step=request service=copilot duration_ms=464.0 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6qX3bT4yRqHcjiYzY'}",
+    "[f6cdae9a74] chat echec type=BadRequestError status=400 chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6qX3bT4yRqHcjiYzY'}",
+    "INFO:     127.0.0.1:51757 - \"POST /chat HTTP/1.1\" 500 Internal Server Error",
+    "[f966d6a860] step_fail step=anthropic.generate service=anthropic duration_ms=198.0 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6rPdh3KVAy5cBkJyM'}",
+    "[f966d6a860] anthropic.generate echec http_status=400 retryable=False meaning=erreur inattendue chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to",
+    "[f966d6a860] step_fail step=generate service=anthropic duration_ms=198.2 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6rPdh3KVAy5cBkJyM'}",
+    "[f966d6a860] step_fail step=graph.invoke service=langgraph duration_ms=646.5 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6rPdh3KVAy5cBkJyM'}",
+    "[f966d6a860] step_fail step=request service=copilot duration_ms=658.3 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6rPdh3KVAy5cBkJyM'}",
+    "[f966d6a860] chat echec type=BadRequestError status=400 chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT6rPdh3KVAy5cBkJyM'}",
+    "INFO:     127.0.0.1:51758 - \"POST /chat HTTP/1.1\" 500 Internal Server Error",
+    "INFO:     127.0.0.1:51764 - \"POST /chat HTTP/1.1\" 413 Content Too Large",
+    "INFO:     127.0.0.1:51765 - \"POST /chat HTTP/1.1\" 422 Unprocessable Content",
+    "INFO:     127.0.0.1:51766 - \"GET /ready HTTP/1.1\" 200 OK",
+    "INFO:     127.0.0.1:51767 - \"GET /health HTTP/1.1\" 200 OK",
+    "[b7a9c730fe] /ingest refusee : INGEST_TOKEN non configure",
+    "INFO:     127.0.0.1:51768 - \"POST /ingest HTTP/1.1\" 503 Service Unavailable",
+    "[b986613c5f] step_fail step=anthropic.router service=anthropic duration_ms=162.0 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT74f54z3dNBQh28iVR'}",
+    "[b986613c5f] anthropic.router echec http_status=400 retryable=False meaning=erreur inattendue chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to",
+    "[b986613c5f] routeur indisponible (BadRequestError), generation directe depuis le contexte documentaire",
+    "[b986613c5f] step_fail step=anthropic.generate service=anthropic duration_ms=166.4 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT75PyG1VvRgp7FetY9'}",
+    "[b986613c5f] anthropic.generate echec http_status=400 retryable=False meaning=erreur inattendue chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to",
+    "[b986613c5f] step_fail step=generate service=anthropic duration_ms=166.6 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT75PyG1VvRgp7FetY9'}",
+    "[b986613c5f] step_fail step=graph.invoke service=langgraph duration_ms=378.1 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT75PyG1VvRgp7FetY9'}",
+    "[b986613c5f] step_fail step=request service=copilot duration_ms=380.3 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT75PyG1VvRgp7FetY9'}",
+    "[b986613c5f] chat echec type=BadRequestError status=400 chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT75PyG1VvRgp7FetY9'}",
+    "INFO:     127.0.0.1:51769 - \"POST /chat HTTP/1.1\" 500 Internal Server Error",
+    "[2c3346b534] step_fail step=anthropic.router service=anthropic duration_ms=165.3 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT76QVMLZeXy4PnRqPm'}",
+    "[2c3346b534] anthropic.router echec http_status=400 retryable=False meaning=erreur inattendue chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to",
+    "[2c3346b534] routeur indisponible (BadRequestError), generation directe depuis le contexte documentaire",
+    "[2c3346b534] step_fail step=anthropic.generate service=anthropic duration_ms=169.9 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT775BJ8ZzXk3vBcafc'}",
+    "[2c3346b534] anthropic.generate echec http_status=400 retryable=False meaning=erreur inattendue chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to",
+    "[2c3346b534] step_fail step=generate service=anthropic duration_ms=170.1 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT775BJ8ZzXk3vBcafc'}",
+    "[2c3346b534] step_fail step=graph.invoke service=langgraph duration_ms=389.2 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT775BJ8ZzXk3vBcafc'}",
+    "[2c3346b534] step_fail step=request service=copilot duration_ms=390.9 http_status=400 error_type=BadRequestError error=Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing  chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT775BJ8ZzXk3vBcafc'}",
+    "[2c3346b534] chat echec type=BadRequestError status=400 chain=BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMT775BJ8ZzXk3vBcafc'}",
+    "INFO:     127.0.0.1:51770 - \"POST /chat HTTP/1.1\" 500 Internal Server Error"
+  ]
+}

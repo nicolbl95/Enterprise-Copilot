@@ -1,0 +1,154 @@
+[
+  {
+    "size": 110,
+    "overlap": 20,
+    "top_k": 5,
+    "chunks": 69,
+    "rebuild_s": 48.8,
+    "recall": 0.875,
+    "mrr": 0.573,
+    "ranks": {
+      "certif FR": 2,
+      "certif EN": 4,
+      "ISO 27001": 3,
+      "remise 36": 1,
+      "SLA BC": 2,
+      "formation": 1,
+      "RPO RTO": 0,
+      "datacenters": 1
+    }
+  },
+  {
+    "size": 110,
+    "overlap": 20,
+    "top_k": 8,
+    "chunks": 69,
+    "rebuild_s": 10.0,
+    "recall": 1.0,
+    "mrr": 0.589,
+    "ranks": {
+      "certif FR": 2,
+      "certif EN": 4,
+      "ISO 27001": 3,
+      "remise 36": 1,
+      "SLA BC": 2,
+      "formation": 1,
+      "RPO RTO": 8,
+      "datacenters": 1
+    }
+  },
+  {
+    "size": 140,
+    "overlap": 25,
+    "top_k": 5,
+    "chunks": 57,
+    "rebuild_s": 10.3,
+    "recall": 0.875,
+    "mrr": 0.442,
+    "ranks": {
+      "certif FR": 3,
+      "certif EN": 0,
+      "ISO 27001": 3,
+      "remise 36": 3,
+      "SLA BC": 1,
+      "formation": 1,
+      "RPO RTO": 3,
+      "datacenters": 5
+    }
+  },
+  {
+    "size": 140,
+    "overlap": 25,
+    "top_k": 8,
+    "chunks": 57,
+    "rebuild_s": 9.8,
+    "recall": 1.0,
+    "mrr": 0.463,
+    "ranks": {
+      "certif FR": 3,
+      "certif EN": 6,
+      "ISO 27001": 3,
+      "remise 36": 3,
+      "SLA BC": 1,
+      "formation": 1,
+      "RPO RTO": 3,
+      "datacenters": 5
+    }
+  },
+  {
+    "size": 180,
+    "overlap": 30,
+    "top_k": 5,
+    "chunks": 47,
+    "rebuild_s": 10.2,
+    "recall": 0.75,
+    "mrr": 0.49,
+    "ranks": {
+      "certif FR": 4,
+      "certif EN": 0,
+      "ISO 27001": 3,
+      "remise 36": 1,
+      "SLA BC": 1,
+      "formation": 1,
+      "RPO RTO": 0,
+      "datacenters": 3
+    }
+  },
+  {
+    "size": 180,
+    "overlap": 30,
+    "top_k": 8,
+    "chunks": 47,
+    "rebuild_s": 10.1,
+    "recall": 1.0,
+    "mrr": 0.528,
+    "ranks": {
+      "certif FR": 4,
+      "certif EN": 7,
+      "ISO 27001": 3,
+      "remise 36": 1,
+      "SLA BC": 1,
+      "formation": 1,
+      "RPO RTO": 6,
+      "datacenters": 3
+    }
+  },
+  {
+    "size": 240,
+    "overlap": 40,
+    "top_k": 5,
+    "chunks": 43,
+    "rebuild_s": 9.9,
+    "recall": 0.875,
+    "mrr": 0.49,
+    "ranks": {
+      "certif FR": 4,
+      "certif EN": 0,
+      "ISO 27001": 3,
+      "remise 36": 1,
+      "SLA BC": 3,
+      "formation": 2,
+      "RPO RTO": 1,
+      "datacenters": 2
+    }
+  },
+  {
+    "size": 240,
+    "overlap": 40,
+    "top_k": 8,
+    "chunks": 43,
+    "rebuild_s": 10.1,
+    "recall": 1.0,
+    "mrr": 0.51,
+    "ranks": {
+      "certif FR": 4,
+      "certif EN": 6,
+      "ISO 27001": 3,
+      "remise 36": 1,
+      "SLA BC": 3,
+      "formation": 2,
+      "RPO RTO": 1,
+      "datacenters": 2
+    }
+  }
+]

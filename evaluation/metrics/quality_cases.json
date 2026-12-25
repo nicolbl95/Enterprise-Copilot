@@ -1,0 +1,199 @@
+{
+  "tuned": [
+    [
+      "certif FR",
+      "Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?",
+      "SOC 2 Type II\\s+En cours de certification",
+      "fr",
+      [
+        23
+      ]
+    ],
+    [
+      "certif EN",
+      "Which certifications has NovaTech obtained, and which ones are in progress?",
+      "SOC 2 Type II\\s+En cours de certification",
+      "en",
+      [
+        23
+      ]
+    ],
+    [
+      "ISO 27001",
+      "Depuis quand NovaTech est-elle certifiee ISO 27001 et sur quel perimetre ?",
+      "ISO/IEC 27001:2022\\s+Cloud\\s*&\\s*SaaS\\s*\\(tous produits\\)\\s*Mars 2021",
+      "fr",
+      [
+        23
+      ]
+    ],
+    [
+      "remise 36",
+      "Quelle remise obtient-on avec un engagement de 36 mois ?",
+      "36 mois[^\\n]{0,80}?28",
+      "fr",
+      [
+        12
+      ]
+    ],
+    [
+      "SLA BC",
+      "Quel est le délai de première réponse pour le support Business Critical ?",
+      "Business Critical[^\\n]{0,80}?15\\s*min",
+      "fr",
+      [
+        14
+      ]
+    ],
+    [
+      "RPO RTO",
+      "Qu'est-ce que le RPO et le RTO en plan Premium, et que se passe-t-il si le SLA n'est pas atteint ?",
+      "RPO[^\\n]{0,200}?RTO",
+      "fr",
+      [
+        10,
+        29
+      ]
+    ]
+  ],
+  "heldout": [
+    [
+      "effectif",
+      "Combien de collaborateurs NovaTech employait-elle fin 2024 ?",
+      "collaborateurs?[^\\n]{0,60}?\\d{3,5}|\\d{3,5}[^\\n]{0,40}collaborateurs?",
+      "fr",
+      [
+        6,
+        18
+      ]
+    ],
+    [
+      "cooptation",
+      "Quel est le montant de la prime de cooptation interne ?",
+      "cooptation[^\\n]{0,80}?2\\s?000",
+      "fr",
+      [
+        18
+      ]
+    ],
+    [
+      "offboarding",
+      "Dans quel delai les acces d'un collaborateur partant doivent-ils etre revoques ?",
+      "Révocation des accès dans les 2h",
+      "fr",
+      [
+        16
+      ]
+    ],
+    [
+      "concentration",
+      "Quelle part du chiffre d'affaires provient des cinq plus gros clients ?",
+      "Top 5 clients\\s*<\\s*22\\s*%",
+      "fr",
+      [
+        24
+      ]
+    ],
+    [
+      "chiffrement",
+      "Quel algorithme de chiffrement est utilise au repos ?",
+      "AES-256",
+      "fr",
+      [
+        16
+      ]
+    ],
+    [
+      "datacenters",
+      "Ou sont hebergees les donnees des clients NovaSovereign ?",
+      "Paris et Lyon",
+      "fr",
+      [
+        27
+      ]
+    ],
+    [
+      "enquete",
+      "Quel est l'indice de satisfaction collaborateur mesure en 2024 ?",
+      "eNPS[^\\n]{0,40}54",
+      "fr",
+      [
+        18
+      ]
+    ],
+    [
+      "diversite",
+      "Quel objectif de feminisation des postes techniques a 2026 ?",
+      "40\\s*%\\s*de femmes",
+      "fr",
+      [
+        18
+      ]
+    ],
+    [
+      "audit",
+      "A quelle frequence l'audit de sécurité externe est-il realise ?",
+      "Audit de sécurité semestriel",
+      "fr",
+      [
+        23
+      ]
+    ],
+    [
+      "EN headcount",
+      "How many employees did NovaTech have at the end of 2024?",
+      "collaborateurs?[^\\n]{0,60}?\\d{3,5}|\\d{3,5}[^\\n]{0,40}collaborateurs?",
+      "en",
+      [
+        6,
+        18
+      ]
+    ],
+    [
+      "EN patching",
+      "What is the deadline for applying critical security patches?",
+      "patchs critiques sous 48h",
+      "en",
+      [
+        16
+      ]
+    ],
+    [
+      "EN retention",
+      "How long are security logs retained?",
+      "rétention 12 mois",
+      "en",
+      [
+        16
+      ]
+    ],
+    [
+      "EN renewal",
+      "When does the ISO 9001 certification need to be renewed?",
+      "ISO 9001:2015[^\\n]{0,60}?Juin 2025",
+      "en",
+      [
+        23
+      ]
+    ],
+    [
+      "EN payment",
+      "What supplier payment terms does NovaTech apply?",
+      "30 jours date de facture",
+      "en",
+      [
+        26
+      ]
+    ],
+    [
+      "EN RPO",
+      "What happens if the Premium SLA availability target is missed?",
+      "RPO[^\\n]{0,200}?RTO",
+      "en",
+      [
+        10,
+        29
+      ]
+    ]
+  ]
+}

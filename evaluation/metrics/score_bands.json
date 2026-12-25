@@ -1,0 +1,949 @@
+{
+  "summary": {
+    "ON": {
+      "n": 21,
+      "min": 0.6395,
+      "max": 0.7393,
+      "median": 0.6871
+    },
+    "OFF": {
+      "n": 10,
+      "min": 0.4198,
+      "max": 0.6557,
+      "median": 0.5767
+    },
+    "ABSENT": {
+      "n": 6,
+      "min": 0.5351,
+      "max": 0.7232,
+      "median": 0.6887
+    }
+  },
+  "rows": [
+    {
+      "group": "ON",
+      "label": "ON::certif FR",
+      "question": "Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?",
+      "scores": [
+        0.7144,
+        0.703,
+        0.6997,
+        0.689,
+        0.6853,
+        0.684,
+        0.6829,
+        0.6789
+      ],
+      "pages": [
+        2,
+        23,
+        27,
+        6,
+        27,
+        18,
+        6,
+        27
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::certif EN",
+      "question": "Which certifications has NovaTech obtained, and which ones are in progress?",
+      "scores": [
+        0.6888,
+        0.6773,
+        0.6644,
+        0.6639,
+        0.6631,
+        0.6513,
+        0.6509,
+        0.6474
+      ],
+      "pages": [
+        6,
+        11,
+        2,
+        23,
+        10,
+        29,
+        29,
+        10
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::ISO 27001",
+      "question": "Depuis quand NovaTech est-elle certifiee ISO 27001 et sur quel perimetre ?",
+      "scores": [
+        0.7393,
+        0.7182,
+        0.7,
+        0.6854,
+        0.6841,
+        0.6832,
+        0.6759,
+        0.675
+      ],
+      "pages": [
+        27,
+        29,
+        23,
+        18,
+        16,
+        27,
+        16,
+        29
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::remise 36",
+      "question": "Quelle remise obtient-on avec un engagement de 36 mois ?",
+      "scores": [
+        0.6881,
+        0.6575,
+        0.6452,
+        0.6189,
+        0.618,
+        0.6133,
+        0.6132,
+        0.6121
+      ],
+      "pages": [
+        12,
+        13,
+        25,
+        22,
+        7,
+        20,
+        27,
+        26
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::SLA BC",
+      "question": "Quel est le délai de première réponse pour le support Business Critical ?",
+      "scores": [
+        0.6677,
+        0.6615,
+        0.6591,
+        0.6588,
+        0.6538,
+        0.6467,
+        0.6409,
+        0.6406
+      ],
+      "pages": [
+        14,
+        14,
+        24,
+        19,
+        28,
+        22,
+        14,
+        12
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::RPO RTO",
+      "question": "Qu'est-ce que le RPO et le RTO en plan Premium, et que se passe-t-il si le SLA n'est pas atteint ?",
+      "scores": [
+        0.6436,
+        0.6338,
+        0.6257,
+        0.6236,
+        0.6187,
+        0.6167,
+        0.613,
+        0.6118
+      ],
+      "pages": [
+        12,
+        9,
+        14,
+        18,
+        27,
+        28,
+        7,
+        29
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::effectif",
+      "question": "Combien de collaborateurs NovaTech employait-elle fin 2024 ?",
+      "scores": [
+        0.7247,
+        0.719,
+        0.7175,
+        0.7077,
+        0.7047,
+        0.7032,
+        0.7026,
+        0.7004
+      ],
+      "pages": [
+        6,
+        18,
+        2,
+        11,
+        7,
+        18,
+        6,
+        6
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::cooptation",
+      "question": "Quel est le montant de la prime de cooptation interne ?",
+      "scores": [
+        0.7005,
+        0.6379,
+        0.6335,
+        0.6333,
+        0.6316,
+        0.6294,
+        0.628,
+        0.6252
+      ],
+      "pages": [
+        18,
+        24,
+        20,
+        6,
+        18,
+        27,
+        12,
+        12
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::offboarding",
+      "question": "Dans quel delai les acces d'un collaborateur partant doivent-ils etre revoques ?",
+      "scores": [
+        0.7093,
+        0.7003,
+        0.6772,
+        0.6406,
+        0.6374,
+        0.637,
+        0.6338,
+        0.6305
+      ],
+      "pages": [
+        18,
+        27,
+        6,
+        9,
+        7,
+        16,
+        6,
+        18
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::concentration",
+      "question": "Quelle part du chiffre d'affaires provient des cinq plus gros clients ?",
+      "scores": [
+        0.6862,
+        0.6735,
+        0.644,
+        0.6327,
+        0.6326,
+        0.6284,
+        0.6266,
+        0.6263
+      ],
+      "pages": [
+        6,
+        12,
+        3,
+        22,
+        24,
+        8,
+        9,
+        14
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::chiffrement",
+      "question": "Quel algorithme de chiffrement est utilise au repos ?",
+      "scores": [
+        0.7281,
+        0.6915,
+        0.6905,
+        0.6606,
+        0.6572,
+        0.6564,
+        0.6553,
+        0.6441
+      ],
+      "pages": [
+        16,
+        22,
+        6,
+        28,
+        27,
+        15,
+        9,
+        13
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::datacenters",
+      "question": "Ou sont hebergees les donnees des clients NovaSovereign ?",
+      "scores": [
+        0.6839,
+        0.6821,
+        0.6669,
+        0.666,
+        0.6559,
+        0.6534,
+        0.6525,
+        0.6525
+      ],
+      "pages": [
+        27,
+        6,
+        22,
+        14,
+        27,
+        18,
+        10,
+        22
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::enquete",
+      "question": "Quel est l'indice de satisfaction collaborateur mesure en 2024 ?",
+      "scores": [
+        0.6871,
+        0.6801,
+        0.6693,
+        0.6426,
+        0.6334,
+        0.6303,
+        0.628,
+        0.6225
+      ],
+      "pages": [
+        6,
+        18,
+        7,
+        6,
+        2,
+        20,
+        12,
+        23
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::diversite",
+      "question": "Quel objectif de feminisation des postes techniques a 2026 ?",
+      "scores": [
+        0.652,
+        0.6416,
+        0.6318,
+        0.629,
+        0.6289,
+        0.6278,
+        0.6232,
+        0.6231
+      ],
+      "pages": [
+        7,
+        22,
+        18,
+        23,
+        23,
+        14,
+        24,
+        6
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::audit",
+      "question": "A quelle frequence l'audit de sécurité externe est-il realise ?",
+      "scores": [
+        0.6968,
+        0.6817,
+        0.6593,
+        0.6583,
+        0.6508,
+        0.6387,
+        0.6375,
+        0.6361
+      ],
+      "pages": [
+        16,
+        16,
+        23,
+        21,
+        22,
+        27,
+        3,
+        25
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::EN headcount",
+      "question": "How many employees did NovaTech have at the end of 2024?",
+      "scores": [
+        0.674,
+        0.6532,
+        0.6529,
+        0.6526,
+        0.6447,
+        0.6346,
+        0.6157,
+        0.6133
+      ],
+      "pages": [
+        2,
+        6,
+        11,
+        29,
+        1,
+        8,
+        7,
+        6
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::EN patching",
+      "question": "What is the deadline for applying critical security patches?",
+      "scores": [
+        0.6751,
+        0.6447,
+        0.643,
+        0.6343,
+        0.6234,
+        0.6173,
+        0.6142,
+        0.6101
+      ],
+      "pages": [
+        16,
+        23,
+        16,
+        23,
+        29,
+        10,
+        16,
+        20
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::EN retention",
+      "question": "How long are security logs retained?",
+      "scores": [
+        0.7258,
+        0.6782,
+        0.634,
+        0.6139,
+        0.6071,
+        0.6032,
+        0.5999,
+        0.5997
+      ],
+      "pages": [
+        16,
+        22,
+        16,
+        16,
+        21,
+        29,
+        27,
+        16
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::EN renewal",
+      "question": "When does the ISO 9001 certification need to be renewed?",
+      "scores": [
+        0.657,
+        0.6543,
+        0.5947,
+        0.5937,
+        0.5877,
+        0.5868,
+        0.5807,
+        0.5777
+      ],
+      "pages": [
+        23,
+        27,
+        23,
+        10,
+        27,
+        16,
+        27,
+        16
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::EN payment",
+      "question": "What supplier payment terms does NovaTech apply?",
+      "scores": [
+        0.6864,
+        0.6782,
+        0.6775,
+        0.6661,
+        0.6574,
+        0.6564,
+        0.6533,
+        0.6524
+      ],
+      "pages": [
+        29,
+        11,
+        6,
+        8,
+        2,
+        6,
+        10,
+        27
+      ]
+    },
+    {
+      "group": "ON",
+      "label": "ON::EN RPO",
+      "question": "What happens if the Premium SLA availability target is missed?",
+      "scores": [
+        0.6395,
+        0.6096,
+        0.6008,
+        0.6001,
+        0.5971,
+        0.5681,
+        0.5647,
+        0.562
+      ],
+      "pages": [
+        15,
+        22,
+        14,
+        12,
+        29,
+        14,
+        22,
+        16
+      ]
+    },
+    {
+      "group": "OFF",
+      "label": "Recette",
+      "question": "Quelle est la recette des crêpes au sarrasin ?",
+      "scores": [
+        0.5909,
+        0.5895,
+        0.5756,
+        0.5736,
+        0.5707,
+        0.5631,
+        0.5601,
+        0.5534
+      ],
+      "pages": [
+        21,
+        27,
+        13,
+        25,
+        22,
+        22,
+        25,
+        12
+      ]
+    },
+    {
+      "group": "OFF",
+      "label": "Capitale",
+      "question": "Quelle est la capitale du Japon ?",
+      "scores": [
+        0.5768,
+        0.5708,
+        0.5596,
+        0.5563,
+        0.5544,
+        0.5519,
+        0.5477,
+        0.5459
+      ],
+      "pages": [
+        13,
+        14,
+        25,
+        27,
+        18,
+        26,
+        9,
+        25
+      ]
+    },
+    {
+      "group": "OFF",
+      "label": "Meteo",
+      "question": "Quel temps fera-t-il demain à Marseille ?",
+      "scores": [
+        0.6032,
+        0.5822,
+        0.5609,
+        0.5562,
+        0.554,
+        0.5525,
+        0.5503,
+        0.5477
+      ],
+      "pages": [
+        13,
+        25,
+        14,
+        7,
+        16,
+        14,
+        18,
+        26
+      ]
+    },
+    {
+      "group": "OFF",
+      "label": "Sport",
+      "question": "Qui a gagné la coupe du monde de football 2022 ?",
+      "scores": [
+        0.6557,
+        0.6116,
+        0.5882,
+        0.5865,
+        0.5781,
+        0.5777,
+        0.5732,
+        0.5725
+      ],
+      "pages": [
+        7,
+        6,
+        13,
+        2,
+        11,
+        27,
+        6,
+        18
+      ]
+    },
+    {
+      "group": "OFF",
+      "label": "Chanson",
+      "question": "Quelles sont les paroles de Imagine de John Lennon ?",
+      "scores": [
+        0.4905,
+        0.4881,
+        0.4857,
+        0.4844,
+        0.4828,
+        0.4789,
+        0.4765,
+        0.4736
+      ],
+      "pages": [
+        23,
+        13,
+        22,
+        20,
+        14,
+        18,
+        22,
+        16
+      ]
+    },
+    {
+      "group": "OFF",
+      "label": "Astronomie",
+      "question": "Quelle est la distance entre la Terre et la Lune ?",
+      "scores": [
+        0.5609,
+        0.5532,
+        0.5401,
+        0.5389,
+        0.5327,
+        0.5303,
+        0.5232,
+        0.5222
+      ],
+      "pages": [
+        13,
+        15,
+        22,
+        7,
+        27,
+        20,
+        6,
+        6
+      ]
+    },
+    {
+      "group": "OFF",
+      "label": "Vol",
+      "question": "Quel est le prix d'un vol Paris-New York demain ?",
+      "scores": [
+        0.5767,
+        0.5489,
+        0.5457,
+        0.5365,
+        0.5323,
+        0.5244,
+        0.5213,
+        0.5151
+      ],
+      "pages": [
+        7,
+        19,
+        18,
+        12,
+        24,
+        13,
+        27,
+        29
+      ]
+    },
+    {
+      "group": "OFF",
+      "label": "EN recipe",
+      "question": "How do I bake a chocolate cake at home?",
+      "scores": [
+        0.4198,
+        0.4144,
+        0.4025,
+        0.3921,
+        0.3918,
+        0.3911,
+        0.3776,
+        0.3738
+      ],
+      "pages": [
+        22,
+        13,
+        22,
+        21,
+        22,
+        27,
+        12,
+        1
+      ]
+    },
+    {
+      "group": "OFF",
+      "label": "EN weather",
+      "question": "Will it rain in London this weekend?",
+      "scores": [
+        0.4517,
+        0.4436,
+        0.4385,
+        0.4329,
+        0.4311,
+        0.4248,
+        0.4223,
+        0.4206
+      ],
+      "pages": [
+        23,
+        19,
+        6,
+        1,
+        7,
+        22,
+        13,
+        22
+      ]
+    },
+    {
+      "group": "OFF",
+      "label": "EN movie",
+      "question": "Who directed the movie Inception?",
+      "scores": [
+        0.4271,
+        0.4257,
+        0.4256,
+        0.4254,
+        0.4108,
+        0.4038,
+        0.4014,
+        0.4007
+      ],
+      "pages": [
+        18,
+        20,
+        6,
+        19,
+        28,
+        24,
+        6,
+        6
+      ]
+    },
+    {
+      "group": "ABSENT",
+      "label": "TVA",
+      "question": "Quel est le numéro de TVA intracommunautaire de NovaTech ?",
+      "scores": [
+        0.7175,
+        0.7173,
+        0.7093,
+        0.7068,
+        0.6964,
+        0.6954,
+        0.6916,
+        0.6897
+      ],
+      "pages": [
+        29,
+        27,
+        2,
+        6,
+        8,
+        18,
+        6,
+        6
+      ]
+    },
+    {
+      "group": "ABSENT",
+      "label": "Conjoint",
+      "question": "Comment s'appelle le conjoint du directeur général ?",
+      "scores": [
+        0.654,
+        0.621,
+        0.6197,
+        0.6102,
+        0.608,
+        0.6041,
+        0.6033,
+        0.6009
+      ],
+      "pages": [
+        12,
+        8,
+        22,
+        19,
+        27,
+        25,
+        7,
+        23
+      ]
+    },
+    {
+      "group": "ABSENT",
+      "label": "Bourse",
+      "question": "À quel cours l'action NovaTech est-elle cotée en bourse ?",
+      "scores": [
+        0.7232,
+        0.7127,
+        0.7101,
+        0.703,
+        0.6834,
+        0.6781,
+        0.675,
+        0.6748
+      ],
+      "pages": [
+        6,
+        8,
+        7,
+        6,
+        6,
+        27,
+        2,
+        18
+      ]
+    },
+    {
+      "group": "ABSENT",
+      "label": "IBAN",
+      "question": "Quel est l'IBAN du compte bancaire de NovaTech ?",
+      "scores": [
+        0.6887,
+        0.6878,
+        0.6803,
+        0.6794,
+        0.6701,
+        0.6599,
+        0.6563,
+        0.6486
+      ],
+      "pages": [
+        6,
+        29,
+        27,
+        8,
+        2,
+        1,
+        6,
+        16
+      ]
+    },
+    {
+      "group": "ABSENT",
+      "label": "EN stock",
+      "question": "What is NovaTech's share price today?",
+      "scores": [
+        0.6794,
+        0.6591,
+        0.6448,
+        0.6358,
+        0.6344,
+        0.6319,
+        0.6296,
+        0.6267
+      ],
+      "pages": [
+        6,
+        1,
+        6,
+        29,
+        8,
+        6,
+        11,
+        18
+      ]
+    },
+    {
+      "group": "ABSENT",
+      "label": "EN vacation",
+      "question": "How many vacation days does the CEO personally take?",
+      "scores": [
+        0.5351,
+        0.5215,
+        0.5105,
+        0.5048,
+        0.5032,
+        0.4946,
+        0.4919,
+        0.4884
+      ],
+      "pages": [
+        8,
+        26,
+        14,
+        20,
+        28,
+        22,
+        25,
+        19
+      ]
+    }
+  ]
+}

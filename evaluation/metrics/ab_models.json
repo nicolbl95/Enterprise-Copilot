@@ -1,0 +1,155 @@
+[
+  {
+    "model": "BAAI/bge-small-en-v1.5",
+    "load_and_build_s": 112.0,
+    "disk_mb": 134.5,
+    "points": 69,
+    "by_language": {
+      "fr": {
+        "recall@8": 1.0,
+        "mrr": 0.535
+      },
+      "en": {
+        "recall@8": 0.714,
+        "mrr": 0.493
+      }
+    },
+    "by_group": {
+      "TUNED": {
+        "recall@8": 1.0,
+        "mrr": 0.451
+      },
+      "HELDOUT": {
+        "recall@8": 0.867,
+        "mrr": 0.549
+      }
+    },
+    "overall_recall@8": 0.905,
+    "overall_mrr": 0.521,
+    "ranks": {
+      "certif FR": 2,
+      "certif EN": 4,
+      "ISO 27001": 3,
+      "remise 36": 1,
+      "SLA BC": 2,
+      "RPO RTO": 8,
+      "effectif": 2,
+      "cooptation": 1,
+      "offboarding": 6,
+      "concentration": 5,
+      "chiffrement": 1,
+      "datacenters": 1,
+      "enquete": 2,
+      "diversite": 3,
+      "audit": 3,
+      "EN headcount": 0,
+      "EN patching": 1,
+      "EN retention": 1,
+      "EN renewal": 1,
+      "EN payment": 0,
+      "EN RPO": 5
+    }
+  },
+  {
+    "model": "intfloat/multilingual-e5-small",
+    "load_and_build_s": 118.5,
+    "disk_mb": 493.3,
+    "points": 69,
+    "by_language": {
+      "fr": {
+        "recall@8": 0.786,
+        "mrr": 0.445
+      },
+      "en": {
+        "recall@8": 0.571,
+        "mrr": 0.429
+      }
+    },
+    "by_group": {
+      "TUNED": {
+        "recall@8": 0.667,
+        "mrr": 0.264
+      },
+      "HELDOUT": {
+        "recall@8": 0.733,
+        "mrr": 0.51
+      }
+    },
+    "overall_recall@8": 0.714,
+    "overall_mrr": 0.439,
+    "ranks": {
+      "certif FR": 0,
+      "certif EN": 0,
+      "ISO 27001": 2,
+      "remise 36": 2,
+      "SLA BC": 4,
+      "RPO RTO": 3,
+      "effectif": 2,
+      "cooptation": 2,
+      "offboarding": 0,
+      "concentration": 0,
+      "chiffrement": 7,
+      "datacenters": 1,
+      "enquete": 2,
+      "diversite": 1,
+      "audit": 1,
+      "EN headcount": 2,
+      "EN patching": 1,
+      "EN retention": 2,
+      "EN renewal": 1,
+      "EN payment": 0,
+      "EN RPO": 0
+    }
+  },
+  {
+    "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "load_and_build_s": 142.3,
+    "disk_mb": 479.7,
+    "points": 69,
+    "by_language": {
+      "fr": {
+        "recall@8": 0.643,
+        "mrr": 0.269
+      },
+      "en": {
+        "recall@8": 0.714,
+        "mrr": 0.457
+      }
+    },
+    "by_group": {
+      "TUNED": {
+        "recall@8": 0.5,
+        "mrr": 0.103
+      },
+      "HELDOUT": {
+        "recall@8": 0.733,
+        "mrr": 0.423
+      }
+    },
+    "overall_recall@8": 0.667,
+    "overall_mrr": 0.332,
+    "ranks": {
+      "certif FR": 0,
+      "certif EN": 0,
+      "ISO 27001": 3,
+      "remise 36": 7,
+      "SLA BC": 0,
+      "RPO RTO": 7,
+      "effectif": 2,
+      "cooptation": 3,
+      "offboarding": 0,
+      "concentration": 0,
+      "chiffrement": 6,
+      "datacenters": 0,
+      "enquete": 1,
+      "diversite": 1,
+      "audit": 7,
+      "EN headcount": 1,
+      "EN patching": 1,
+      "EN retention": 2,
+      "EN renewal": 2,
+      "EN payment": 0,
+      "EN RPO": 5
+    }
+  }
+]

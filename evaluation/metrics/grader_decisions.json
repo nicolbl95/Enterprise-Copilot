@@ -1,0 +1,209 @@
+[
+  {
+    "group": "ON",
+    "label": "certif FR",
+    "question": "Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?",
+    "decision": "OUI",
+    "routed": "generate",
+    "sources": 8,
+    "top1": 0.7144
+  },
+  {
+    "group": "ON",
+    "label": "certif EN",
+    "question": "Which certifications has NovaTech obtained, and which ones are in progress?",
+    "decision": "OUI",
+    "routed": "generate",
+    "sources": 8,
+    "top1": 0.6888
+  },
+  {
+    "group": "ON",
+    "label": "ISO 27001",
+    "question": "Depuis quand NovaTech est-elle certifiee ISO 27001 et sur quel perimetre ?",
+    "decision": "OUI",
+    "routed": "generate",
+    "sources": 8,
+    "top1": 0.7393
+  },
+  {
+    "group": "ON",
+    "label": "remise 36",
+    "question": "Quelle remise obtient-on avec un engagement de 36 mois ?",
+    "decision": "**OUI**",
+    "routed": "generate",
+    "sources": 8,
+    "top1": 0.6881
+  },
+  {
+    "group": "ON",
+    "label": "SLA BC",
+    "question": "Quel est le délai de première réponse pour le support Business Critical ?",
+    "decision": "OUI",
+    "routed": "generate",
+    "sources": 8,
+    "top1": 0.6677
+  },
+  {
+    "group": "ON",
+    "label": "RPO RTO",
+    "question": "Qu'est-ce que le RPO et le RTO en plan Premium, et que se passe-t-il si le SLA n'est pas atteint ?",
+    "decision": "**OUI**",
+    "routed": "generate",
+    "sources": 8,
+    "top1": 0.6436
+  },
+  {
+    "group": "ON",
+    "label": "effectif",
+    "question": "Combien de collaborateurs NovaTech employait-elle fin 2024 ?",
+    "decision": "**OUI**",
+    "routed": "generate",
+    "sources": 8,
+    "top1": 0.7247
+  },
+  {
+    "group": "ON",
+    "label": "cooptation",
+    "question": "Quel est le montant de la prime de cooptation interne ?",
+    "decision": "OUI",
+    "routed": "generate",
+    "sources": 8,
+    "top1": 0.7005
+  },
+  {
+    "group": "ON",
+    "label": "offboarding",
+    "question": "Dans quel delai les acces d'un collaborateur partant doivent-ils etre revoques ?",
+    "decision": "**OUI**",
+    "routed": "generate",
+    "sources": 8,
+    "top1": 0.7093
+  },
+  {
+    "group": "ON",
+    "label": "concentration",
+    "question": "Quelle part du chiffre d'affaires provient des cinq plus gros clients ?",
+    "decision": "OUI",
+    "routed": "generate",
+    "sources": 8,
+    "top1": 0.6862
+  },
+  {
+    "group": "ON",
+    "label": "chiffrement",
+    "question": "Quel algorithme de chiffrement est utilise au repos ?",
+    "decision": "OUI",
+    "routed": "generate",
+    "sources": 8,
+    "top1": 0.7281
+  },
+  {
+    "group": "ON",
+    "label": "datacenters",
+    "question": "Ou sont hebergees les donnees des clients NovaSovereign ?",
+    "decision": "OUI",
+    "routed": "generate",
+    "sources": 8,
+    "top1": 0.6839
+  },
+  {
+    "group": "OFF",
+    "label": "Recette",
+    "question": "Quelle est la recette des crêpes au sarrasin ?",
+    "decision": "NON",
+    "routed": "web_search",
+    "sources": 8,
+    "top1": 0.5909
+  },
+  {
+    "group": "OFF",
+    "label": "Sport",
+    "question": "Qui a gagné la coupe du monde de football 2022 ?",
+    "decision": "NON",
+    "routed": "web_search",
+    "sources": 8,
+    "top1": 0.6557
+  },
+  {
+    "group": "OFF",
+    "label": "Meteo",
+    "question": "Quel temps fera-t-il demain à Marseille ?",
+    "decision": "NON",
+    "routed": "web_search",
+    "sources": 8,
+    "top1": 0.6032
+  },
+  {
+    "group": "OFF",
+    "label": "EN movie",
+    "question": "Who directed the movie Inception?",
+    "decision": "NON",
+    "routed": "web_search",
+    "sources": 8,
+    "top1": 0.4271
+  },
+  {
+    "group": "OFF",
+    "label": "Astronomie",
+    "question": "Quelle est la distance entre la Terre et la Lune ?",
+    "decision": "NON",
+    "routed": "web_search",
+    "sources": 8,
+    "top1": 0.5609
+  },
+  {
+    "group": "OFF",
+    "label": "Chanson",
+    "question": "Quelles sont les paroles de Imagine de John Lennon ?",
+    "decision": "NON",
+    "routed": "web_search",
+    "sources": 8,
+    "top1": 0.4905
+  },
+  {
+    "group": "ABSENT",
+    "label": "TVA",
+    "question": "Quel est le numéro de TVA intracommunautaire de NovaTech ?",
+    "decision": "NON",
+    "routed": "web_search",
+    "sources": 8,
+    "top1": 0.7175
+  },
+  {
+    "group": "ABSENT",
+    "label": "Bourse",
+    "question": "À quel cours l'action NovaTech est-elle cotée en bourse ?",
+    "decision": "NON",
+    "routed": "web_search",
+    "sources": 8,
+    "top1": 0.7232
+  },
+  {
+    "group": "ABSENT",
+    "label": "Conjoint",
+    "question": "Comment s'appelle le conjoint du directeur général ?",
+    "decision": "NON",
+    "routed": "web_search",
+    "sources": 8,
+    "top1": 0.654
+  },
+  {
+    "group": "ABSENT",
+    "label": "EN stock",
+    "question": "What is NovaTech's share price today?",
+    "decision": "NON",
+    "routed": "web_search",
+    "sources": 8,
+    "top1": 0.6794
+  },
+  {
+    "group": "ABSENT",
+    "label": "EN vacation",
+    "question": "How many vacation days does the CEO personally take?",
+    "decision": "NON",
+    "routed": "web_search",
+    "sources": 8,
+    "top1": 0.5351
+  }
+]

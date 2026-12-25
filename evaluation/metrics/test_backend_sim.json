@@ -1,0 +1,105 @@
+{
+  "passed": 15,
+  "total": 15,
+  "results": [
+    {
+      "label": "pipeline pret quand le fournisseur repond (readiness 200)",
+      "ok": true,
+      "detail": "17.2s points=69 llm_ok=True provider_kind=None",
+      "mode": "simulé"
+    },
+    {
+      "label": "cinq visiteurs simultanes : deux reponses, trois refus propres 503",
+      "ok": true,
+      "detail": "6.2s statuts=[200, 503, 200, 503, 503]",
+      "mode": "simulé"
+    },
+    {
+      "label": "refus de saturation dans la langue demandee, sans fuite technique",
+      "ok": true,
+      "detail": "['{\"answer\": \"[Réponse produite par le bouchon de test, pas par Claude] Le contexte documentaire transmis au gén', '{\"detail\": \"⏳ Le serveur traite déjà le maximum de questions simultanées. Réessayez dans un instant.\"}']",
+      "mode": "simulé"
+    },
+    {
+      "label": "les reponses acceptees proviennent bien du contexte vectoriel charge",
+      "ok": true,
+      "detail": "{\"answer\": \"[Réponse produite par le bouchon de test, pas par Claude] Le contexte documentaire transmis au générateur commençait par : Historique conv",
+      "mode": "simulé"
+    },
+    {
+      "label": "limiteur applique apres 6 requetes depuis la meme adresse",
+      "ok": true,
+      "detail": "statuts=[200, 200, 200, 200, 200, 200, 429, 429]",
+      "mode": "simulé"
+    },
+    {
+      "label": "une autre adresse reste servie (limiteur par visiteur, pas global)",
+      "ok": true,
+      "detail": "code=200",
+      "mode": "simulé"
+    },
+    {
+      "label": "session B ne recoit pas le contenu de la session A",
+      "ok": true,
+      "detail": "code=200",
+      "mode": "simulé"
+    },
+    {
+      "label": "question de suivi avec historique acceptee",
+      "ok": true,
+      "detail": "{\"answer\": \"[Réponse produite par le bouchon de test, pas par Claude] Le contexte documentaire transmis au générateur commençait par : Histo",
+      "mode": "simulé"
+    },
+    {
+      "label": "question trop longue refusee (413)",
+      "ok": true,
+      "detail": "code=413",
+      "mode": "simulé"
+    },
+    {
+      "label": "question vide refusee (422)",
+      "ok": true,
+      "detail": "code=422",
+      "mode": "simulé"
+    },
+    {
+      "label": "re-indexation manuelle inatteignable sans jeton (503/401)",
+      "ok": true,
+      "detail": "code=503",
+      "mode": "simulé"
+    },
+    {
+      "label": "aucune cle ni secret dans les logs du backend",
+      "ok": true,
+      "detail": "[]",
+      "mode": "simulé"
+    },
+    {
+      "label": "aucun traceback dans les corps de reponse",
+      "ok": true,
+      "detail": "[{\"answer\": \"[Réponse produite par le bouchon de test, pas par Claude] Le contexte documentaire transmis au générateur commençait par : Hist",
+      "mode": "simulé"
+    },
+    {
+      "label": "deux a trois appels fournisseur par question (routeur, generation, evaluateur)",
+      "ok": true,
+      "detail": "{'appels': 37, 'appels_par_kind': {'evaluateur': 12, 'generate': 13, 'router': 12}, 'prompt_chars_median_par_kind': {'evaluateur': 2817, 'generate': 5950, 'router': 6360}, 'tokens_entree_estimes': 41211, 'base_estimation': 'chars/4, texte du bouchon — pas un comptage Claude'}",
+      "mode": "simulé"
+    },
+    {
+      "label": "latence pipeline mesuree (retrieval + agents, generation simulee)",
+      "ok": true,
+      "detail": "timing_ms=[64, 60, 62] median=62 - hors latence reelle du generateur Claude",
+      "mode": "simulé"
+    }
+  ],
+  "ram": {
+    "peak_total_working_set_mib": 657.9,
+    "peak_single_process_mib": 653.1,
+    "peak_private_mib": 1191.2,
+    "final_total_working_set_mib": 657.9,
+    "max_processes_in_tree": 2,
+    "samples": 59
+  },
+  "boot_seconds_with_responsive_provider": 17.2
+}

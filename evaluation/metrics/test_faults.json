@@ -1,0 +1,129 @@
+[
+  {
+    "test": "index absent -> reconstruction automatique",
+    "pass": true,
+    "detail": "origin=rebuilt points=69 22.6s",
+    "kind": "in-process",
+    "provider": "bouchon local (credits Anthropic epuises)"
+  },
+  {
+    "test": "index corrompu -> reconstruction automatique",
+    "pass": true,
+    "detail": "origin=rebuilt points=69 9.8s",
+    "kind": "in-process",
+    "provider": "bouchon local (credits Anthropic epuises)"
+  },
+  {
+    "test": "index incompatible (dimension/version) -> reconstruction",
+    "pass": true,
+    "detail": "origin=rebuilt points=69 9.7s",
+    "kind": "in-process",
+    "provider": "bouchon local (credits Anthropic epuises)"
+  },
+  {
+    "test": "Qdrant Cloud mort -> repli embarque + recherche fonctionnelle",
+    "pass": true,
+    "detail": "backend=qdrant_embedded en 10.3s",
+    "kind": "in-process",
+    "provider": "bouchon local (credits Anthropic epuises)"
+  },
+  {
+    "test": "recherche brute : le floor n'est pas un juge de pertinence (informatif)",
+    "pass": true,
+    "detail": "top1=0.584 floor=0.2",
+    "kind": "in-process",
+    "provider": "bouchon local (credits Anthropic epuises)"
+  },
+  {
+    "test": "grader dit NON -> web_search, aucune page NovaTech citee comme preuve",
+    "pass": true,
+    "detail": "sources=[] answer='[Réponse produite par le bouchon de test, pas par Claude] Le contexte documentaire transmis au générateur comm'",
+    "kind": "in-process",
+    "provider": "bouchon local (credits Anthropic epuises)"
+  },
+  {
+    "test": "agent evaluateur en panne -> reponse conservee, evaluation declaree indisponible",
+    "pass": true,
+    "detail": "answer='[Réponse produite par le bouchon de test, pas par Claude] Le contexte documentaire transmi' eval=None steps=['Retrieval vectoriel (Qdrant local)', 'Génération Claude', 'Évaluation indisponible']",
+    "kind": "in-process",
+    "provider": "bouchon local (credits Anthropic epuises)"
+  },
+  {
+    "test": "routeur en panne -> reponse quand meme generee depuis les documents",
+    "pass": true,
+    "detail": "sources=['NovaTech.pdf — p. 2', 'NovaTech.pdf — p. 23', 'NovaTech.pdf — p. 27'] answer='[Réponse produite par le bouchon de test, pas par Claude] Le contexte documentai'",
+    "kind": "in-process",
+    "provider": "bouchon local (credits Anthropic epuises)"
+  },
+  {
+    "test": "503 transitoire -> retry SDK borne puis reponse",
+    "pass": true,
+    "detail": "tentatives=3 max_retries=2 text='Réponse obtenue après retries.'",
+    "kind": "in-process",
+    "provider": "bouchon local (credits Anthropic epuises)"
+  },
+  {
+    "test": "réseau Anthropic coupé sur generate -> erreur retryable remonte",
+    "pass": true,
+    "detail": "type=APIConnectionError meaning=reseau vers api.anthropic.com coupe retryable=True tentative=1",
+    "kind": "in-process",
+    "provider": "bouchon local (credits Anthropic epuises)"
+  },
+  {
+    "test": "401 réel -> erreur classée 'clé invalide', non retryable, jamais retentée",
+    "pass": true,
+    "detail": "type=AuthenticationError status=401 meaning=cle API invalide ou revoquee appels_llm={'router': 1, 'generate': 1} tentatives_http=2",
+    "kind": "in-process",
+    "provider": "bouchon local (credits Anthropic epuises)"
+  },
+  {
+    "test": "Langfuse injoignable -> sonde 'degrade' et reponse generee quand meme",
+    "pass": true,
+    "detail": "probe={'mode': 'degrade', 'error': 'ConnectError'} answer='[Réponse produite par le bouchon de test, pas par Claude] Le contexte documentai'",
+    "kind": "in-process",
+    "provider": "bouchon local (credits Anthropic epuises)"
+  },
+  {
+    "test": "panne fournisseur enveloppée -> classée fournisseur (502), verrou posé, jamais 500",
+    "pass": true,
+    "detail": "type=BadRequestError status=400 kind=permanent gate='credits du fournisseur epuises (http=400)' ready=False",
+    "kind": "in-process",
+    "provider": "bouchon local (credits Anthropic epuises)"
+  },
+  {
+    "test": "serveur avec Langfuse mort -> /ready et /chat reussissent",
+    "pass": true,
+    "detail": "ready=200 telemetry={'mode': 'degrade', 'error': 'ConnectError'} chat=200 sources=['NovaTech.pdf — p. 2', 'NovaTech.pdf — p. 27']",
+    "kind": "serveur"
+  },
+  {
+    "test": "serveur avec Qdrant Cloud forc + mort -> demo fonctionnelle",
+    "pass": true,
+    "detail": "backend=qdrant_embedded points=69 chat=200 sources=['NovaTech.pdf — p. 6', 'NovaTech.pdf — p. 11', 'NovaTech.pdf — p. 2', 'NovaTech.pdf — p. 23', 'NovaTech.pdf — p. 10', 'NovaTech.pdf — p. 29']",
+    "kind": "serveur"
+  },
+  {
+    "test": "clé API invalide -> /ready refuse (boot_error), message /chat clair sans divulgation",
+    "pass": true,
+    "detail": "alive=True ready=503 boot_error=\"AuthenticationError: Error code: 401 - {'type': 'error', 'error': {'type': 'auth\" chat=503 body={\"detail\": \"🛑 Le générateur de réponses est hors service : la clé API du fournisseur d'IA côté serveur est invalide ou révoquée. Réessayez p",
+    "kind": "serveur"
+  },
+  {
+    "test": "clé API invalide -> le log de boot nomme l'étape et le service en échec",
+    "pass": true,
+    "detail": "[\"[boot-01db2995] pipeline NON operationnel: AuthenticationError: Error code: 401 - {'type': 'error', 'error': {'type': 'authentication_error', 'message': 'invalid x-api-key'}, 'request_id': 'req_011CiMffF7uk2tA59Bxfmgnb'}\"]",
+    "kind": "serveur"
+  },
+  {
+    "test": "limite de frequence depassee -> HTTP 429 avec message clair",
+    "pass": true,
+    "detail": "codes=[200, 200, 429, 429]",
+    "kind": "serveur"
+  },
+  {
+    "test": "backend FastAPI arrêté -> service réellement injoignable pour le visiteur",
+    "pass": true,
+    "detail": "avant=200 après=0 (ConnectionResetError: [WinError 10054] Une connexion existan) points_avant_kill=69",
+    "kind": "serveur"
+  }
+]

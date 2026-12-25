@@ -3,11 +3,35 @@ import json
 from typing import Dict, Any
 
 from anthropic import Anthropic
-from langfuse import get_client
+from dotenv import load_dotenv
 
+load_dotenv()
 
 anthropic = Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
-langfuse = get_client()
+
+_langfuse_client = None
+_langfuse_checked = False
+
+
+def get_langfuse():
+    """Langfuse est facultatif : l'import et l'initialisation ne doivent jamais casser l'app."""
+    global _langfuse_client, _langfuse_checked
+    if _langfuse_checked:
+        return _langfuse_client
+
+    _langfuse_checked = True
+    if not (os.getenv("LANGFUSE_PUBLIC_KEY") and os.getenv("LANGFUSE_SECRET_KEY")):
+        print("ℹ️ Langfuse désactivé (clés absentes)")
+        return None
+
+    try:
+        from langfuse import get_client
+
+        _langfuse_client = get_client()
+    except Exception as exc:
+        print(f"⚠️ Langfuse indisponible ({type(exc).__name__}) — évaluation sans télémétrie")
+        _langfuse_client = None
+    return _langfuse_client
 
 
 def extract_text_safely(message: Any) -> str:
@@ -142,8 +166,9 @@ JSON attendu :
 
         return normalized_scores
 
-    # Envoi vers Langfuse si trace_id disponible
-    if trace_id:
+    # Envoi vers Langfuse si trace_id disponible. Une panne ici reste sans effet sur la reponse.
+    langfuse = get_langfuse()
+    if trace_id and langfuse:
         try:
             langfuse.create_score(
                 trace_id=trace_id,

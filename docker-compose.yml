@@ -1,7 +1,23 @@
-version: '3.8'
+# Services OPTIONNELS uniquement.
+#
+# Le pipeline valide ne depend d'aucun de ces conteneurs : la base vectorielle est
+# embarquee dans le processus FastAPI (Qdrant en memoire + index pre-calcule versionne
+# dans knowledge/novatech_index.json) et la memoire de session voyage entre Gradio,
+# FastAPI et LangGraph. `docker compose up` seul ne lance donc rien : chaque service
+# est cache derriere un profil.
+#
+#   docker compose --profile qdrant up -d    # server Qdrant autonome (mode cloud local)
+#   docker compose --profile redis up -d     # checkpoint LangGraph persistant
+#
+# Pour activer le server Qdrant autonome : QDRANT_EMBEDDED_DEFAULT=false et
+# QDRANT_URL=http://localhost:6333. Pour le checkpoint Redis : USE_REDIS_CHECKPOINT=true
+# et REDIS_URL=redis://localhost:6379/0. Ces deux modes restent compatibles mais ne
+# sont pas utilises par la demonstration Hugging Face (free tier, aucun stockage
+# persistant).
 
 services:
   qdrant:
+    profiles: ["qdrant"]
     image: qdrant/qdrant:latest
     container_name: enterprise_vector_store
     ports:
@@ -11,6 +27,7 @@ services:
       - qdrant_data:/qdrant/storage
 
   redis:
+    profiles: ["redis"]
     image: redis:7-alpine
     container_name: enterprise_cache
     ports:

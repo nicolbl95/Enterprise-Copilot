@@ -1,0 +1,60 @@
+{
+ "results": [
+  {
+   "test": "processus backend demarre",
+   "pass": true,
+   "detail": "18.3s"
+  },
+  {
+   "test": "endpoint /health",
+   "pass": true,
+   "detail": "HTTP 200"
+  },
+  {
+   "test": "endpoint /ready (pipeline reellement operationnel)",
+   "pass": false,
+   "detail": "attendu 301.0s"
+  },
+  {
+   "test": "ready 503 avec une cause fournisseur nommee",
+   "pass": true,
+   "detail": "status=503 provider_error=credits du fournisseur epuises (http=400) kind=billing"
+  },
+  {
+   "test": "question refusee avant appel payant, message utilisateur sans trace interne",
+   "pass": true,
+   "detail": "code=503 corps={\"detail\": \"🛑 Le générateur de réponses est hors service : les crédits du fournisseur d'IA côté serveur sont épuisés. Réessayez plus tard : réenvoyer la question maintenant ne peut pas améliorer le résultat. (référence 182c8a4a80)\"}"
+  },
+  {
+   "test": "base vectorielle ne depende d'aucun service pendant le refus",
+   "pass": true,
+   "detail": "backend=qdrant_embedded points=69"
+  }
+ ],
+ "ready": {
+  "pipeline_ready": false,
+  "boot_error": "BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMhC3RAzbXgAm51ConiE'}",
+  "provider_error": "credits du fournisseur epuises (http=400)",
+  "provider_kind": "billing",
+  "vector_store_backend": "qdrant_embedded",
+  "points": 69,
+  "index_origin": "preindexed",
+  "sources": [
+   "NovaTech.pdf"
+  ],
+  "llm_ok": false,
+  "model": null,
+  "telemetry": null,
+  "checkpoint": null,
+  "limits": {
+   "max_concurrent_runs": 2,
+   "rate_limit": "80/60s",
+   "max_question_chars": 800
+  }
+ },
+ "blocked_reason": "fournisseur",
+ "last_ready": {
+  "status": 503,
+  "body": "{\"pipeline_ready\":false,\"boot_error\":\"BadRequestError: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CiMhC3RAzbXgAm51ConiE'}\",\"provider_error\":\"credits du fournisseur epuises (http=400)\",\"provider_kind\":\"billing\",\"vector_store_backend\":\"qdrant_embedded\",\"points\":69,\"index_origin\":\"preindexed\",\"sources\":[\"NovaTech.pdf\"],\"llm_ok\":false,\"model\":null,\"telemetry\":null,\"checkpoint\":null,\"limits\":{\"max_concurrent_runs\":2,\"rate_limit\":\"80/60s\",\"max_question_chars\":800}}"
+ }
+}

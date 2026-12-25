@@ -1,17 +1,28 @@
-# Environnement virtuel
+# Environnements virtuels
 venv/
 .venv/
+.venv-*/
 env/
+gradio_venv/
 __pycache__/
 *.pyc
 
-# Variables d'environnement / Secrets
+# Secrets
 .env
 
-# Données locales et fichiers temporaires
+# Donnees locales de developpement
 data/
-*.pdf
-.DS_Storegradio_venv/
 
-# Gradio virtual env
-gradio_venv/
+# Notes privees du projet (brief, echanges) : rien a publier sur une Space publique
+Second project/
+
+# OS / editeur
+.DS_Store
+Thumbs.db
+
+# knowledge/novatech_index.json est VOLONTAIREMENT versionne :
+# c'est l'index vectoriel pre-calcule qui rend le Space autonome au demarrage.
+
+# Copies de travail creees par les harnais (index de test, index cloud simule) :
+# ce sont des artefacts jetables, pas des resultats.
+evaluation/metrics/_*.json

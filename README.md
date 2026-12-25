@@ -1,488 +1,385 @@
+---
+title: Enterprise Knowledge Copilot
+emoji: 🤖
+colorFrom: indigo
+colorTo: purple
+sdk: gradio
+sdk_version: 6.19.0
+app_file: app.py
+python_version: "3.11"
+models:
+  - BAAI/bge-small-en-v1.5
+tags:
+  - rag
+  - langgraph
+  - fastapi
+  - anthropic
+  - qdrant
+  - fr
+  - en
+short_description: RAG multi-agents bilingue sur documentation d'entreprise
+---
+
 # 🤖 Enterprise Knowledge Copilot
 
-![Python 3.14.6](https://img.shields.io/badge/Python-3.14.6_Local-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Python 3.11 HF](https://img.shields.io/badge/Python-3.11_HuggingFace-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![VS Code](https://img.shields.io/badge/VS_Code-007ACC?style=for-the-badge&logo=visualstudiocode&logoColor=white)
-![Gradio](https://img.shields.io/badge/Gradio-FF7C00?style=for-the-badge&logo=gradio&logoColor=white)
+![Python 3.11 Space](https://img.shields.io/badge/Python-3.11_Space-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Gradio 6](https://img.shields.io/badge/Gradio-6.19-FF7C00?style=for-the-badge&logo=gradio&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![LangGraph](https://img.shields.io/badge/LangGraph-121212?style=for-the-badge&logo=langchain&logoColor=white)
-![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)
-![LlamaIndex](https://img.shields.io/badge/LlamaIndex-6B46C1?style=for-the-badge&logoColor=white)
-![RAG](https://img.shields.io/badge/RAG-7B3FE4?style=for-the-badge&logoColor=white)
-![Qdrant Cloud](https://img.shields.io/badge/Qdrant_Cloud-DC244C?style=for-the-badge&logo=qdrant&logoColor=white)
-![Anthropic API](https://img.shields.io/badge/Anthropic_API-Claude-191919?style=for-the-badge&logo=anthropic&logoColor=white)
-![Langfuse](https://img.shields.io/badge/Langfuse-000000?style=for-the-badge&logoColor=white)
-
+![Qdrant embarqué](https://img.shields.io/badge/Qdrant-Embarqu%C3%A9_DC244C?style=for-the-badge&logo=qdrant&logoColor=white)
+![Anthropic Claude](https://img.shields.io/badge/Claude-Anthropic-191919?style=for-the-badge&logo=anthropic&logoColor=white)
+![RAG bilingue](https://img.shields.io/badge/RAG-FR_%2F_EN-7B3FE4?style=for-the-badge&logoColor=white)
 
 ## 📖 Description
 
-**Enterprise Knowledge Copilot** est une application web IA permettant d’interroger une documentation d’entreprise à l’aide d’une architecture **RAG multi-agents**.
+**Enterprise Knowledge Copilot** interroge une documentation d'entreprise avec une
+architecture **RAG multi-agents**. La démo simule l'assistant de connaissance interne
+de **NovaTech Industries** (entreprise fictive) à partir d'un manuel d'entreprise PDF.
 
-L’application simule un assistant de connaissance interne pour **NovaTech Industries**, une entreprise fictive. L’utilisateur peut poser des questions sur un document PDF d’entreprise, puis obtenir une réponse structurée basée sur le contexte documentaire récupéré depuis une base vectorielle.
+Chaque réponse est **sourcée par page** (`NovaTech.pdf — p. 23`), le **parcours des
+agents** est affiché, et une évaluation **LLM-as-judge** donne des scores de fidélité,
+pertinence et complétude. L'interface est **bilingue FR / EN** : la langue choisie
+s'impose à la réponse, même si le document est en français.
 
-Le projet combine une interface **Gradio**, une API backend **FastAPI**, une orchestration multi-agents avec **LangGraph**, une recherche vectorielle avec **Qdrant Cloud**, des réponses générées avec **Claude via l’API Anthropic**, et une observabilité avec **Langfuse**.
-
-L’objectif du projet est de démontrer une architecture IA proche d’un cas d’usage professionnel : recherche documentaire, routage intelligent, mémoire conversationnelle, génération de réponse sourcée, évaluation qualité et déploiement cloud.
-
-ℹ️ **Démo en ligne :**
-Vous pouvez tester directement l’application sans installation, sans VS Code et sans environnement local ici :
-https://huggingface.co/spaces/nicolbl95/enterprise-knowledge-copilot
-
----
-
-## 📸 Aperçu de l'interface
-
-![Interface de l'application](interface/assets/2dashboard.png)
-
-*Interface Gradio bilingue avec sélection de langue FR / EN, interrogation du document NovaTech, réponses sourcées, parcours des agents et scores d’évaluation qualité.*
+🔗 **Démo publique, sans compte et sans clé API côté visiteur :**
+<https://huggingface.co/spaces/nicolbl95/enterprise-knowledge-copilot>
 
 ---
 
-## ✨ Fonctionnalités clés
-
-* 🤖 **Architecture RAG multi-agents avec LangGraph**
-  Le traitement est séparé en plusieurs étapes spécialisées : retrieval, routage, génération et évaluation.
-
-* 📄 **Question-réponse sur documentation d’entreprise**
-  L’utilisateur interroge un document PDF interne représentant la documentation de NovaTech Industries.
-
-* 🔎 **Recherche sémantique avec Qdrant Cloud**
-  Les passages pertinents sont récupérés depuis une base vectorielle hébergée dans le cloud.
-
-* 🧠 **Génération avec Claude via Anthropic API**
-  Les réponses sont générées par Claude à partir de la question, du contexte documentaire et de l’historique de conversation.
-
-* 🌍 **Interface bilingue français / anglais**
-  L’utilisateur peut basculer entre français et anglais avec deux boutons **FR / EN**.
-  Quand l’anglais est sélectionné, l’interface et les réponses du Copilot sont en anglais, même si le PDF ou la question sont en français.
-
-* 💬 **Mémoire conversationnelle pendant la session**
-  Le Copilot conserve l’historique de la conversation pendant la session utilisateur grâce au passage de l’historique entre Gradio, FastAPI et LangGraph.
-
-* 📁 **Affichage des sources**
-  La réponse indique les documents consultés pour produire la réponse.
-
-* 👣 **Affichage du parcours des agents**
-  L’interface affiche les étapes suivies par le système, par exemple retrieval Qdrant, routage, fallback web ou évaluation.
-
-* 📊 **Évaluation automatique LLM-as-judge**
-  Une étape d’évaluation attribue des scores de qualité à la réponse :
-
-  * fiabilité / fidélité ;
-  * pertinence ;
-  * complétude.
-
-* 🚀 **Déploiement cloud avec HuggingFace Spaces**
-  L’application est accessible en ligne via une démo indépendante de l’environnement local du développeur.
-
----
-
-## 🧠 Architecture du système
-
-L’application repose sur une architecture RAG multi-agents.
-
-### 1. Agent de retrieval
-
-L’agent de retrieval interroge la base vectorielle **Qdrant Cloud** afin de récupérer les passages les plus pertinents du document NovaTech.
-
-Technologies principales :
-
-* `Qdrant Cloud`
-* `LlamaIndex`
-* `HuggingFaceEmbedding`
-* `BAAI/bge-small-en-v1.5`
-
-### 2. Agent de routage / grading
-
-L’agent de routage utilise Claude pour vérifier si le contexte documentaire ou l’historique conversationnel permet de répondre correctement à la question.
-
-Il décide ensuite si le système peut générer une réponse directement ou s’il doit utiliser un fallback de recherche complémentaire.
-
-### 3. Agent conversationnel
-
-L’agent conversationnel génère la réponse finale à partir de :
-
-* la question utilisateur ;
-* les passages récupérés depuis Qdrant ;
-* l’historique de conversation ;
-* la langue sélectionnée dans l’interface.
-
-Cet agent utilise **Claude via l’API Anthropic**.
-
-### 4. Agent évaluateur
-
-L’agent évaluateur relit la question, le contexte et la réponse générée afin de produire une évaluation qualité au format JSON.
-
-Les scores affichés permettent d’estimer :
-
-* la fiabilité de la réponse par rapport au contexte ;
-* la pertinence par rapport à la question ;
-* la complétude de la réponse.
-
----
-
-## 🔁 Flux de traitement
+## 🧠 Architecture
 
 ```text
-Question utilisateur
-        ↓
-Interface Gradio
-        ↓
-API FastAPI
-        ↓
-LangGraph
-        ↓
-Agent de retrieval
-        ↓
-Recherche sémantique dans Qdrant Cloud
-        ↓
-Agent de routage / grading
-        ↓
-Génération avec Claude via Anthropic API
-        ↓
-Évaluation LLM-as-judge
-        ↓
-Réponse + sources + parcours agents + scores qualité
-        ↓
-Affichage dans l’interface Gradio
+Navigateur
+   ↓  (aucune authentification)
+Gradio  interface/gradio_app.py            →  sert $PORT (7860)
+   ↓  HTTP interne, JSON
+FastAPI  api/routes/chat.py                →  127.0.0.1:8000 (processus fils)
+   ↓
+LangGraph  core/graph.py → agents/orchestrator.py
+   ↓
+1. retrieve   Qdrant embarqué (en mémoire) + BAAI/bge-small-en-v1.5
+2. grade      routeur Claude : le contexte suffit-il ?  → generate | web_search
+3. generate   Claude (contexte + historique + langue)
+4. evaluate   LLM-as-judge (jamais bloquant)
+   ↓
+Réponse + sources (page) + parcours agents + scores + tokens
+```
+
+### Recherche vectorielle embarquée
+
+Le projet **n'utilise aucun service vectoriel externe**. La base Qdrant tourne dans
+le processus FastAPI (`QdrantClient(":memory:")`) et est alimentée par un **index
+pré-calculé versionné** :
+
+| Élément | Valeur |
+| --- | --- |
+| Index | `knowledge/novatech_index.json` (versionné, ~315 Kio) |
+| Points | 69 passages pour 28 pages |
+| Modèle | `BAAI/bge-small-en-v1.5`, 384 dims, cosinus, chargé **une fois par processus** |
+| Chunking | fenêtre de 110 mots, recouvrement 20, **bandeaux de page répétés supprimés** |
+| Signature | schéma + version chunker + modèle + instructions + `sha256` du PDF |
+| Fallback | index absent / illisible / incompatible → **reconstruction automatique** |
+
+La suppression des bandeaux répétés (en-tête/pied de page) est la correction de
+retrieval la plus efficace mesurée : elle remontait dans ~17 mots sur 180 de chaque
+chunk et monopolisait la similarité au profit du nom de l'entreprise, ce qui excluait
+le tableau des certifications (p. 23) du top-k. Après correction, la page 23 réapparaît
+au rang 2 et le MRR passe de **0,379 → 0,490** à taille de chunk inchangée.
+
+### Choix de l'encodeur (mesuré, pas supposé)
+
+Trois encodeurs candidats ont été comparés sur un jeu FR + EN avec un jeu de questions
+**tenu en réserve** (jamais utilisé pour régler quoi que ce soit) :
+
+| Encodeur | recall@8 FR | recall@8 EN | disque |
+| --- | --- | --- | --- |
+| **BAAI/bge-small-en-v1.5 (retenu)** | **1,000** | **0,714** | **134 Mio** |
+| intfloat/multilingual-e5-small | 0,929 | 0,714 | 470 Mio |
+| sentence-transformers/paraphrase-multilingual-MiniLM | 0,929 | 0,643 | 470 Mio |
+
+### Pertinence : le score cosine ne suffit pas
+
+Mesure sur 37 questions (`evaluation/metrics/score_bands.json`) : les scores top-1 se
+recouvrent — médiane **0,687** pour les questions couvertes par le PDF, **0,577** hors
+sujet, **0,689** pour des questions sur NovaTech sans réponse dans le document. Aucun
+seuil absolu ne peut donc juger la pertinence sans provoquer de faux refus : le
+`SIMILARITY_FLOOR` reste un simple coupe-circuit anti-bruit, et **la décision appartient
+au grader LLM**.
+
+Sur 23 questions testées (`evaluation/metrics/grader_decisions.json`) : **12/12**
+questions pertinentes conservent leur contexte, **11/11** questions hors sujet ou hors
+document sont écartées. Les passages écartés par le grader sont **retirés du contexte et
+des sources** : une question hors sujet renvoie une déclaration d'absence, jamais une
+citation inventée.
+
+---
+
+## 🛡️ Résilience
+
+Contraintes de conception, toutes vérifiées par injection de pannes réelle :
+
+* **Un modèle d'embedding et un client Anthropic par processus** (pool de connexions réutilisée).
+* **Délais explicites partout** : `LLM_CONNECT_TIMEOUT=10s`, `LLM_READ_TIMEOUT=120s`,
+  retry SDK borné `LLM_MAX_RETRIES=2` (vérifié : 3 tentatives sur 503, **1 seule** sur 401).
+* **`/health` ≠ `/ready`** : `/health` constate le processus, `/ready` exige des points
+  vectoriels, un appel Claude valide et l'état de la télémétrie.
+* **Aucune question acceptée avant que le pipeline ne soit prêt** : l'interface verrouille
+  la zone de saisie tant que `/ready` n'est pas vert (sonde toutes les 4 s), et le backend
+  renvoie `503` avec un message dans la langue choisie.
+* **Une panne secondaire ne bloque jamais une réponse valide** : évaluateur en panne →
+  réponse conservée, score annoncé indisponible ; routeur en panne → génération directe
+  depuis les documents ; Langfuse injoignable → mode `degrade`, pipeline continue.
+* **Une panne définitive du fournisseur ferme la démonstration, sans la déguiser** :
+  401/402/403/404 et le message « credit balance is too low » (Anthropic répond HTTP 400,
+  pas 402) sont classés `permanent` par `classify_llm_error`. Le backend abaisse alors sa
+  readiness, refuse les questions suivantes **avant** tout appel payant, et l'interface
+  affiche un bandeau rouge nommant la cause (`credits du fournisseur épuisés`) au lieu d'un
+  « initialisation en cours » mensonger qui ferait cliquer les visiteurs dans le vide.
+* **Concurrence bornée** : `MAX_CONCURRENT_RUNS` (sémaphore) + limiteur glissant par
+  adresse (`RATE_LIMIT_REQUESTS/RATE_LIMIT_WINDOW_S`) → refus `503`/`429` lisibles, pas
+  de file infinie ni d'explosion de la facture API.
+* **Backend surveillé** : `app.py` relance le processus uvicorn s'il meurt (3 relances)
+  et remonte ses logs dans ceux du Space.
+* **Aucune divulgation** : pas de traceback, pas de clé, pas d'en-tête dans les réponses
+  HTTP ni dans les logs (`core/telemetry.py` masque tout champ KEY/TOKEN/SECRET/PASSWORD).
+
+### Résultats d'injection de pannes
+
+13 scénarios in-processus et 6 scénarios sur de vrais processus uvicorn
+(`evaluation/metrics/test_faults.json`, 19/19) : index absent, index tronqué, index de mauvaise
+dimension, Qdrant Cloud forcé et injoignable, question hors sujet, évaluateur en panne,
+routeur en panne, 503 transitoire, coupure réseau persistante, 401 réel, Langfuse mort,
+clé API invalide, limites de fréquence, backend tué.
+
+S'y ajoutent 10 contrôles obtenus sur une **panne réelle et non simulée** : le compte
+Anthropic de l'environnement de développement a vu ses crédits passer à zéro en cours de
+tests. `evaluation/metrics/test_provider_gate.json` vérifie que `/ready` refuse (503) en
+nommant `provider_kind="billing"`, que `llm_ok` tombe à `false` alors que la base vectorielle
+reste chargée (69 points), que les questions FR et EN reçoivent un message d'indisponibilité
+localisé sans la moindre fuite du message fournisseur, et qu'ensuite **aucun appel payant
+n'est retenté** (0 exécution de graphe mesurée après le premier refus).
+
+---
+
+## ⚙️ Configuration
+
+Les variables d'environnement ont toutes un défaut fonctionnel : **aucune n'est
+obligatoire pour démarrer**, sauf `ANTHROPIC_API_KEY`.
+
+| Variable | Défaut | Rôle |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | — | **seul secret requis** (génération, routage, évaluation) |
+| `ANTHROPIC_MODEL` | `claude-sonnet-4-6` | modèle utilisé |
+| `LLM_READ_TIMEOUT` / `LLM_CONNECT_TIMEOUT` | `120` / `10` | délais HTTP vers Anthropic |
+| `LLM_MAX_RETRIES` | `2` | tentatives supplémentaires bornées |
+| `QDRANT_EMBEDDED_DEFAULT` | `true` | base vectorielle dans le processus |
+| `QDRANT_URL` / `QDRANT_API_KEY` | — | **optionnel** : serveur Qdrant (cloud ou local) |
+| `QDRANT_PREFER_CLOUD` | `false` | force Qdrant distant, avec repli embarqué si injoignable |
+| `VECTOR_INDEX_PATH` | `knowledge/novatech_index.json` | index pré-calculé |
+| `KNOWLEDGE_SOURCE_DIR` | `interface/assets` | PDF sources de la reconstruction |
+| `CHUNK_SIZE` / `CHUNK_OVERLAP` | `110` / `20` | découpage (invalide l'index si changé) |
+| `RETRIEVAL_TOP_K` / `SIMILARITY_FLOOR` | `8` / `0.20` | retrieval |
+| `MAX_CONCURRENT_RUNS` | `3` | exécutions simultanées max |
+| `RATE_LIMIT_REQUESTS` / `RATE_LIMIT_WINDOW_S` | `12` / `60` | budget par visiteur |
+| `MAX_QUESTION_CHARS` | `800` | garde-fou anti-abus |
+| `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | — | **optionnel**, télémesure jamais bloquante |
+| `USE_REDIS_CHECKPOINT` | `false` | checkpoint LangGraph Redis (optionnel) |
+| `BOOT_DEADLINE_S` | `420` | délai max avant l'échec de démarrage |
+
+---
+
+## 📂 Structure
+
+```text
+├── app.py                      # point d'entrée Space : backend fils + attente /ready + Gradio
+├── api/routes/chat.py          # /chat /ready /health /ingest, readiness, limites, mapping d'erreurs
+├── core/graph.py               # graphe public, prepare(), sonde LLM/télémétrie/checkpoint
+├── agents/orchestrator.py      # retrieval → grading → génération → évaluation, usage tokens
+├── agents/evaluator.py         # parsing et normalisation des scores LLM-as-judge
+├── agents/ingestion.py         # ingestion vers Qdrant (embarqué ou distant)
+├── core/vector_store.py        # Qdrant embarqué, chunking, signature, reconstruction auto
+├── core/telemetry.py           # logs structurés par étape, masquage des secrets
+├── knowledge/novatech_index.json   # index vectoriel pré-calculé (versionné, volontairement)
+├── interface/gradio_app.py     # interface bilingue, verrou de disponibilité, sources et scores
+├── evaluation/                 # jeux de questions, oracles PDF, métriques et harnais de test
+└── docker-compose.yml          # services OPTIONNELS (profils), non utilisés par la démo
 ```
 
 ---
 
-## 🛠️ Technologies utilisées
+## 🚀 Déploiement Hugging Face
 
-| Technologie                | Rôle                                                |
-| -------------------------- | --------------------------------------------------- |
-| **Python 3.11**            | Langage principal du projet                         |
-| **Gradio**                 | Interface web interactive                           |
-| **FastAPI**                | API REST backend                                    |
-| **LangGraph**              | Orchestration du workflow multi-agents              |
-| **LangChain**              | Messages, mémoire et composants LLM                 |
-| **LlamaIndex**             | Construction de l’index documentaire et retrieval   |
-| **Qdrant Cloud**           | Base vectorielle cloud pour la recherche sémantique |
-| **HuggingFace Embeddings** | Modèle d’embeddings pour vectoriser les documents   |
-| **Anthropic API**          | Génération et évaluation des réponses avec Claude   |
-| **Langfuse**               | Observabilité, tracing et suivi des appels LLM      |
-| **HuggingFace Spaces**     | Déploiement cloud de la démo                        |
-| **VS Code**                | Environnement de développement                      |
+Le Space fonctionne en **`sdk: gradio`** (builder géré, `cpu-basic` : 2 vCPU, 16 Go de
+RAM, 50 Go de disque non persistant, un
+seul réplica). Conséquences assumées :
 
----
+* **Pas de `Dockerfile`** : le builder géré l'ignore. Un `Dockerfile` vide traînait dans
+  le dépôt, il a été supprimé ; basculer en `sdk: docker` serait un changement de mode de
+  déploiement, pas une correction.
+* **Pas de stockage persistant** : c'est précisément pour cela que l'index vectoriel est
+  **versionné dans le dépôt** (315 KiB). Pipeline prêt en 18,2 s avec l'index du dépôt —
+  chargement du modèle d'embedding inclus — contre 24,3 s quand il faut le reconstruire
+  (mesures `autonomy.py`).
+* **Modèle d'embedding pré-déclaré** (`models:` du frontmatter) pour qu'il soit déjà
+  présent dans le cache du conteneur après un rebuild d'image.
+* **Secrets** : `ANTHROPIC_API_KEY` (obligatoire), `LANGFUSE_*` (optionnels) dans les
+  Variables du Space. Aucune clé n'est envoyée au navigateur, l'appel Anthropic part du
+  backend.
+* **Accès public sans authentification** (`gated: false`), protégé par limites de débit.
 
-## 📂 Structure du projet
+`app.py` démarre uvicorn en processus fils, **attend `/ready`** (pas `/health`), puis
+lance Gradio sur `$PORT`. Les logs du backend sont remontés avec le préfixe `[backend]`.
 
-```text
-├── agents/                         # Agents IA et orchestration RAG
-│   ├── __init__.py
-│   ├── ingestion.py                # Ingestion des documents dans Qdrant
-│   └── orchestrator.py             # Workflow RAG multi-agents avec LangGraph
-│
-├── api/                            # Backend FastAPI
-│   └── routes/
-│       └── chat.py                 # Routes API /chat, /ingest et /health
-│
-├── core/                           # Graphe principal du Copilot
-│   └── graph.py                    # Wrapper LangGraph appelé par FastAPI
-│
-├── data/                           # Documents source locaux
-│   └── NovaTech.pdf                # Document d’entreprise fictif
-│
-├── interface/                      # Interface utilisateur
-│   ├── app.py                      # Ancienne ou alternative interface Streamlit
-│   ├── gradio_app.py               # Interface principale Gradio
-│   └── assets/
-│       └── NovaTech.pdf            # PDF accessible depuis l’interface
-│
-├── app.py                          # Point d’entrée HuggingFace Spaces
-├── requirements.txt                # Dépendances Python
-├── README.md                       # Documentation principale du projet
-└── .gitignore                      # Fichiers exclus du suivi Git
-```
-
-> Les fichiers sensibles ou locaux comme `.env`, `venv/`, `.vscode/`, `__pycache__/` et les clés API ne doivent jamais être envoyés sur GitHub.
-
----
-
-## 🚀 Installation locale
-
-### 1. Cloner le dépôt
+### Procédure de mise à jour
 
 ```bash
-git clone https://github.com/nicolbl95/enterprise-knowledge-copilot.git
-cd enterprise-knowledge-copilot
-```
-
-### 2. Créer un environnement virtuel
-
-```bash
-python -m venv venv
-```
-
-### 3. Activer l’environnement virtuel
-
-Sur Windows avec Git Bash :
-
-```bash
-source venv/Scripts/activate
-```
-
-Sur Windows avec PowerShell :
-
-```powershell
-.\venv\Scripts\Activate.ps1
-```
-
-Sur macOS ou Linux :
-
-```bash
-source venv/bin/activate
-```
-
-### 4. Installer les dépendances
-
-```bash
-pip install -r requirements.txt
+# depuis la copie locale du dépôt
+python -m compileall -q app.py api core agents interface     # 1. syntaxe
+python -u evaluation/harness.py inprocess                    # 2. injections de pannes
+python -u evaluation/backend_grid.py                         # 3. grille fonctionnelle
+git add -A && git commit -m "..."                            # 4. GitHub
+git push origin main
+git push spaces main                                         # 5. Hugging Face
+# 6. vérifier que le sha publié == sha poussé, puis suivre les logs de build/run
+curl -H "Authorization: Bearer $HF_TOKEN" \
+  https://huggingface.co/api/spaces/nicolbl95/enterprise-knowledge-copilot
 ```
 
 ---
 
-## 🔐 Configuration des variables d’environnement
+## 📊 Validation
 
-Créez un fichier `.env` à la racine du projet.
+Deux colonnes seulement comptent : **ce qui a été réellement mesuré** et **ce qui est
+simulé ou estimé**. Aucun score n'est présenté comme objectif s'il sort d'un bouchon local.
+Plateforme de mesure : Windows, Python 3.14.6, `cpu` local — le Space vise Python 3.11,
+l'écart est rappelé plus bas.
 
-```env
-ANTHROPIC_API_KEY=votre_cle_anthropic
-LANGFUSE_PUBLIC_KEY=votre_cle_publique_langfuse
-LANGFUSE_SECRET_KEY=votre_cle_secrete_langfuse
-LANGFUSE_BASE_URL=https://cloud.langfuse.com
+### Qualité documentaire (jeu **HELDOUT** : 15 questions jamais utilisées pour régler quoi que ce soit)
 
-QDRANT_URL=votre_url_qdrant_cloud
-QDRANT_API_KEY=votre_cle_qdrant
-QDRANT_COLLECTION=novatech_docs
+| Indicateur | Valeur | Nature |
+|---|---|---|
+| recall@8 | **0,867** (12/15) | mesuré (`retrieval_quality.json`) |
+| recall@1 | 0,400 | mesuré |
+| MRR | 0,549 | mesuré |
+| rappel français (9 questions) | **1,000**, MRR 0,559 | mesuré |
+| rappel anglais (6 questions) | 0,667, MRR 0,533 | mesuré |
+| Page citée = page de l'oracle | 0,867 (1,000 en FR) | mesuré |
+| Questions non récupérables | « EN headcount » (rang 17), « EN payment » (hors top-20) | mesuré |
+| Contrôle de surapprentissage | Δ recall TUNED→HELDOUT = −0,133, Δ MRR = **+0,098** | mesuré |
+| Latence de la recherche vectorielle | médiane 67 ms, max 84 ms | mesuré |
+| Passages uniques / redondants | 6,3 pages uniques, 0,2 paire redondante pour top-8 | mesuré |
 
-USE_REDIS_CHECKPOINT=false
+Le jeu TUNED (6 questions de réglage) sert uniquement de témoin : il affiche rappel 1,000 /
+MRR 0,451. Le MRR du jeu HELDOUT étant **supérieur**, les réglages ne sont pas un ajustement
+aux questions d'exemple.
+
+### Disponibilité et robustesse (processus réels, lancés depuis ce dépôt)
+
+| Suite | Résultat | Ce qui est réellement exercé |
+|---|---|---|
+| `boot.py` — `app.py` réel | **9/9** | interface publique à 24,4 s, pipeline prêt à 20,4 s, backend tué puis relancé en 20,2 s, aucune clé ni traceback dans la page (198 026 caractères analysés) |
+| `harness.py all` — injections de pannes | **19/19** | Langfuse injoignable, Qdrant Cloud mort, gRPC injoignable, index absent/tronqué, 401, 429, 529, panne enveloppée par LangGraph, backend tué en cours de service |
+| `autonomy.py` — autonomie du Space | **9/9** | reconstruction sans index 24,3 s, rechargement de l'index versionné 18,2 s, index corrompu écarté puis reconstruit, deux processus sur le même fichier sans verrou |
+| `backend_grid.py` — grille HTTP | **15/15** | concurrence, limiteur par adresse, isolation de session, 413/422, `/ingest` verrouillé, non-divulgation — **fournisseur bouchonné** |
+| `provider_gate.py` — verrou fournisseur | **10/10** | panne **réelle** (crédits épuisés) : `/ready` 503 avec `provider_kind=billing`, question refusée avant appel payant |
+| `real_grid.py` — grille à appels réels | **6/7** | backend + Claude réels : la seule ligne échouée est `/ready` = 200, impossible sans crédit fournisseur ; le sentier bloqué est mesuré (503 à cause nommée `billing`, question coupée avant l'appel payant, base vectorielle intacte à 69 points) |
+
+### Génération réellement obtenue de Claude (mesurée le 2026-12-24 à 17:52, avant l'épuisement des crédits)
+
+| Question | Latence | Sources retournées | Auto-évaluation |
+|---|---|---|---|
+| Certifications obtenues / en cours | 10,0 s | p. 2, p. 23 | fidélité 0,85 · pertinence 1,0 · complétude 0,95 |
+| Remise pour 36 mois | 7,3 s | p. 12, p. 13 | 1,0 · 1,0 · 1,0 |
+| Délai Business Critical | 7,0 s | p. 14, p. 24 | 0,85 · 1,0 · 0,9 |
+| Budget formation | 10,0 s | p. 18, p. 20 | 1,0 · 1,0 · 1,0 |
+| RPO / RTO Premium | 9,8 s | p. 12, p. 9 | non évaluée (coupe crédits en cours de route) |
+
+5 questions sur 5 ont cité une page où le fait attendu figure (contrôle `attendu=[...]
+present=[(..., True)]`). Les 6 contrôles suivants de cette même grille ont échoué avec un
+HTTP 500 « erreur interne » — **bug produit, depuis corrigé** : une erreur fournisseur
+enveloppée par LangGraph était reclassée en erreur inconnue. La correction (classification
+consciente de la chaîne d'exceptions, `core/telemetry.py` + `api/routes/chat.py`) est
+vérifiée par `provider_gate.py` et par le contrôle 11 de `harness.py`.
+
+### Empreinte et coût
+
+| Grandeur | Valeur | Nature |
+|---|---|---|
+| RAM pic, arbre complet (backend + embedding) | 658 MiB en grille, 840 MiB avec Gradio | mesuré |
+| Taille de l'index versionné | 315 KiB (69 points, 384 dimensions) | mesuré |
+| Cache du modèle d'embedding | 11,2 GiB sur disque, retéléchargé après rebuild d'image | mesuré |
+| Entrées par question | ≈ 2 400 tokens | **estimation** (caractères ÷ 4, comptage bouchon, pas un comptage Claude) |
+| Sorties par question | ≈ 500 tokens | **estimation** |
+| Coût par question | ≈ 0,015 $ (Sonnet 4.6, 3 $/M entrées, 15 $/M sorties) | **estimation** sur tarifs publics, non facturés mesurés |
+| Questions simultanément servies | 2 servies, 3 refusées proprement (5 visiteurs) ; plafond par défaut `MAX_CONCURRENT_RUNS=3` | mesuré en simulé |
+
+### Space publique
+
+Les contrôles anonymes sur `https://nicolbl95-enterprise-knowledge-copilot.hf.space`
+(`public_validation_*.json`) sont **le seul verdict qui vaille pour la démonstration** : ils
+sont rejoués sans token, via l'interface Gradio publique, avant et après déploiement.
+
+**État déployé avant la correction** (sha `81a9a5cf`, mesuré le 2026-12-24 à 21:04, aucune
+authentification) — la panne d'origine s'y reproduit mot pour mot :
+
+```
+❌ Erreur HTTP pendant l'appel API : 500 Server Error for url: http://localhost:8000/chat
+Détail : {'detail': '[Errno 104] Connection reset by peer'}
 ```
 
-⚠️ Le fichier `.env` ne doit jamais être envoyé sur GitHub.
-
-Il doit être présent dans `.gitignore` :
-
-```text
-.env
-venv/
-__pycache__/
-*.pyc
-.vscode/
-```
+6 questions sur 6 en échec (0,9 s chacune), aucune source paginée, et le message technique
+interne était affiché au visiteur. Après déploiement de cette correction, la même campagne
+est rejouée et consignée ci-dessous.
 
 ---
 
-## ▶️ Lancement local
+## ⚠️ Limites connues (aucune masquée)
 
-L’application locale utilise deux processus :
-
-1. l’API FastAPI ;
-2. l’interface Gradio.
-
-### 1. Lancer FastAPI
-
-Dans un premier terminal :
-
-```bash
-source venv/Scripts/activate
-python -m uvicorn api.routes.chat:app --reload --port 8000
-```
-
-L’API sera disponible à l’adresse :
-
-```text
-http://localhost:8000
-```
-
-### 2. Lancer Gradio
-
-Dans un second terminal :
-
-```bash
-source venv/Scripts/activate
-python interface/gradio_app.py
-```
-
-L’interface sera disponible à l’adresse :
-
-```text
-http://localhost:7860
-```
-
----
-
-## 🌐 Démo en ligne
-
-L’application est déployée avec **HuggingFace Spaces** :
-
-https://huggingface.co/spaces/nicolbl95/enterprise-knowledge-copilot
-
-Cette démo permet de tester le projet directement depuis un navigateur, sans installation locale, sans VS Code et sans configuration manuelle.
-
----
-
-## 🚀 Déploiement HuggingFace Spaces
-
-Le fichier `app.py` à la racine sert de point d’entrée pour HuggingFace Spaces.
-
-Il démarre :
-
-* le backend **FastAPI** en arrière-plan ;
-* l’interface **Gradio** exposée publiquement.
-
-Les variables sensibles sont configurées dans les secrets HuggingFace Spaces :
-
-```text
-ANTHROPIC_API_KEY
-LANGFUSE_PUBLIC_KEY
-LANGFUSE_SECRET_KEY
-LANGFUSE_BASE_URL
-QDRANT_URL
-QDRANT_API_KEY
-QDRANT_COLLECTION
-USE_REDIS_CHECKPOINT
-```
-
-Pour HuggingFace Spaces, le checkpoint Redis est désactivé :
-
-```env
-USE_REDIS_CHECKPOINT=false
-```
-
-La mémoire conversationnelle reste active pendant la session grâce à l’historique transmis entre Gradio, FastAPI et LangGraph.
-
----
-
-## 📊 Observabilité
-
-**Langfuse** est utilisé pour suivre les appels LLM et observer le pipeline RAG.
-
-L’observabilité permet notamment de vérifier :
-
-* les appels à Claude via Anthropic API ;
-* les étapes du pipeline ;
-* les réponses générées ;
-* les éventuelles erreurs ;
-* les scores qualité produits par l’évaluateur.
-
----
-
-## 🧪 Exemples de questions
-
-L’interface propose plusieurs questions d’exemple :
-
-```text
-Quel est le délai de première réponse pour le support Business Critical ?
-```
-
-```text
-Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?
-```
-
-```text
-Quelle remise obtient-on avec un engagement de 36 mois ?
-```
-
-```text
-Quel est le budget formation annuel par collaborateur et combien de jours sont garantis ?
-```
-
-```text
-Qu'est-ce que le RPO et le RTO en plan Premium, et que se passe-t-il si le SLA n'est pas atteint ?
-```
-
-Le Copilot retourne :
-
-* une réponse structurée ;
-* les sources utilisées ;
-* le parcours des agents ;
-* les scores d’évaluation qualité.
-
----
-
-## 📊 Scores qualité
-
-Après chaque réponse, l’application affiche une auto-évaluation de la qualité.
-
-Exemple :
-
-```text
-📊 Évaluation IA — Fiabilité: 95% | Pertinence: 85% | Complétude: 75%
-```
-
-Ces scores sont estimés par un agent évaluateur LLM-as-judge :
-
-| Score                    | Signification                                                               |
-| ------------------------ | --------------------------------------------------------------------------- |
-| **Fiabilité / fidélité** | La réponse reste fidèle au contexte disponible et limite les hallucinations |
-| **Pertinence**           | La réponse répond correctement à la question posée                          |
-| **Complétude**           | La réponse couvre les informations importantes attendues                    |
-
-Ces scores ne sont pas des mesures mathématiques absolues. Ils servent à démontrer une couche supplémentaire de contrôle qualité dans le pipeline RAG.
-
----
-
-## ⚠️ Limites actuelles
-
-* Les scores qualité sont estimés par un LLM et ne garantissent pas une vérité absolue.
-* La qualité des réponses dépend de la qualité du document source et du retrieval Qdrant.
-* La mémoire conversationnelle est active pendant la session, mais n’est pas persistée durablement sur HuggingFace Spaces.
-* Le projet est basé sur une entreprise fictive et un document de démonstration.
-* Les réponses générées par IA peuvent contenir des erreurs et doivent être vérifiées dans un contexte professionnel réel.
-* Le fallback web est limité et sert surtout à démontrer un routage alternatif.
+* **2 questions anglaises sur 15 du jeu tenu en réserve ne sont pas récupérables** par
+  les trois encodeurs testés : « How many employees did NovaTech have at the end of
+  2024 ? » (rang 17) et « What supplier payment terms does NovaTech apply ? » (hors
+  top-20). Le PDF est rédigé en français ; les questions anglaises très factuelles
+  restent pénalisées. Un reranker multilingue serait la correction, pas un réglage de
+  seuil.
+* **Les scores qualité sont des estimations LLM**, pas des mesures objectives.
+* **Pas de mémoire persistante** : la conversation vit dans l'historique transmis entre
+  Gradio, FastAPI et LangGraph ; après mise en veille du Space, les sessions sont perdues.
+* **Python 3.11 sur le Space, 3.14.6 en local** : l'écart de fidélité est documenté, les
+  mêmes tests sont rejoués en production.
+* **Free tier** : un seul réplica `cpu-basic` ; au-delà de `MAX_CONCURRENT_RUNS`
+  questions simultanées, les visiteurs reçoivent un message d'attente poli.
+* **`/ready` renvoie `boot_error` avec le message brut du fournisseur** (y compris son
+  `request_id`). Cette route n'écoute que `127.0.0.1` dans le conteneur et n'est pas
+  joignable depuis l'extérieur — seul `$PORT` (Gradio) est public — mais elle reste faite
+  pour l'opérateur, pas pour le visiteur : l'interface ne relaye que la cause traduite.
+* **Un seul point de défaillance externe assumé : le compte Anthropic.** La base
+  vectorielle ne dépend plus d'aucun service, mais la génération reste un appel payant.
+  Constaté le 2026-12-24 : les crédits du compte de développement sont épuisés (HTTP 400
+  « Your credit balance is too low »), donc la démonstration affiche le bandeau
+  « indisponible — crédits du fournisseur épuisés » plutôt que de générer. Aucun substitut
+  n'a été branché automatiquement : changer de fournisseur est une décision du propriétaire,
+  pas un correctif technique.
+* **Le fallback web** (DuckDuckGo Instant Answer) est limité et sert à démontrer un
+  routage alternatif, pas à concurrencer un moteur de recherche.
 
 ---
 
 ## 🔮 Améliorations possibles
 
-* Ajouter un mode d’administration pour téléverser plusieurs documents.
-* Ajouter un dashboard d’observabilité directement dans l’interface.
-* Ajouter une exportation PDF ou Word des réponses.
-* Ajouter une gestion multi-utilisateurs avec authentification.
-* Ajouter une mémoire persistante compatible cloud.
-* Ajouter des tests unitaires et tests d’intégration.
-* Améliorer l’évaluation qualité avec des métriques RAGAS plus complètes.
-* Ajouter un mode streaming pour afficher les réponses progressivement.
-* Ajouter une meilleure visualisation des passages sources utilisés.
-* Ajouter un système de feedback utilisateur sur la qualité des réponses.
+* Reranker multilingue (par ex. `bge-reranker-v2-m3`) pour les questions anglaises.
+* Indexation incrémentale par document et import de PDF côté interface.
+* Streaming des réponses et visualisation des passages cités.
+* Évaluation RAGAS complète sur un corpus élargi.
+* Tests unitaires permanents dans CI (le harnais d'évaluation est déjà versionné).
 
 ---
 
 ## 👨‍💻 Auteur
 
-Projet développé par **nicolbl95**.
-
-GitHub : https://github.com/nicolbl95
-
-Démo live : https://huggingface.co/spaces/nicolbl95/enterprise-knowledge-copilot
-
----
+Projet développé par **nicolbl95** —
+GitHub : <https://github.com/nicolbl95> ·
+Démo : <https://huggingface.co/spaces/nicolbl95/enterprise-knowledge-copilot>
 
 ## 📄 Licence
 
-Ce projet est publié à des fins d’apprentissage, de démonstration et de portfolio.
-
----
-
-## ✅ Résumé
-
-Ce projet démontre la mise en place d’une application IA complète combinant :
-
-* interface web ;
-* API backend ;
-* traitement de documents PDF ;
-* architecture RAG multi-agents ;
-* recherche vectorielle cloud ;
-* orchestration LangGraph ;
-* génération avec Claude via Anthropic API ;
-* mémoire conversationnelle ;
-* interface bilingue français / anglais ;
-* observabilité Langfuse ;
-* évaluation automatique LLM-as-judge ;
-* déploiement cloud avec HuggingFace Spaces.
-
-Il illustre une approche pratique de l’ingénierie LLM appliquée à la recherche documentaire d’entreprise.
+Projet publié à des fins d'apprentissage, de démonstration et de portfolio.
