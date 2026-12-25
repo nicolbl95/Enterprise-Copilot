@@ -19,6 +19,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.append(str(PROJECT_ROOT))
 
 from agents.orchestrator import ORCHESTRATOR_VERSION, run_agentic_rag  # noqa: E402
+from core import llm  # noqa: E402
 from core.telemetry import log, step  # noqa: E402
 
 
@@ -241,22 +242,15 @@ def prepare(request_id: str = "boot") -> Dict[str, Any]:
         info["backend"] = state.get("backend")
         info["points"] = state.get("points")
 
-    with step(request_id, "prepare.llm", "anthropic", model=os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6")) as info:
-        from agents.orchestrator import ANTHROPIC_MODEL, get_anthropic_client
-
+    with step(request_id, "prepare.llm", llm.PROVIDER, model=llm.role_models("generate")[0]) as info:
         try:
-            answer = get_anthropic_client().messages.create(
-                model=ANTHROPIC_MODEL, max_tokens=4,
-                messages=[{"role": "user", "content": "Reply with exactly: READY"}],
-            )
-            report["llm"] = {"ok": True, "model": ANTHROPIC_MODEL,
-                             "reply_chars": len((answer.content[0].text if answer.content else "") or "")}
+            report["llm"] = llm.validate(request_id)
+            info["models"] = report["llm"].get("models_available")
+            info["quota_consumed"] = False
         except Exception as exc:
-            from agents.orchestrator import classify_llm_error
-
-            details = classify_llm_error(exc)
-            report["llm"] = {"ok": False, "model": ANTHROPIC_MODEL, **details}
-            log().error(f"[{request_id}] validation LLM echouee: {details['meaning']} "
+            details = llm.classify_llm_error(exc)
+            report["llm"] = {"ok": False, "provider": llm.PROVIDER, **details}
+            log().error(f"[{request_id}] validation fournisseur echouee: {details['meaning']} "
                         f"(status={details['http_status']})")
             raise
 

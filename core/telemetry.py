@@ -19,6 +19,11 @@ LOGGER_NAME = "copilot"
 
 SECRET_MARKERS = ("KEY", "TOKEN", "SECRET", "PASSWORD", "AUTHORIZATION", "COOKIE")
 
+# Marqueurs de module proprietaires d'un fournisseur de generation. `httpx` est volontairement
+# absent : la telesurveillance et la recherche web l'utilisent aussi, et lire une de leurs
+# pannes comme une panne du generateur fausserait le diagnostic de readiness.
+PROVIDER_MODULE_MARKERS = ("core.llm", "anthropic", "groq", "openai")
+
 _HTTP_STATUS_ATTRS = ("status_code", "status", "code")
 
 
@@ -49,15 +54,19 @@ def exception_chain(exc: BaseException) -> list:
     return links
 
 
+def is_provider_module(module: str) -> bool:
+    return any(marker in (module or "") for marker in PROVIDER_MODULE_MARKERS)
+
+
 def describe_exception(exc: BaseException) -> Dict[str, Any]:
     """Type, message, statut HTTP et chaine complete, sans jamais exposer un secret.
 
-    Quand un maillon vient du SDK fournisseur, c'est lui qui decrit la panne : le graphe
-    enveloppe parfois l'erreur dans un `RuntimeError`, et un credit epuise ou une cle revoquee
-    cache derriere ce wrapping se traduirait par un « erreur interne » 500 mensonger.
+    Quand un maillon vient du fournisseur de generation, c'est lui qui decrit la panne : le
+    graphe enveloppe parfois l'erreur dans un `RuntimeError`, et un quota epuise ou une cle
+    revoquee cache derriere ce wrapping se traduirait par un « erreur interne » 500 mensonger.
     """
     links = exception_chain(exc)
-    provider = next((l for l in links if "anthropic" in (type(l).__module__ or "")), None)
+    provider = next((l for l in links if is_provider_module(type(l).__module__ or "")), None)
     source = provider if provider is not None else exc
     status = None
     for link in links:

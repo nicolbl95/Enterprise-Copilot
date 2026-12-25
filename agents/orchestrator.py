@@ -2,12 +2,16 @@
 
 Chemin d'execution reel :
 
-    retrieval (Qdrant embarque) -> routage/grading (Claude) -> [web_search]
-        -> generation (Claude) -> evaluation LLM-as-judge (Claude) -> reponse
+    retrieval (Qdrant embarque) -> routage/grading (LLM) -> [web_search]
+        -> generation (LLM) -> evaluation LLM-as-judge (LLM) -> reponse
+
+Le generateur est choisi par `core/llm.py` : Groq gratuit par defaut, Anthropic seulement
+si l'operateur le configure. Ce module ne connait ni fournisseur, ni nom de modele, ni
+forme de payload — changer de fournisseur ne touche plus le pipeline.
 
 Contraintes de robustesse :
 
-  * le modele d'embedding et le client Anthropic sont des singletons de processus ;
+  * le modele d'embedding et le client HTTP sont des singletons de processus ;
   * chaque appel reseau a un delai explicite et un nombre de tentatives borne ;
   * une panne du routeur ou de l'evaluation ne bloque jamais la reponse principale ;
   * aucun contexte documentaire n'est invente quand la recherche ne trouve rien.
@@ -16,7 +20,6 @@ Contraintes de robustesse :
 import json
 import os
 import sys
-import threading
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -34,15 +37,12 @@ load_dotenv(PROJECT_ROOT / ".env")
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.append(str(PROJECT_ROOT))
 
-from core import vector_store  # noqa: E402
-from core.telemetry import describe_exception, log, step  # noqa: E402
+from core import llm, vector_store  # noqa: E402
+from core.llm import LLMError, classify_llm_error  # noqa: E402  (re-exports : API publique)
+from core.telemetry import log, step  # noqa: E402
 
-ORCHESTRATOR_VERSION = "embedded-vector-store-v6-graded-evidence"
+ORCHESTRATOR_VERSION = "provider-agnostic-v7-groq"
 
-ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6")
-LLM_CONNECT_TIMEOUT = float(os.getenv("LLM_CONNECT_TIMEOUT", "10"))
-LLM_READ_TIMEOUT = float(os.getenv("LLM_READ_TIMEOUT", "120"))
-LLM_MAX_RETRIES = int(os.getenv("LLM_MAX_RETRIES", "2"))
 RETRIEVAL_TOP_K = int(os.getenv("RETRIEVAL_TOP_K", "8"))
 # Plancher anti-bruit, pas un juge de pertinence : avec bge-small-en-v1.5 les scores
 # top-1 se recouvrent (mesure logs/score_bands.json — medianes 0.687 pour les questions
@@ -50,17 +50,11 @@ RETRIEVAL_TOP_K = int(os.getenv("RETRIEVAL_TOP_K", "8"))
 # par le grader LLM de grade_documents_route, pas par une distance.
 SIMILARITY_FLOOR = float(os.getenv("SIMILARITY_FLOOR", "0.20"))
 MAX_TOKENS = int(os.getenv("MAX_TOKENS", "1024"))
+ROUTER_MAX_TOKENS = int(os.getenv("ROUTER_MAX_TOKENS", "32"))
+JUDGE_MAX_TOKENS = int(os.getenv("JUDGE_MAX_TOKENS", "300"))
 
-TRANSIENT_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
-
-# Anthropic repond « credit balance is too low » avec un HTTP 400 invalid_request_error,
-# pas avec un 402 : sans cette liste, une panne definitive serait lue comme une erreur
-# inattendue et le visiteur serait invite a reessayer sans fin.
-BILLING_MARKERS = ("credit balance is too low", "purchase credits", "insufficient credits",
-                   "billing", "exceeded your current quota")
-
-_anthropic_client = None
 _graphs: Dict[str, Any] = {}
+
 
 
 # ============================================================
@@ -80,142 +74,39 @@ class AgentState(TypedDict, total=False):
 
 
 # ============================================================
-# 2. CLIENT ANTHROPIC PARTAGE
+# 2. APPEL DU GENERATEUR — delegation totale a core/llm.py
 # ============================================================
 
-def get_anthropic_client():
-    """Un seul client HTTP pour tout le processus : la pool de connexions est reusee."""
-    global _anthropic_client
-    if _anthropic_client is not None:
-        return _anthropic_client
+def call_llm(request_id: str, kind: str, *, system: str = "", prompt: str = "",
+             max_tokens: int = MAX_TOKENS, temperature: float = 0.0, optional: bool = False) -> str:
+    """Appel du generateur pour une fonction du pipeline.
 
-    import httpx
-    from anthropic import Anthropic
-
-    api_key = os.getenv("ANTHROPIC_API_KEY")
-    if not api_key:
-        raise RuntimeError("ANTHROPIC_API_KEY absente de l'environnement du conteneur")
-
-    # Le SDK applique deja, pour ces delais et ce nombre de tentatives, un backoff
-    # exponentiel borne et ne retente ni 401/403/404 ni les credits epuises.
-    _anthropic_client = Anthropic(
-        api_key=api_key,
-        timeout=httpx.Timeout(LLM_READ_TIMEOUT, connect=LLM_CONNECT_TIMEOUT),
-        max_retries=LLM_MAX_RETRIES,
-    )
-    return _anthropic_client
-
-
-def classify_llm_error(exc: BaseException) -> Dict[str, Any]:
-    """Distingue une panne temporaire d'une panne definitive, sans divulguer de secret.
-
-    `kind` vaut "transient" (le retry a un sens), "permanent" (retourner la meme erreur
-    jusqu'a une action humaine) ou "unknown".
+    `kind` ("router", "generate", "evaluate") choisit le modele via `core.llm` : delais,
+    tentatives, secours gratuit et rele de quota y vivent, pas ici. `optional=True` marque
+    les appels de second rang, qui se retirent quand le budget de la question est atteint.
     """
-    status = getattr(exc, "status_code", None)
-    info = describe_exception(exc)
-    # Un 401/400 venu du SDK peut arriver enveloppe par le graphe : le statut est alors porte
-    # par un maillon de la chaine. Le manquer ferait passer une panne definitive pour une panne
-    # inconnue, et le visiteur recevrait un « reessayez » inutile.
-    if not isinstance(status, int):
-        status = info.get("http_status")
-    info["http_status"] = status
-    text = (info["error"] or "").lower()
-    network = info["error_type"] in ("APIConnectionError", "APITimeoutError")
-    info["retryable"] = bool(isinstance(status, int) and status in TRANSIENT_STATUS) or network
-    info["kind"] = "transient" if info["retryable"] else "unknown"
-
-    if status == 401:
-        info["meaning"] = "cle API invalide ou revoquee"
-        info["code"] = "auth"
-        info["kind"] = "permanent"
-    elif status == 403:
-        info["meaning"] = "acces refuse au modele"
-        info["code"] = "forbidden"
-        info["kind"] = "permanent"
-    elif status == 404:
-        info["meaning"] = f"modele {ANTHROPIC_MODEL} inexistant pour cette cle"
-        info["code"] = "model_missing"
-        info["kind"] = "permanent"
-    elif status == 402 or any(marker in text for marker in BILLING_MARKERS):
-        info["meaning"] = "credits du fournisseur epuises"
-        info["code"] = "billing"
-        info["kind"] = "permanent"
-        info["retryable"] = False
-    elif status == 429:
-        info["meaning"] = "debit limite : trop de requetes, le quota se reconstitue"
-        info["code"] = "rate_limit"
-    elif network:
-        info["meaning"] = "reseau vers api.anthropic.com coupe"
-        info["code"] = "network"
-        info["retryable"] = True
-        info["kind"] = "transient"
-    else:
-        info["meaning"] = "erreur inattendue"
-        info["code"] = "unknown"
-    return info
-
-
-_usage_lock = threading.Lock()
-_usage_by_request: Dict[str, Dict[str, Any]] = {}
-
-
-def _record_usage(request_id: str, kind: str, usage: Dict[str, int]) -> None:
-    """Le routeur est une arete conditionnelle : il ne peut pas ecrire dans l'etat.
-    Les compteurs sont donc accumules par requete, puis recoveres a la fin du graphe."""
-    with _usage_lock:
-        if len(_usage_by_request) > 64:
-            for stale in list(_usage_by_request)[:-32]:
-                _usage_by_request.pop(stale, None)
-        entry = _usage_by_request.setdefault(request_id, {"calls": {}})
-        entry["calls"][kind] = usage
-        entry["input_tokens"] = sum(c["input"] for c in entry["calls"].values())
-        entry["output_tokens"] = sum(c["output"] for c in entry["calls"].values())
-
-
-def take_usage(request_id: str) -> Dict[str, Any]:
-    with _usage_lock:
-        return _usage_by_request.pop(request_id, {}) or {}
-
-
-def call_llm(request_id: str, kind: str, **kwargs) -> str:
-    """Appel Claude unique, delays et retry geres au niveau du SDK."""
-    client = get_anthropic_client()
     try:
-        with step(request_id, f"anthropic.{kind}", "anthropic", model=ANTHROPIC_MODEL):
-            message = client.messages.create(model=ANTHROPIC_MODEL, **kwargs)
-            text = extract_text_safely(message)
-            _record_usage(request_id, kind, token_usage(message))
-            return text
-    except Exception as exc:
+        return llm.complete(request_id, kind, system=system, prompt=prompt,
+                            max_tokens=max_tokens, temperature=temperature, optional=optional)
+    except LLMError as exc:
         details = classify_llm_error(exc)
-        log().error(f"[{request_id}] anthropic.{kind} echec http_status={details['http_status']} "
-                    f"retryable={details['retryable']} meaning={details['meaning']} "
-                    f"chain={details['exception_chain'][:200]}")
+        log().error(f"[{request_id}] {kind} echec code={details['code']} kind={details['kind']} "
+                    f"http_status={details['http_status']} retryable={details['retryable']} "
+                    f"meaning={details['meaning']}")
         raise
 
 
-def token_usage(message: Any) -> Dict[str, int]:
-    usage = getattr(message, "usage", None)
-    return {
-        "input": int(getattr(usage, "input_tokens", 0) or 0),
-        "output": int(getattr(usage, "output_tokens", 0) or 0),
-    }
+def take_usage(request_id: str) -> Dict[str, Any]:
+    """Tokens reellement factures pour la question, par le fournisseur reellement utilise."""
+    return llm.take_usage(request_id)
 
 
-def extract_text_safely(message: Any) -> str:
-    """Concatene tous les blocs de texte d'une reponse Anthropic."""
-    blocks = getattr(message, "content", None)
-    if not blocks:
-        return ""
-
-    texts = []
-    for block in blocks:
-        if isinstance(block, dict) and "text" in block:
-            texts.append(str(block["text"]))
-        elif hasattr(block, "text"):
-            texts.append(str(block.text))
-    return "\n".join(texts).strip()
+def provider_config() -> Dict[str, Any]:
+    return {"provider": llm.PROVIDER,
+            "generate": llm.role_models("generate"),
+            "router": llm.role_models("router"),
+            "evaluate": llm.role_models("evaluate"),
+            "paid_fallback": llm.ENABLE_PAID_FALLBACK}
 
 
 # ============================================================
@@ -310,10 +201,12 @@ Contexte documentaire :
 """
 
     try:
-        decision = call_llm(request_id, "router", max_tokens=8,
-                            messages=[{"role": "user", "content": prompt}]).upper()
+        decision = call_llm(request_id, "router", prompt=prompt,
+                            max_tokens=ROUTER_MAX_TOKENS, optional=True).upper()
     except Exception as exc:
         # Un routeur indisponible ne doit pas empecher d'exploiter les documents deja trouves.
+        # Le meme motif ne se reproduira pas necessairement sur la generation : le modele du
+        # routeur n'est pas celui du generateur, et un delai plus court le penalise d'abord.
         log().warning(f"[{request_id}] routeur indisponible ({type(exc).__name__}), "
                       f"generation directe depuis le contexte documentaire")
         return "generate"
@@ -405,19 +298,18 @@ Question actuelle :
 Réponds maintenant à la question de l'utilisateur.
 """
 
-    with step(request_id, "generate", "anthropic", model=ANTHROPIC_MODEL) as info:
+    with step(request_id, "generate", llm.PROVIDER, model=llm.role_models("generate")[0]) as info:
         final_answer = call_llm(request_id, "generate", max_tokens=MAX_TOKENS,
-                                system=system_prompt,
-                                messages=[{"role": "user", "content": user_prompt}])
+                                system=system_prompt, prompt=user_prompt)
         info["answer_chars"] = len(final_answer)
 
     if not final_answer:
-        raise RuntimeError("Claude a renvoyé une réponse vide")
+        raise RuntimeError("le générateur a renvoyé une réponse vide")
 
     return {
         "answer": final_answer,
         "messages": [AIMessage(content=final_answer)],
-        "steps": state.get("steps", []) + ["Génération Claude"],
+        "steps": state.get("steps", []) + [f"Génération {llm.PROVIDER}"],
     }
 
 
@@ -446,8 +338,8 @@ Format attendu :
 {{"faithfulness": 0.9, "relevance": 0.8, "completeness": 0.7}}"""
 
     try:
-        raw = call_llm(request_id, "evaluate", max_tokens=200,
-                       messages=[{"role": "user", "content": eval_prompt}])
+        raw = call_llm(request_id, "evaluate", prompt=eval_prompt,
+                       max_tokens=JUDGE_MAX_TOKENS, optional=True)
         start, end = raw.find("{"), raw.rfind("}")
         if start == -1 or end <= start:
             raise ValueError(f"pas de JSON dans la sortie de l'evaluateur: {raw[:80]!r}")
@@ -457,7 +349,11 @@ Format attendu :
         if not normalised:
             raise ValueError("scores absents du JSON rendu")
     except Exception as exc:
-        log().warning(f"[{request_id}] evaluation indisponible ({type(exc).__name__}) — reponse conservee")
+        # L'evaluation est un luxe : un quota epuise ou un juge muet ne doit pas couter au
+        # visiteur la reponse deja generee. Le motif exact reste dans les journaux.
+        details = classify_llm_error(exc) if isinstance(exc, LLMError) else {}
+        log().warning(f"[{request_id}] evaluation indisponible "
+                      f"({details.get('code') or type(exc).__name__}) — reponse conservee")
         return {"evaluation": None, "steps": state.get("steps", []) + ["Évaluation indisponible"]}
 
     return {"evaluation": normalised, "steps": state.get("steps", []) + ["Évaluation LLM-as-judge"]}

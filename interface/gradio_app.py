@@ -84,7 +84,8 @@ TEXTS = {
         "generic_error": "❌ Erreur pendant l'appel au service de génération.",
         "unavailable": "⚠️ Évaluation qualité indisponible pour cette réponse.",
         "metrics": "⏱️ {ms} ms",
-        "tokens": " · ≈ {inp}+{out} tokens Claude",
+        "provider_word": "LLM",
+        "tokens": " · ≈ {inp}+{out} tokens {provider}",
         "initializing": (
             "⏳ **Initialisation du pipeline** — chargement du modèle d'embedding et de la "
             "base vectorielle. Vous pourrez poser une question dès que le statut passe au vert."
@@ -105,7 +106,8 @@ TEXTS = {
 * **RAG d’entreprise** : recherche sémantique dans une base documentaire interne (PDF NovaTech).
 * **Qdrant local embarqué** : base vectorielle rechargée depuis l’index versionné et reconstruite automatiquement quand cet index manque, est corrompu ou périmé — sans service externe ni secret.
 * **Embeddings BAAI/bge-small-en-v1.5** (384 dims) : modèle chargé une seule fois par processus.
-* **Anthropic Claude** : routage, génération et évaluation via l’API Anthropic.
+* **Groq — offre gratuite** : génération `openai/gpt-oss-120b`, routage et évaluation `openai/gpt-oss-20b`, avec bascule automatique sur le modèle de secours.
+* **Zéro service payant** : aucun abonnement, aucun crédit à recharger ; l’application s’auto-limit sous les quotas gratuits quotidiens du fournisseur.
 * **LangGraph** : orchestration multi-agents avec retrieval, grading, génération et évaluation.
 * **FastAPI + Gradio** : backend REST interne séparé, interface publique sans authentification.
 * **Langfuse (optionnel)** : télémétrie isolée, une panne n’interrompt jamais une réponse.
@@ -164,7 +166,8 @@ TEXTS = {
         "generic_error": "❌ Error while calling the generation service.",
         "unavailable": "⚠️ Quality evaluation unavailable for this answer.",
         "metrics": "⏱️ {ms} ms",
-        "tokens": " · ≈ {inp}+{out} Claude tokens",
+        "provider_word": "LLM",
+        "tokens": " · ≈ {inp}+{out} {provider} tokens",
         "initializing": (
             "⏳ **Pipeline is starting** — loading the embedding model and the vector index. "
             "You can ask a question as soon as the status turns green."
@@ -185,7 +188,8 @@ TEXTS = {
 - **Enterprise RAG**: semantic search over internal company documentation (NovaTech PDF).
 - **Embedded local Qdrant**: vector store loaded from the versioned index and rebuilt automatically when that index is missing, corrupt or out of date — no external service, no secret required.
 - **BAAI/bge-small-en-v1.5 embeddings** (384 dims): the model is loaded once per process.
-- **Anthropic Claude**: routing, generation and evaluation through the Anthropic API.
+- **Groq, free tier**: generation with `openai/gpt-oss-120b`, routing and evaluation with `openai/gpt-oss-20b`, automatic failover to the backup model.
+- **No paid service**: no subscription, no credits to top up — the app self-limits below the provider's free daily quotas.
 - **LangGraph**: multi-agent orchestration across retrieval, grading, generation and evaluation.
 - **FastAPI + Gradio**: separate internal REST backend, public interface with no authentication.
 - **Langfuse (optional)**: isolated telemetry — an outage never interrupts an answer.
@@ -499,7 +503,8 @@ def chat_with_copilot(
         footer = ui["metrics"].format(ms=timing)
         usage = result.get("usage") or {}
         if usage.get("input_tokens"):
-            footer += ui["tokens"].format(inp=usage["input_tokens"], out=usage["output_tokens"])
+            footer += ui["tokens"].format(inp=usage["input_tokens"], out=usage["output_tokens"],
+                                          provider=usage.get("provider") or ui["provider_word"])
         if request_id:
             footer += f" · id {request_id}"
         answer += f"\n\n<span style='opacity:.55;font-size:.85em'>{footer}</span>"
@@ -517,17 +522,29 @@ _pipeline_ready = False
 # « initiaisation en cours » mensonger laisserait les visiteurs cliquer « Envoyer » sans fin.
 BLOCKED_REASONS = {
     "fr": {
-        "billing": "les crédits du fournisseur Claude sont épuisés",
+        "billing": "les crédits payants du fournisseur sont épuisés",
         "auth": "la clé API du fournisseur est invalide ou révoquée",
         "forbidden": "le fournisseur refuse l'accès à ce modèle",
         "model_missing": "le modèle configuré n'existe pas pour cette clé",
+        "quota_day": "le quota gratuit quotidien du fournisseur est épuisé (retour à "
+                     "minuit UTC, sans intervention)",
+        "quota_jour": "le quota gratuit quotidien du fournisseur est épuisé (retour à "
+                      "minuit UTC, sans intervention)",
+        "quota_tokens": "le volume quotidien de tokens du quota gratuit est atteint",
+        "network": "le serveur ne parvient pas à joindre le fournisseur",
         "other": "le fournisseur de génération refuse les requêtes",
     },
     "en": {
-        "billing": "the Claude provider credits are exhausted",
+        "billing": "the paid provider credits are exhausted",
         "auth": "the provider API key is invalid or revoked",
         "forbidden": "the provider refuses access to this model",
         "model_missing": "the configured model does not exist for this key",
+        "quota_day": "the provider's free daily quota is exhausted (back at midnight UTC, "
+                     "no intervention needed)",
+        "quota_jour": "the provider's free daily quota is exhausted (back at midnight UTC, "
+                      "no intervention needed)",
+        "quota_tokens": "the free daily token volume has been reached",
+        "network": "the server cannot reach the provider",
         "other": "the generation provider is rejecting requests",
     },
 }
@@ -538,7 +555,9 @@ def status_line(ui, lang: str, ready: bool, payload: Dict[str, Any]) -> str:
     sinon « initialisation ». Annoncer une initialisation qui n'aboutira jamais enverrait
     les visiteurs cliquer « Envoyer » dans le vide."""
     if ready:
-        return ui["ready"].format(points=payload.get("points"), model=payload.get("model"))
+        roles = payload.get("roles") or {}
+        model = payload.get("model") or (roles.get("generate") or ["-"])[0]
+        return ui["ready"].format(points=payload.get("points"), model=model)
     kind = payload.get("provider_kind")
     if kind:
         reasons = BLOCKED_REASONS[lang]

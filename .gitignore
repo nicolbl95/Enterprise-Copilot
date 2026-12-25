@@ -26,3 +26,6 @@ Thumbs.db
 # Copies de travail creees par les harnais (index de test, index cloud simule) :
 # ce sont des artefacts jetables, pas des resultats.
 evaluation/metrics/_*.json
+
+# Journaux et sondes locales des harnais (les logs de production vivent sur le Space)
+logs/

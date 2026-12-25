@@ -12,8 +12,11 @@ langgraph>=1.0,<2
 langchain-core>=1.0,<2
 
 # Generation / routage / evaluation
-anthropic>=0.45,<1
 httpx>=0.27,<1
+# Le pipeline passe par l'API HTTP du fournisseur (core/llm.py) : aucune SDK requise.
+# anthropic n'est utile que pour les scripts de diagnostic herites et pour
+# LLM_PROVIDER=anthropic. Le compte Groq gratuit suffit a la demonstration.
+anthropic>=0.45,<1
 
 # Base vectorielle embarquee + embeddings
 qdrant-client>=1.10,<2

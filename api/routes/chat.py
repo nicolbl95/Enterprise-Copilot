@@ -30,7 +30,7 @@ load_dotenv(PROJECT_ROOT / ".env")
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.append(str(PROJECT_ROOT))
 
-from agents.orchestrator import classify_llm_error  # noqa: E402
+from core import llm  # noqa: E402
 from core.graph import pipeline_status, prepare, run_copilot  # noqa: E402
 from core.telemetry import describe_exception, log, step  # noqa: E402
 
@@ -53,29 +53,77 @@ _rate_hits: Dict[str, Deque[float]] = defaultdict(deque)
 BOOT_TIMEOUT = float(os.getenv("BOOT_TIMEOUT", "300"))
 _pipeline_ready = threading.Event()
 _boot_error: Dict[str, Optional[str]] = {"detail": None}
-# Panne definitive du fournisseur LLM detectee en cours de service (credits epuises, cle
-# revoquee, modele supprime) : ni un retry ni un nouvel envoi ne peut la resoudre, donc le
-# pipeline est declare non pret et les questions suivantes sont refusees avant l'appel payant.
-_provider_error: Dict[str, Optional[str]] = {"detail": None, "kind": None}
+# Panne du fournisseur LLM detectee en cours de service (cle revoquee, modele retire, quota
+# gratuit du jour epuise) : ni un retry ni un nouvel envoi ne peut la resoudre dans l'heure,
+# donc le pipeline est declare non pret et les questions sont refusees avant l'appel.
+# `until` porte l'heure de reprise_communiquee_par_le_fournisseur pour un blocage temporaire
+# a l'echelle d'une journee (quota journalier) : le verrou se leve seul, sans redemarrage.
+_provider_error: Dict[str, Any] = {"detail": None, "kind": None, "until": None}
+
+# File d'attente bornee : au-dela du semaphore, quelques visiteurs peuvent attendre leur tour,
+# mais le nombre d'attentes est plafonne pour ne pas empiler des requetes sans fin sur un
+# conteneur a 2 vCPU.
+RUN_QUEUE_WAIT_S = float(os.getenv("RUN_QUEUE_WAIT_S", "25"))
+MAX_QUEUE_WAITERS = int(os.getenv("MAX_QUEUE_WAITERS", "6"))
+_queue_lock = threading.Lock()
+_queue_waiters = 0
 
 # La cause affichee au visiteur doit nommer le motif reel. Annoncer « credits epuises » a
 # propos d'une cle revoquee enverrait le proprietaire verifier la mauvaise chose.
 PROVIDER_CAUSES = {
     "fr": {
-        "billing": "les crédits du fournisseur d'IA côté serveur sont épuisés",
+        "billing": "les crédits payants du fournisseur d'IA côté serveur sont épuisés",
         "auth": "la clé API du fournisseur d'IA côté serveur est invalide ou révoquée",
         "forbidden": "le compte du fournisseur d'IA côté serveur n'a pas accès à ce modèle",
         "model_missing": "le modèle demandé n'existe plus chez le fournisseur côté serveur",
+        "quota_day": "le quota gratuit quotidien du fournisseur d'IA est épuisé (il se "
+                     "réinitialise à minuit UTC)",
+        "quota_jour": "le quota gratuit quotidien du fournisseur d'IA est épuisé (il se "
+                      "réinitialise à minuit UTC)",
+        "quota_tokens": "le volume quotidien de tokens du quota gratuit est atteint",
+        "network": "le serveur ne parvient pas à joindre le fournisseur d'IA",
+        "blocked": "l'accès au fournisseur d'IA est bloqué par un filtre réseau",
+        "upstream": "le fournisseur d'IA côté serveur ne répond pas",
+        "empty": "le modèle répond vide",
+        "budget": "la question mobilise trop d'appels au modèle",
+        "rate_limit": "le débit du quota gratuit est temporairement saturé",
         "unknown": "le générateur de réponses côté serveur est hors service",
     },
     "en": {
-        "billing": "the AI provider credits on the server side are exhausted",
+        "billing": "the paid AI provider credits on the server side are exhausted",
         "auth": "the AI provider API key on the server side is invalid or revoked",
         "forbidden": "the provider account on the server side cannot access this model",
         "model_missing": "the requested model no longer exists at the server-side provider",
+        "quota_day": "the provider's free daily quota is exhausted (it resets at midnight UTC)",
+        "quota_jour": "the provider's free daily quota is exhausted (it resets at midnight UTC)",
+        "quota_tokens": "the free daily token volume has been reached",
+        "network": "the server cannot reach the AI provider",
+        "blocked": "access to the AI provider is blocked by a network filter",
+        "upstream": "the AI provider is not answering",
+        "empty": "the model returned an empty answer",
+        "budget": "the question uses too many model calls",
+        "rate_limit": "the free rate limit is temporarily saturated",
         "unknown": "the answer generator on the server side is out of service",
     },
 }
+
+
+def provider_block_active() -> bool:
+    """Le verrou fournisseur est-il encore juste ? Un quota du jour se leve tout seul."""
+    until = _provider_error.get("until")
+    if _provider_error["detail"] and until and time.time() >= until:
+        log().info("blocage fournisseur echu (reprise du quota) — pipeline rendu a nouveau "
+                   "disponible sans redemarrage")
+        clear_provider_block()
+        _pipeline_ready.set()
+        return False
+    return bool(_provider_error["detail"])
+
+
+def clear_provider_block() -> None:
+    _provider_error["detail"] = None
+    _provider_error["kind"] = None
+    _provider_error["until"] = None
 
 
 def provider_text(language: str) -> str:
@@ -92,10 +140,11 @@ USER_MESSAGES = {
         "rate": "🚦 Trop de questions depuis cette adresse. Patientez quelques secondes avant de renvoyer.",
         "empty": "❌ Aucune question reçue.",
         "too_long": f"❌ Question trop longue : {MAX_QUESTION_CHARS} caractères maximum.",
-        "llm": "⚠️ Le générateur Claude est momentanément indisponible. Votre question n'a pas été perdue, réessayez.",
+        "llm": "⚠️ Le générateur est momentanément indisponible. Votre question n'a pas été perdue, réessayez.",
         "provider": "🛑 Le générateur de réponses est hors service : {cause}. Réessayez plus tard : réenvoyer la question maintenant ne peut pas améliorer le résultat.",
         "internal": "⚠️ Traitement de la question interrompu. Réessayez ; si le problème persiste, l'équipe est avertie.",
         "vector": "⚠️ La base documentaire n'est pas joignable. Génération impossible sans sources réelles.",
+        "queue_full": "⏳ File d'attente pleine elle aussi (questions déjà en cours et en attente). Réessayez dans une minute.",
     },
     "en": {
         "starting": "⏳ The copilot is still starting up (embedding model and index loading). Please retry in a few seconds.",
@@ -103,10 +152,11 @@ USER_MESSAGES = {
         "rate": "🚦 Too many questions from this address. Please wait a few seconds before asking again.",
         "empty": "❌ No question received.",
         "too_long": f"❌ Question too long: {MAX_QUESTION_CHARS} characters maximum.",
-        "llm": "⚠️ The Claude generator is momentarily unavailable. Your question was not lost, please retry.",
+        "llm": "⚠️ The generator is momentarily unavailable. Your question was not lost, please retry.",
         "provider": "🛑 The answer generator is out of service: {cause}. Please come back later: resending the question now cannot change the outcome.",
         "internal": "⚠️ Question processing was interrupted. Please retry; if it persists, the team has been notified.",
         "vector": "⚠️ The knowledge base cannot be reached. Generation is not possible without real sources.",
+        "queue_full": "⏳ The waiting queue is full too (questions running and queued). Please retry in a minute.",
     },
 }
 
@@ -146,9 +196,9 @@ def rate_limited(key: str) -> bool:
 
 app = FastAPI(
     title="Enterprise Knowledge Copilot API",
-    description="Backend RAG multi-agents : Qdrant embarqué, LangGraph, Anthropic Claude, "
-                "évaluation LLM-as-judge.",
-    version="2.0.0",
+    description=f"Backend RAG multi-agents : Qdrant embarqué, LangGraph, générateur "
+                f"{llm.PROVIDER}, évaluation LLM-as-judge.",
+    version="2.1.0",
 )
 
 
@@ -159,39 +209,71 @@ def boot_pipeline():
     started = time.perf_counter()
     try:
         report = prepare(request_id)
+        clear_provider_block()
         _pipeline_ready.set()
         log().info(f"[{request_id}] pipeline operationnel en {time.perf_counter() - started:.1f}s "
                    f"(base={report['vector_store']['backend']}, "
-                   f"points={report['vector_store']['points']}, llm={report['llm'].get('model')})")
+                   f"points={report['vector_store']['points']}, "
+                   f"provider={report['llm'].get('provider')}, "
+                   f"modeles={report['llm'].get('models')})")
     except Exception as exc:
         info = describe_exception(exc)
         _boot_error["detail"] = f"{info['error_type']}: {info['error']}"[:300]
         log().error(f"[{request_id}] pipeline NON operationnel: {info['exception_chain'][:400]}")
         if note_permanent_provider_failure(request_id, exc):
+            reprise = "la reprise du quota" if _provider_error["until"] else "une action de l'operateur"
             log().error(f"[{request_id}] cause : {_provider_error['detail']} — la demonstration "
-                        f"refusera les questions jusqu'a une action de l'operateur")
+                        f"refusera les questions jusqu'a {reprise}")
 
 
 def note_permanent_provider_failure(request_id: str, exc: BaseException) -> Optional[str]:
-    """Verrouille le pipeline si le fournisseur LLM est definitivement hors service.
+    """Verrouille le pipeline si le fournisseur LLM est hors service pour un moment long.
 
     Retourne le message visiteur a afficher, sinon None. Sans ce verrou, chaque visiteur
-    relance un pipeline coutueux condamne a echouer, et recoit un « reessayez » mensonger.
+    relance un pipeline condamne a echouer, et recoit un « reessayez » mensonger.
     """
-    details = classify_llm_error(exc)
+    details = llm.classify_llm_error(exc)
     if details["kind"] != "permanent":
         return None
-    # Toute la chaine est examinee : le graphe peut envelopper l'erreur du SDK, et verifier
-    # seulement l'exception de tete laisserait le pipeline ouvert sur une panne definitive.
-    modules = describe_exception(exc)["chain_modules"]
-    if not any("anthropic" in m for m in modules):
+    # Toute la chaine est examinee : le graphe enveloppe l'erreur du fournisseur dans un
+    # RuntimeError, et verifier seulement l'exception de tete laisserait le pipeline ouvert
+    # sur une panne definitive.
+    if not describe_exception(exc)["provider_error"] and not details.get("provider_error"):
         return None
     _provider_error["detail"] = f"{details['meaning']} (http={details['http_status']})"[:200]
     _provider_error["kind"] = details.get("code", "unknown")
+    # Un quota journalier porte une heure de reprise : le verrou se leve tout seul, une cle
+    # revoquee ne se releve jamais toute seule.
+    if _provider_error["kind"] in ("quota_day", "quota_jour", "quota_tokens"):
+        reset = details.get("retry_after") or _seconds_to_utc_midnight()
+        _provider_error["until"] = time.time() + float(reset)
+    else:
+        _provider_error["until"] = None
     _pipeline_ready.clear()
-    log().error(f"[{request_id}] fournisseur LLM definitivement hors service: "
-                f"{_provider_error['detail']} — readiness abaissee, questions refusees avant appel")
+    log().error(f"[{request_id}] fournisseur LLM hors service: "
+                f"{_provider_error['detail']} — readiness abaissee, questions refusees avant appel "
+                f"(reprise: {'automatique' if _provider_error['until'] else 'intervention operateur'})")
     return _provider_error["detail"]
+
+
+def _seconds_to_utc_midnight() -> float:
+    now = time.gmtime()
+    return max(60.0, 86400 - (now.tm_hour * 3600 + now.tm_min * 60 + now.tm_sec))
+
+
+def reserve_queue_slot() -> bool:
+    global _queue_waiters
+    with _queue_lock:
+        if _queue_waiters >= MAX_QUEUE_WAITERS:
+            return False
+        _queue_waiters += 1
+        return True
+
+
+def release_queue_slot() -> None:
+    global _queue_waiters
+    with _queue_lock:
+        _queue_waiters = max(0, _queue_waiters - 1)
 
 
 # ============================================================
@@ -270,13 +352,19 @@ def normalize_response_language(language: str) -> str:
 @app.get("/health")
 async def health():
     """Disponibilite du processus uniquement."""
-    return {"status": "ok", "service": "Enterprise Knowledge Copilot", "version": "2.0.0"}
+    return {"status": "ok", "service": "Enterprise Knowledge Copilot", "version": "2.1.0"}
 
 
 @app.get("/ready")
 async def ready():
-    """Disponibilite operationnelle reelle du pipeline RAG."""
+    """Disponibilite operationnelle reelle du pipeline RAG.
+
+    Cette route ne consomme aucun quota fournisseur : elle relit l'etat mesure au demarrage
+    et le rele local des appels, sans generer un seul token.
+    """
     status = pipeline_status()
+    provider_info = status.get("llm", {})
+    active = provider_block_active()
     ok = _pipeline_ready.is_set()
     return JSONResponse(
         status_code=200 if ok else 503,
@@ -285,18 +373,31 @@ async def ready():
             "boot_error": _boot_error["detail"],
             "provider_error": _provider_error["detail"],
             "provider_kind": _provider_error["kind"],
+            "provider_resumes_at": (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(_provider_error["until"]))
+                                    if active and _provider_error.get("until") else None),
             "vector_store_backend": status.get("vector_store", {}).get("backend"),
             "points": status.get("vector_store", {}).get("points"),
             "index_origin": status.get("vector_store", {}).get("index_origin"),
             "sources": status.get("vector_store", {}).get("source_files"),
-            "llm_ok": bool(status.get("llm", {}).get("ok")) and _provider_error["detail"] is None,
-            "model": status.get("llm", {}).get("model"),
+            "llm_ok": bool(provider_info.get("ok")) and not active,
+            "provider": provider_info.get("provider") or llm.PROVIDER,
+            "models": provider_info.get("models"),
+            "roles": provider_info.get("roles"),
+            "quota": llm.quota_snapshot(),
             "telemetry": status.get("telemetry"),
             "checkpoint": status.get("checkpoint"),
+            "paid_services_required": False,
             "limits": {
                 "max_concurrent_runs": MAX_CONCURRENT_RUNS,
+                "max_queue_waiters": MAX_QUEUE_WAITERS,
+                "queue_wait_s": RUN_QUEUE_WAIT_S,
                 "rate_limit": f"{RATE_LIMIT_REQUESTS}/{int(RATE_LIMIT_WINDOW_S)}s",
                 "max_question_chars": MAX_QUESTION_CHARS,
+                "max_history_messages": MAX_HISTORY_MESSAGES,
+                "max_tokens_per_question": llm.MAX_TOKENS_PER_QUESTION,
+                "max_llm_calls_per_question": llm.MAX_CALLS_PER_QUESTION,
+                "daily_request_ceiling_per_model": llm.DAILY_REQUEST_LIMIT,
+                "daily_token_ceiling_per_model": llm.DAILY_TOKEN_LIMIT,
             },
         },
     )
@@ -317,7 +418,7 @@ async def chat(request: ChatRequest, http_request: Request):
     if len(question) > MAX_QUESTION_CHARS:
         raise HTTPException(status_code=413, detail=ui["too_long"])
 
-    if _provider_error["detail"]:
+    if provider_block_active():
         log().warning(f"[{request_id}] requete refusee: fournisseur LLM hors service "
                       f"({_provider_error['detail']})")
         raise HTTPException(status_code=503, detail=f"{provider_text(language)} (référence {request_id})")
@@ -331,8 +432,17 @@ async def chat(request: ChatRequest, http_request: Request):
         raise HTTPException(status_code=429, detail=ui["rate"])
 
     if not _runs.acquire(blocking=False):
-        log().warning(f"[{request_id}] saturation: {MAX_CONCURRENT_RUNS} executions en cours")
-        raise HTTPException(status_code=503, detail=ui["busy"])
+        # File d'attente bornee : quelques visiteurs peuvent patienter leur tour, au-dela
+        # on refuse plutot que d'empiler des requetes que le conteneur ne traitera pas.
+        if not reserve_queue_slot():
+            log().warning(f"[{request_id}] file d'attente pleine ({MAX_QUEUE_WAITERS} en attente)")
+            raise HTTPException(status_code=503, detail=ui["queue_full"])
+        try:
+            if not _runs.acquire(blocking=True, timeout=RUN_QUEUE_WAIT_S):
+                log().warning(f"[{request_id}] attente {RUN_QUEUE_WAIT_S}s sans tour libre")
+                raise HTTPException(status_code=503, detail=ui["busy"])
+        finally:
+            release_queue_slot()
 
     try:
         history = normalize_chat_history(request.chat_history)
@@ -365,12 +475,13 @@ async def chat(request: ChatRequest, http_request: Request):
         log().error(f"[{request_id}] chat echec type={info['error_type']} status={status} "
                     f"chain={info['exception_chain'][:400]}")
 
-        # info['error_type'] vient de la chaine, pas seulement de l'exception de tete : une panne
+        # La qualification vient de `core.llm`, pas du nom de l'exception de tete : une panne
         # du generateur enveloppee par LangGraph doit rester une erreur fournisseur (502), pas
         # un « erreur interne » 500 qui ferait chercher le bug de ce cote-ci.
-        if info.get("provider_error") or info["error_type"] in (
-                "APIConnectionError", "APITimeoutError", "APIStatusError", "APIError",
-                "RateLimitError", "AuthenticationError"):
+        details = llm.classify_llm_error(exc)
+        if details.get("provider_error") or details["code"] in (
+                "auth", "forbidden", "model_missing", "billing", "rate_limit", "quota_day",
+                "network", "upstream", "empty", "budget", "blocked"):
             code, detail = 502, ui["llm"]
         elif "VectorStoreError" in type(exc).__name__:
             code, detail = 503, ui["vector"]
