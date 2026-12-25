@@ -45,6 +45,9 @@ venv/Scripts/python.exe evaluation/public_probe.py after  # contrôles anonymes 
 token, ni session — exactement ce que voit un visiteur en navigation privée. Le nom du fichier
 d'artefact porte l'argument (`metrics/public_validation_<campagne>.json`), ce qui permet de
 garder la trace de la campagne « avant » et de la campagne « après » sans se recouvrir.
+Il commence par **prouver la révision qu'il teste** : sha lu sur `/api/spaces/…` puis marqueurs
+de la correction recherchés dans `interface/gradio_app.py` tel que le Space le sert en
+`raw/main`. Sans ces deux lignes, un verdict public pourrait avoir été obtenu sur un cache.
 
 Aucun harnais n'exige le chemin du venv : il lit `TEST_PYTHON` pour l'interprète utilisé pour
 **lancer** le backend, et défaut à `sys.executable`. Les ports sont alloués dynamiquement
@@ -67,7 +70,7 @@ payant, seule la recherche vectorielle est mesurée.
 | `test_backend_sim.json` | concurrence, limiteur, isolation, non-divulgation | **simulé** (fournisseur bouchonné, voir la note ci-dessous) |
 | `real_grid.json` | grille fonctionnelle HTTP avec appels Claude réels (latences, tokens, RAM) | mesuré, local |
 | `real_provider_partial.json` | 5 questions réellement générées par Claude (2026-12-24 17:52, latences 7,0–10,0 s, sources paginées, auto-évaluation) et 6 lignes en HTTP 500 qui ont révélé le bug de classification des erreurs enveloppées | mesuré, local, **partiel** (crédits coupés en cours de grille) |
-| `public_validation_<campagne>.json` | contrôles anonymes sur la Space déployée, via Gradio (aucun token) ; `before_deploy` consigne la panne d'origine reproduite sur le sha `81a9a5cf`, `after_deploy`/`final`/`restart` le comportement corrigé (shas `21292739`, `28bd7a89`), `deployed_9f2cdf` et `restart_9f2cdf` la campagne à 14 contrôles sur la révision courante, avant puis après un redémarrage réel de la Space | mesuré, **production** |
+| `public_validation_<campagne>.json` | contrôles anonymes sur la Space déployée, via Gradio (aucun token) ; `before_deploy` consigne la panne d'origine reproduite sur le sha `81a9a5cf`, `after_deploy`/`final`/`restart` le comportement corrigé (shas `21292739`, `28bd7a89`), `deployed_9f2cdf` et `restart_9f2cdf` la campagne à 14 contrôles sur la révision courante, avant puis après un redémarrage réel de la Space, et `sync_2a58eb4` la confirmation rejouée sur la révision en ligne | mesuré, **production** |
 | `ui_gate.json` | callbacks de l'interface contre un vrai backend : bannière traduite **par le clic sur le bouton de langue** (et pas seulement par `status_line`), envoi verrouillé, aucune réponse inventée | mesuré sur panne **réelle** |
 | `test_boot.json` | `app.py` réel : Gradio public, backend supervisé, `/ready`, relance du backend | mesuré, local |
 | `test_faults.json` | injection de pannes in-processus et serveur | mixte, étiqueté ligne par ligne |

@@ -337,7 +337,8 @@ interne était affiché au visiteur.
 mesurée 2026-12-24 21:53 puis 21:58 après un **redémarrage réel de la Space** (`POST
 /api/spaces/…/restart`, les deux campagnes sont identiques, **6/14**) ; la campagne précédente
 sur `28bd7a89` (21:27 et 21:30, harness à 12 contrôles) donnait déjà 4/12 avec le même motif
-d'échec :
+d'échec. Une troisième campagne (**6/14**, veille/reprise 0,3 s) a été rejouée sur la révision
+finale `2a58eb46`, celle qui est en ligne, après synchronisation complète des deux dépôts :
 
 | Grandeur | Valeur mesurée | Nature |
 |---|---|---|
