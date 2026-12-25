@@ -172,9 +172,9 @@ obligatoire pour démarrer**, sauf `ANTHROPIC_API_KEY`.
 | `ANTHROPIC_MODEL` | `claude-sonnet-4-6` | modèle utilisé |
 | `LLM_READ_TIMEOUT` / `LLM_CONNECT_TIMEOUT` | `120` / `10` | délais HTTP vers Anthropic |
 | `LLM_MAX_RETRIES` | `2` | tentatives supplémentaires bornées |
-| `QDRANT_EMBEDDED_DEFAULT` | `true` | base vectorielle dans le processus |
 | `QDRANT_URL` / `QDRANT_API_KEY` | — | **optionnel** : serveur Qdrant (cloud ou local) |
-| `QDRANT_PREFER_CLOUD` | `false` | force Qdrant distant, avec repli embarqué si injoignable |
+| `QDRANT_PREFER_CLOUD` | `false` | base vectorielle **dans le processus** (`QdrantClient(":memory:")`) ; à `true` on tente Qdrant distant, avec repli embarqué si injoignable |
+| `QDRANT_TIMEOUT` | `10` | délai de la sonde `get_collections()` vers un Qdrant distant |
 | `VECTOR_INDEX_PATH` | `knowledge/novatech_index.json` | index pré-calculé |
 | `KNOWLEDGE_SOURCE_DIR` | `interface/assets` | PDF sources de la reconstruction |
 | `CHUNK_SIZE` / `CHUNK_OVERLAP` | `110` / `20` | découpage (invalide l'index si changé) |

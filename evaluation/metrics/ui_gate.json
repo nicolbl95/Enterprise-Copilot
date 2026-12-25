@@ -1,0 +1,76 @@
+{
+  "passed": 14,
+  "total": 14,
+  "results": [
+    {
+      "label": "l'interface voit le refus du backend (pipeline non pret)",
+      "ok": true,
+      "detail": "pipeline_ready=False points=69"
+    },
+    {
+      "label": "l'interface recoit la cause du fournisseur",
+      "ok": true,
+      "detail": "billing"
+    },
+    {
+      "label": "banniere [fr] nomme la panne au lieu d'annoncer une initialisation",
+      "ok": true,
+      "detail": "🛑 **Démonstration indisponible** — les crédits du fournisseur Claude sont épuisés. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requê"
+    },
+    {
+      "label": "banniere [en] nomme la panne au lieu d'annoncer une initialisation",
+      "ok": true,
+      "detail": "🛑 **Demo unavailable** — the Claude provider credits are exhausted. The knowledge base stays loaded, but no answer can be generated while the provider rejects requests. Retrying will not help: the ope"
+    },
+    {
+      "label": "zone de saisie et bouton desactives tant que le generateur est hors service",
+      "ok": true,
+      "detail": "{'textbox': False, 'submit': False}"
+    },
+    {
+      "label": "le statut affiche au visiteur est le message bloque (fr)",
+      "ok": true,
+      "detail": "🛑 **Démonstration indisponible** — les crédits du fournisseur Claude sont épuisés. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fourniss"
+    },
+    {
+      "label": "le clic sur un bouton de langue met a jour la banniere d'etat",
+      "ok": true,
+      "detail": "event=8 n_outputs=19"
+    },
+    {
+      "label": "l'evenement de changement de langue pilote la banniere",
+      "ok": true,
+      "detail": "banniere en position 14 des sorties de l'evenement"
+    },
+    {
+      "label": "select_language renvoie autant de valeurs que de sorties declarees",
+      "ok": true,
+      "detail": "19 valeurs"
+    },
+    {
+      "label": "banniere recalculee en anglais sur clic EN (panne reelle)",
+      "ok": true,
+      "detail": "🛑 **Demo unavailable** — the Claude provider credits are exhausted. The knowledge base stays loaded, but no answer can be generated while the provider rejects requests. Retrying will not help: the operator must restore t"
+    },
+    {
+      "label": "le verrou d'envoi suit la langue : meme blocage apres un clic EN",
+      "ok": true,
+      "detail": "{'textbox': False, 'submit': False}"
+    },
+    {
+      "label": "retour en FR : la banniere redevient francaise",
+      "ok": true,
+      "detail": "🛑 **Démonstration indisponible** — les crédits du fournisseur Claude sont épuisés. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requê"
+    },
+    {
+      "label": "si un visiteur envoie malgre tout, la reponse affichee explique la panne",
+      "ok": true,
+      "detail": "🛑 **Démonstration indisponible** — les crédits du fournisseur Claude sont épuisés. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requê"
+    },
+    {
+      "label": "aucun texte invente de reponse documentaire n'est retourne",
+      "ok": true,
+      "detail": "🛑 **Démonstration indisponible** — les crédits du fournisseur Claude sont épuisés. La base documentaire reste chargée, m"
+    }
+  ]
+}

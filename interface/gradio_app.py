@@ -573,7 +573,6 @@ def check_readiness(language: str):
     ui = TEXTS[lang]
     ready, payload = probe_ready()
     status = status_line(ui, lang, ready, payload)
-
     waiting = "🛑 " if payload.get("provider_kind") else "⏳ ..."
     return (
         status,
@@ -642,17 +641,27 @@ def select_language(language: str):
         fr_variant = "secondary"
         en_variant = "primary"
 
+    # La banniere d'etat ne se traduit que si on la recalcule ici : son autre source est le
+    # timer de readiness, que Gradio suspend des que l'onglet passe en arriere-plan. Un
+    # visiteur qui bascule en EN avec un fournisseur hors service resterait donc affiche en
+    # francais jusqu'au retour de l'onglet. Le verrou d'envoi suit la meme sonde, sinon un
+    # voyant « operationnel » pourrait voisiner avec une zone de saisie restee bloquee.
+    ready, payload = probe_ready()
+    waiting = "🛑 " if payload.get("provider_kind") else "⏳ ..."
+    placeholder = ui["textbox_placeholder"] if ready else waiting
+
     return (
         lang,
         ui["title"],
         ui["intro"],
         gr.update(label=ui["conversation_label"]),
-        gr.update(label=ui["textbox_label"], placeholder=ui["textbox_placeholder"], value=""),
-        gr.update(value=ui["send_button"]),
+        gr.update(label=ui["textbox_label"], placeholder=placeholder, value="", interactive=ready),
+        gr.update(value=ui["send_button"], interactive=ready),
         gr.update(value=ui["clear_button"]),
         ui["examples_title"],
-        *[gr.update(value=q) for q in ui["examples"]],
+        *[gr.update(value=q, interactive=ready) for q in ui["examples"]],
         ui["sidebar"],
+        status_line(ui, lang, ready, payload),
         gr.update(variant=fr_variant),
         gr.update(variant=en_variant),
         [],
@@ -758,6 +767,7 @@ with gr.Blocks(
         examples_title_md,
         *example_buttons,
         sidebar_md,
+        status_md,
         fr_btn,
         en_btn,
         chatbot,

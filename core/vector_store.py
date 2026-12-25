@@ -394,7 +394,7 @@ def initialise(request_id: str = "-") -> Dict[str, Any]:
             return dict(_state)
 
         _state["error"] = None
-        cloud_client, cloud_error = (None, "desactive (QDRANT_EMBEDDED_DEFAULT=true)")
+        cloud_client, cloud_error = (None, "desactive (QDRANT_PREFER_CLOUD=false)")
         if os.getenv("QDRANT_PREFER_CLOUD", "false").lower() == "true":
             cloud_client, cloud_error = _make_cloud_client()
 

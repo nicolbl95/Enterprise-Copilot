@@ -81,8 +81,14 @@ def _text(part):
 
 
 def ask(client, question, language, session_id):
+    """Pose une question via le contrat public reel de /respond.
+
+    L'API ne declare que (message, history) : les gr.State (session, langue) ne sont pas
+    reglables de l'exterieur. La langue s'obtient en declenchant le bouton de langue, qui
+    modifie l'etat de la meme session cote serveur.
+    """
     t0 = time.perf_counter()
-    job = client.submit(question, [], session_id, language, api_name="/respond")
+    job = client.submit(question, [], api_name="/respond")
     out = job.result(timeout=240)
     dt = time.perf_counter() - t0
     history = out[1] if isinstance(out, (list, tuple)) and len(out) > 1 else out
@@ -94,6 +100,39 @@ def ask(client, question, language, session_id):
         elif isinstance(m, (list, tuple)) and len(m) == 2 and m[1]:
             texts.append(_text(m[1]))
     return dt, (texts[-1] if texts else ""), msgs
+
+
+def find_language_switch(client, api_names):
+    """Retrouve le endpoint du bouton EN : seul un clic sur ce bouton traduit l'interface.
+
+    Les evenements lambda n'ont pas de nom stable (leur index suit l'ordre de construction),
+    donc on les appelle et on lit leur sortie plutot que de deviner un nom.
+    """
+    found = {}
+    for name in [n for n in api_names if n.startswith("/lambda")]:
+        try:
+            out = client.predict(api_name=name)
+        except Exception:  # noqa: BLE001
+            continue
+        flat = " | ".join(_text(o) for o in (out if isinstance(out, (list, tuple)) else [out]))
+        if re.search(r"\bSend\b|Your question|Demo unavailable|Ask ", flat, re.IGNORECASE):
+            found["en"] = name
+        elif re.search(r"Envoyer|Votre question|Démonstration indisponible", flat):
+            found["fr"] = name
+        if {"en", "fr"} <= set(found):
+            break
+    return found
+
+
+def switch(client, endpoint):
+    if not endpoint:
+        return False
+    try:
+        client.predict(api_name=endpoint)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
 
 
 def main():
@@ -112,24 +151,38 @@ def main():
     record("l'evenement de chat est exposé par l'interface publique", "/respond" in api_names,
            f"endpoints={api_names[:12]}")
 
+    switchers = find_language_switch(client, api_names)
+    record("les boutons de langue sont atteignables sans authentification",
+           {"en", "fr"} <= set(switchers), f"switchers={switchers}")
+
     latencies = []
     blocked = []
-    for label, question, lang, oracle in CASES:
-        try:
-            dt, answer, msgs = ask(client, question, lang, f"probe-{label}")
-        except Exception as exc:  # noqa: BLE001
-            record(f"question {label}", False, f"exception appel: {type(exc).__name__} {str(exc)[:200]}")
-            continue
-        latencies.append(dt)
-        leaked = [m for m in INTERNAL_MARKERS if m in answer]
-        cited = bool(re.search(r"p\. ?\d+", answer))
-        fact = bool(re.search(oracle, answer, re.IGNORECASE))
-        if any(b in answer for b in BLOCK_MARKERS) and not cited:
-            blocked.append(label)
-        record(f"{label}: reponse generee avec source paginee, sans trace interne",
-               len(answer) > 60 and cited and not leaked,
-               f"{dt:.1f}s cite={cited} fait_verifie={fact} fuite={leaked} "
-               f"extrait={answer[:180]!r}")
+    asked = []
+    for lang in ("fr", "en"):
+        switch(client, switchers.get(lang))
+        for label, question, case_lang, oracle in CASES:
+            if case_lang != lang:
+                continue
+            try:
+                dt, answer, msgs = ask(client, question, lang, f"probe-{label}")
+            except Exception as exc:  # noqa: BLE001
+                record(f"question {label}", False, f"exception appel: {type(exc).__name__} {str(exc)[:200]}")
+                continue
+            asked.append(label)
+            latencies.append(dt)
+            leaked = [m for m in INTERNAL_MARKERS if m in answer]
+            cited = bool(re.search(r"p\. ?\d+", answer))
+            fact = bool(re.search(oracle, answer, re.IGNORECASE))
+            if any(b in answer for b in BLOCK_MARKERS) and not cited:
+                blocked.append(label)
+            # Un visiteur anglais doit lire l'indisponibilite en anglais : c'est la seule
+            # maniere de prouver que la langue choisie pilote aussi le message d'etat.
+            in_lang = (("indisponible" in answer) if lang == "fr" else ("unavailable" in answer)) \
+                if any(b in answer for b in BLOCK_MARKERS) else True
+            record(f"{label}: reponse generee avec source paginee, sans trace interne",
+                   len(answer) > 60 and cited and not leaked,
+                   f"{dt:.1f}s cite={cited} fait_verifie={fact} langue_ok={in_lang} "
+                   f"fuite={leaked} extrait={answer[:300]!r}")
 
     if blocked:
         record("fournisseur LLM disponible sur la Space", False,
@@ -145,11 +198,23 @@ def main():
            f"{sum(codes)}/3 reponses avec source en {dt_burst:.1f}s "
            f"latences={[round(b[0], 1) for b in burst]}")
 
+    # Le voyant public : c'est lui qui doit annoncer la panne sans exposer de detail interne.
+    try:
+        out = client.predict(api_name="/check_readiness")
+        banner = _text(out[0]) if isinstance(out, (list, tuple)) and out else _text(out)
+    except Exception as exc:  # noqa: BLE001
+        banner = f"EXCEPTION {type(exc).__name__}: {str(exc)[:120]}"
+    banner_leak = [m for m in INTERNAL_MARKERS if m in banner]
+    record("le voyant public nomme la cause sans trace interne",
+           bool(banner) and not banner_leak and ("🛑" in banner or "⏳" in banner),
+           f"fuite={banner_leak} extrait={banner[:260]!r}")
+
     summary = {"space": SPACE_ID, "base": BASE, "wake_seconds": round(wake_s, 1),
                "latency_seconds": [round(l, 1) for l in latencies],
                "median_latency": round(sorted(latencies)[len(latencies) // 2], 1) if latencies else None,
                "max_latency": round(max(latencies), 1) if latencies else None,
                "burst_seconds": round(dt_burst, 1), "blocked": blocked,
+               "asked": asked, "language_switchers": switchers, "public_banner": banner[:300],
                "authenticates": False, "passed": sum(1 for r in results if r["pass"]),
                "total": len(results)}
     OUT.write_text(json.dumps({"results": results, "summary": summary}, ensure_ascii=False, indent=1),

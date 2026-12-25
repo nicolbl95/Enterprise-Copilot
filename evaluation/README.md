@@ -32,6 +32,7 @@ venv/Scripts/python.exe evaluation/grader_decisions.py   # décisions OUI/NON du
 venv/Scripts/python.exe evaluation/compare_encoders.py   # benchmark des modèles d'embedding
 venv/Scripts/python.exe evaluation/boot.py               # vrai app.py : Gradio + backend + ready
 venv/Scripts/python.exe evaluation/provider_gate.py      # verrou du pipeline sur panne fournisseur
+venv/Scripts/python.exe evaluation/ui_gate.py            # callbacks de l'UI contre un vrai backend (langue, verrou, non-divulgation)
 venv/Scripts/python.exe evaluation/harness.py all        # injection de pannes (phase A `inprocess`, phase B `servers`)
 venv/Scripts/python.exe evaluation/backend_grid.py       # grille HTTP avec fournisseur bouchonné
 venv/Scripts/python.exe evaluation/real_grid.py          # grille HTTP avec appels Claude réels
@@ -66,7 +67,8 @@ payant, seule la recherche vectorielle est mesurée.
 | `test_backend_sim.json` | concurrence, limiteur, isolation, non-divulgation | **simulé** (fournisseur bouchonné, voir la note ci-dessous) |
 | `real_grid.json` | grille fonctionnelle HTTP avec appels Claude réels (latences, tokens, RAM) | mesuré, local |
 | `real_provider_partial.json` | 5 questions réellement générées par Claude (2026-12-24 17:52, latences 7,0–10,0 s, sources paginées, auto-évaluation) et 6 lignes en HTTP 500 qui ont révélé le bug de classification des erreurs enveloppées | mesuré, local, **partiel** (crédits coupés en cours de grille) |
-| `public_validation_<campagne>.json` | contrôles anonymes sur la Space déployée, via Gradio (aucun token) ; `before_deploy` consigne la panne d'origine reproduite sur le sha `81a9a5cf` | mesuré, **production** |
+| `public_validation_<campagne>.json` | contrôles anonymes sur la Space déployée, via Gradio (aucun token) ; `before_deploy` consigne la panne d'origine reproduite sur le sha `81a9a5cf`, `after_deploy` le comportement de la Space corrigée sur le sha `21292739` | mesuré, **production** |
+| `ui_gate.json` | callbacks de l'interface contre un vrai backend : bannière traduite **par le clic sur le bouton de langue** (et pas seulement par `status_line`), envoi verrouillé, aucune réponse inventée | mesuré sur panne **réelle** |
 | `test_boot.json` | `app.py` réel : Gradio public, backend supervisé, `/ready`, relance du backend | mesuré, local |
 | `test_faults.json` | injection de pannes in-processus et serveur | mixte, étiqueté ligne par ligne |
 | `test_autonomy.json` | démarrage à froid, rebuild, index corrompu, double lecture, empreinte disque | mesuré, local |
