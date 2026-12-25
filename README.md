@@ -284,7 +284,7 @@ aux questions d'exemple.
 | `autonomy.py` — autonomie du Space | **9/9** | reconstruction sans index 24,3 s, rechargement de l'index versionné 18,2 s, index corrompu écarté puis reconstruit, deux processus sur le même fichier sans verrou |
 | `backend_grid.py` — grille HTTP | **15/15** | concurrence, limiteur par adresse, isolation de session, 413/422, `/ingest` verrouillé, non-divulgation — **fournisseur bouchonné** |
 | `provider_gate.py` — verrou fournisseur | **10/10** | panne **réelle** (crédits épuisés) : `/ready` 503 avec `provider_kind=billing`, question refusée avant appel payant |
-| `real_grid.py` — grille à appels réels | **6/7** | backend + Claude réels : la seule ligne échouée est `/ready` = 200, impossible sans crédit fournisseur ; le sentier bloqué est mesuré (503 à cause nommée `billing`, question coupée avant l'appel payant, base vectorielle intacte à 69 points) |
+| `real_grid.py` — grille à appels réels | **5/6** (`real_grid.json`) | backend + Claude réels : la seule ligne échouée est `/ready` = 200, impossible sans crédit fournisseur (attendu 301 s) ; le sentier bloqué est mesuré (503 à cause nommée `billing`, question coupée avant l'appel payant, base vectorielle intacte à 69 points) |
 
 ### Génération réellement obtenue de Claude (mesurée le 2026-12-24 à 17:52, avant l'épuisement des crédits)
 
