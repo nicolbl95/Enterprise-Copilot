@@ -135,7 +135,39 @@ def switch(client, endpoint):
 
 
 
+def deployed_revision():
+    """Sha réellement servi par la Space, lu sur l'API publique HF (aucun token)."""
+    try:
+        r = requests.get(f"https://huggingface.co/api/spaces/{SPACE_ID}", timeout=25)
+        return r.json().get("sha"), r.status_code
+    except Exception as exc:  # noqa: BLE001
+        return None, f"{type(exc).__name__}: {str(exc)[:80]}"
+
+
+def deployed_source(path):
+    """Source tel que la Space le sert a sa revision courante — preuve de contenu, pas de foi."""
+    url = f"https://huggingface.co/spaces/{SPACE_ID}/raw/main/{path}"
+    try:
+        r = requests.get(url, timeout=25)
+        return (r.text if r.status_code == 200 else ""), r.status_code
+    except Exception as exc:  # noqa: BLE001
+        return "", f"{type(exc).__name__}: {str(exc)[:80]}"
+
+
 def main():
+    sha, sha_state = deployed_revision()
+    record("la revision deployee est lisible sans token", bool(sha), f"sha={sha} HTTP {sha_state}")
+
+    src, code = deployed_source("interface/gradio_app.py")
+    markers = {
+        "banniere recalculee au clic de langue": "ready, payload = probe_ready()" in src,
+        "causes fournisseur traduites (FR/EN)": "Demo unavailable" in src and "Démonstration indisponible" in src,
+        "verrou d'envoi pilote par la sonde": "interactive=ready" in src,
+        "sidebar fidele a l'implantation": "index manque, est corrompu ou périmé" in src,
+    }
+    record("la Space sert bien le code corrige (contenu de la revision)",
+           all(markers.values()), f"HTTP {code} {len(src)} caracteres markers={markers}")
+
     wake_s, wake_state = wake_up()
     record("la Space publique repond sans token ni session connectee",
            wake_state == 200, f"HTTP {wake_state} apres {wake_s:.1f}s de veille/reprise")
@@ -209,7 +241,8 @@ def main():
            bool(banner) and not banner_leak and ("🛑" in banner or "⏳" in banner),
            f"fuite={banner_leak} extrait={banner[:260]!r}")
 
-    summary = {"space": SPACE_ID, "base": BASE, "wake_seconds": round(wake_s, 1),
+    summary = {"space": SPACE_ID, "base": BASE, "deployed_sha": sha,
+               "wake_seconds": round(wake_s, 1),
                "latency_seconds": [round(l, 1) for l in latencies],
                "median_latency": round(sorted(latencies)[len(latencies) // 2], 1) if latencies else None,
                "max_latency": round(max(latencies), 1) if latencies else None,
