@@ -162,12 +162,13 @@ Contraintes de conception, toutes vérifiées par injection de pannes réelle :
 
 ### Résultats d'injection de pannes
 
-26 scénarios in-processus et 10 scénarios sur de vrais processus uvicorn
+27 scénarios in-processus et 10 scénarios sur de vrais processus uvicorn
 (`evaluation/metrics/test_faults.json`, 37/37) : index absent, index tronqué, index de mauvaise
 dimension, Qdrant Cloud forcé et injoignable, backend mémoire en panne puis recharge de secours
 sur **les deux chemins de classement** (cosine seule et fusion), question hors sujet, évaluateur
 en panne, routeur en panne, 503 transitoire, coupure réseau persistante, 401 réel, Langfuse mort,
-clé API invalide, limites de fréquence, quota du jour avec heure de reprise annoncée, backend tué.
+clé API invalide, clé absente (cause distincte de la révocation), limites de fréquence, quota
+du jour avec heure de reprise annoncée, backend tué.
 
 Les contrôles de panne fournisseur sont obtenus sur **deux pannes réelles et non simulées**
 (`evaluation/provider_gate.py`, sortie `test_provider_gate.json`) :
@@ -341,7 +342,7 @@ passer les 8 passages même sur « recette des crêpes » (mesuré : 8 passages 
 | Suite | Résultat | Ce qui est réellement exercé |
 |---|---|---|
 | `boot.py` — `app.py` réel | **9/9** | interface publique à 23,0 s, pipeline prêt à 16,3 s, backend tué puis relancé en 16,2 s, `/ready` jamais 200 avant la fin du chargement, aucune clé ni traceback dans la page (199 034 caractères analysés) |
-| `ui_gate.py` — interface contre un vrai backend | **15/15** | panne **rejouée** (HTTP 402 renvoyé par `llm_stub.py` à un vrai uvicorn, 0 appel payant) : bannière FR **et** EN, verrou d'envoi maintenu après un clic de langue, câblage Gradio vérifié (`status_md` bien dans les sorties du bouton), réponse affichée sans texte documentaire inventé |
+| `ui_gate.py` — interface contre un vrai backend | **17/17** | panne **rejouée** (HTTP 402 renvoyé par `llm_stub.py` à un vrai uvicorn, 0 appel payant) : bannière FR **et** EN, verrou d'envoi maintenu après un clic de langue, câblage Gradio vérifié (`status_md` bien dans les sorties du bouton), réponse affichée sans texte documentaire inventé, et **deux causes distinctes** pour clé absente et clé révoquée dans les deux langues |
 | `harness.py all` — injections de pannes | **37/37** | Langfuse injoignable, Qdrant Cloud mort, gRPC injoignable, index absent/tronqué, panne du backend mémoire puis recharge sur les deux chemins (cosine et fusion), 401, 429, 529, quota du jour avec heure annoncée, panne enveloppée par LangGraph, backend tué en cours de service, et **masquage des identifiants de compte** dans toute ligne journalisée (motif repris du message 429 réel de Groq, `org_…`/`gsk_…` neutralisés) |
 | `autonomy.py` — autonomie du Space | **10/10** | reconstruction sans index 24,4 s, rechargement de l'index versionné 18,2 s, index corrompu écarté puis reconstruit, deux processus sur le même fichier sans verrou, et **3 questions réellement générées par Groq sur le backend en cours de démarrage** (HTTP 200, `NovaTech.pdf — p. 12` cité, réponse exacte : 36 mois → 28 %) |
 | `backend_grid.py` — grille HTTP | **15/15** | concurrence, limiteur par adresse, isolation de session, 413/422, `/ingest` verrouillé, non-divulgation — **fournisseur bouchonné** |
@@ -493,6 +494,25 @@ Anthropic reste **importable mais désactivé** : `ENABLE_PAID_FALLBACK=false` p
 modèle Anthropic dans les chaînes de secours, aucune dépendance de readiness. `agents/evaluator.py`
 est un script de phase 0 qu'aucune route n'appelle.
 
+### Déployé sur l'espace public — vérifications du 2026-12-25
+
+* **Identité d'arbre prouvée par hash** : `origin/main` = `882e428` (GitHub), `main` du Space =
+  `99e0ad0`, un commit de synchronisation ajouté **par-dessus** `c325998` — aucun force push,
+  aucune réécriture. L'API du Hub liste **74 fichiers**, exactement ceux du dépôt, **aucun
+  chemin en écart et aucun contenu en écart**, l'arbre Git des deux côtés est `2542f7be…`.
+* **`/ready` n'est pas joignable depuis l'extérieur** : un Space `sdk: gradio` n'expose que son
+  port Gradio, et `/ready`, `/health` comme `/api/ready` y renvoient le **HTML** de l'application
+  (mesuré : HTTP 200, `Content-Type: text/html`). La préparation ne se vérifie donc pas par une
+  requête publique sur `/ready` mais par ce que le visiteur voit (voyant + bannière) et par les
+  journaux internes — les chiffres `/ready` de ce document viennent de mesures locales et des logs
+  du conteneur, jamais d'un appel public.
+* **Premier visiteur anonyme sur `99e0ad0`, avant la clé** : refus en **0,49 s**, base
+  documentaire intacte, **aucune** fuite (`gsk_`, `sk-ant`, `Traceback`, `Bearer`, `org_01`), mais
+  la bannière annonçait « la clé API du fournisseur est **invalide ou révoquée** » alors qu'aucune
+  clé n'est installée dans le conteneur. Les deux états ont un code distinct (`key_missing` vs
+  `auth`) depuis ce commit, contrôlé par `harness.py` (cle absente) et `ui_gate.py` (bannière FR
+  et EN) ; l'artefact `public_provider_cause.json` garde la capture avant/après.
+
 ### Quotas gratuits mesurés (2026-12-25, appels réels)
 
 * **100 requêtes et 200 000 tokens par modèle et par « jour »** — les compteurs sont **par
@@ -524,7 +544,10 @@ est un script de phase 0 qu'aucune route n'appelle.
   pas la dernière — promettre 07:00 alors qu'un modèle du rôle répond déjà à 03:40 ferait attendre
   un créneau inutilement.
 * Le code de cause exposé par `/ready` est normalisé (`quota_jour` côté releve local et
-  `quota_day` côté 429 décrivent la même cause pour le visiteur).
+  `quota_day` côté 429 décrivent la même cause pour le visiteur). **Une clé absente n'est pas une
+  clé révoquée** : `key_missing` et `auth` sont deux causes distinctes depuis la mesure publique du
+  2026-12-25 (`metrics/public_provider_cause.json`), parce que le geste de l'opérateur change —
+  installer une variable versus refaire le secret du compte.
 * **Recharge de secours bornée de la base vectorielle** : si une recherche échoue alors que le
   service tournait, l'index est rechargé depuis le fichier versionné (sinon reconstruit depuis le
   PDF), au plus `VECTOR_RECOVERY_MAX_ATTEMPTS=2` fois par processus et jamais à moins de
@@ -551,9 +574,17 @@ reste un levier : à 0 le chemin Qdrant cosine seul de la phase 1 est rejoué à
 `.github/workflows/demo-watch.yml` (cron `30 6 * * 1`, ou déclenchement manuel) exécute
 `evaluation/watchdog.py` : réveil de la Space, une question FR et une question EN avec oracle
 vérifié sur le PDF, contrôle des citations, détection des familles de panne (facturation, quota,
-modèle retiré, clé invalide, réseau, backend absent) et rapport succinct dans le résumé de run.
-**Aucune clé Groq côté client, aucun token Hugging Face, aucun sondage court** — la surveillance
-ne doit pas servir à maintenir artificiellement la Space éveillée.
+modèle retiré, clé absente, clé révoquée, réseau, backend absent) et rapport succinct dans le
+résumé de run. **Aucune clé Groq côté client, aucun token Hugging Face, aucun sondage court** — la
+surveillance ne doit pas servir à maintenir artificiellement la Space éveillée.
+
+Le harnais a été **exécuté réellement** contre la Space déployée (`metrics/watchdog_2026-12-25.json`)
+: 10,4 s au total, reprise de veille 0,4 s, révision `99e0ad0` confirmée sans token, bandeau public
+traduit, et les deux questions **honnêtement en échec** parce qu'aucune clé n'est encore installée
+dans le conteneur. Ce premier run a aussi **cassé le script** — `symptom_of` itérait sur des
+`(regex, drapeaux)` comme s'ils étaient compilés (`AttributeError: 'tuple' object has no attribute
+'search'`), ce qui aurait tué la planification du lundi avant l'écriture du rapport. Réparé, re-joué,
+verdict identique.
 
 ---
 

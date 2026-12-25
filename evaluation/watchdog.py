@@ -28,6 +28,8 @@ sys.path[:0] = [str(HERE)]
 
 import public_probe as probe  # noqa: E402  (reutilise le contrat public reel de la Space)
 
+from provenance import snapshot  # noqa: E402
+
 # Une seule question par langue, prise du jeu a oracle verifie sur le PDF.
 CHECKS = [("certifications FR", "certif FR"), ("patchs EN", "EN patching")]
 # Familles de panne distinguees : le rapport doit dire laquelle, pas seulement « ca marche pas ».
@@ -37,6 +39,9 @@ SYMPTOMS = {
     # famille se reconnait au mot quota lui-meme, dans les deux langues.
     "quota_journalier": (r"quota .*(quotidien|journalier|daily)", re.I),
     "modele_absent": (r"mod[èe]le .*(n'existe plus|indisponible)|model .*(not available|missing)", re.I),
+    # Depuis le code « key_missing » : une cle absente nomme un geste different (installer la
+    # variable) d'une cle revoquee (refaire le secret du compte).
+    "cle_absente": (r"cl[ée] API .*(jamais été configurée)|never configured", re.I),
     "cle_invalide": (r"cl[ée] API .*(invalide|révoquée)|invalid or revoked|authentication", re.I),
     "reseau": (r"joindre le fournisseur|unable to reach|Connection|timed out|timeout", re.I),
     "backend_absent": (r"HTTP Error 5\d\d|status code: 5\d\d|500 Server Error", re.I),
@@ -47,8 +52,8 @@ SYMPTOMS = {
 
 
 def symptom_of(text):
-    for name, pattern in SYMPTOMS.items():
-        if pattern.search(text or ""):
+    for name, (pattern, flags) in SYMPTOMS.items():
+        if re.search(pattern, text or "", flags):
             return name
     return None
 
@@ -56,6 +61,8 @@ def symptom_of(text):
 def main():
     started = time.time()
     report = {"space": probe.SPACE_ID, "checked_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+              "provenance": {**snapshot(HERE.parent, provider_calls=0),
+                             "mesure": "visiteur anonyme sur l'espace public, aucun token"},
               "controls": []}
 
     def add(name, ok, detail=""):

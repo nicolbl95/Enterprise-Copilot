@@ -147,8 +147,10 @@ def role_models(kind: str) -> List[str]:
 def api_key_for(provider: str) -> str:
     key = os.getenv("GROQ_API_KEY" if provider == "groq" else "ANTHROPIC_API_KEY", "")
     if not key:
+        # Code distinct de « auth » : une cle qu'on a jamais installee n'est pas une cle revoquee,
+        # et le visiteur comme l'operateur doivent lire la cause vraie.
         raise LLMError(f"{provider.upper()}_API_KEY absente de l'environnement du conteneur",
-                       status=None, code="auth", kind="permanent",
+                       status=None, code="key_missing", kind="permanent",
                        meaning=f"cle {provider} absente du conteneur", provider=provider)
     return key
 
@@ -670,7 +672,7 @@ def complete(request_id: str, kind: str, *, system: str = "", prompt: str = "",
                 log().warning(f"[{request_id}] {kind}: modele {candidate} retire de la liste "
                               f"fournisseur, bascule sur le secours gratuit")
                 continue
-            if exc.code in ("auth", "billing", "forbidden", "budget"):
+            if exc.code in ("auth", "key_missing", "billing", "forbidden", "budget"):
                 raise
             if exc.code in ("quota_day", "quota_jour", "quota_tokens"):
                 _ledger.block_day(candidate, exc.retry_after or _seconds_to_midnight(),

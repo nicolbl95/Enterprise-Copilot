@@ -75,6 +75,7 @@ PROVIDER_CAUSES = {
     "fr": {
         "billing": "les crédits payants du fournisseur d'IA côté serveur sont épuisés",
         "auth": "la clé API du fournisseur d'IA côté serveur est invalide ou révoquée",
+        "key_missing": "la clé API du fournisseur d'IA n'a jamais été configurée côté serveur",
         "forbidden": "le compte du fournisseur d'IA côté serveur n'a pas accès à ce modèle",
         "model_missing": "le modèle demandé n'existe plus chez le fournisseur côté serveur",
         "quota_day": "le quota gratuit quotidien du fournisseur d'IA est épuisé",
@@ -91,6 +92,7 @@ PROVIDER_CAUSES = {
     "en": {
         "billing": "the paid AI provider credits on the server side are exhausted",
         "auth": "the AI provider API key on the server side is invalid or revoked",
+        "key_missing": "the AI provider API key was never configured on the server side",
         "forbidden": "the provider account on the server side cannot access this model",
         "model_missing": "the requested model no longer exists at the server-side provider",
         "quota_day": "the provider's free daily quota is exhausted",
@@ -520,7 +522,8 @@ async def chat(request: ChatRequest, http_request: Request):
         # un « erreur interne » 500 qui ferait chercher le bug de ce cote-ci.
         details = llm.classify_llm_error(exc)
         if details.get("provider_error") or details["code"] in (
-                "auth", "forbidden", "model_missing", "billing", "rate_limit", "quota_day",
+                "auth", "key_missing", "forbidden", "model_missing", "billing", "rate_limit",
+                "quota_day",
                 "network", "upstream", "empty", "budget", "blocked"):
             code, detail = 502, ui["llm"]
         elif "VectorStoreError" in type(exc).__name__:

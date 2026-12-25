@@ -25,6 +25,7 @@ PROJECT = HERE.parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import llm_stub  # noqa: E402
 import netkit  # noqa: E402
+from provenance import snapshot  # noqa: E402
 TEST_PY = Path(os.getenv("TEST_PYTHON", sys.executable))
 PORT = int(os.getenv("TEST_API_PORT", "0")) or netkit.free_port()
 STUB_PORT = netkit.free_port()
@@ -124,6 +125,21 @@ try:
                needle in banner and "Initialisation" not in banner and "starting" not in banner,
                banner[:200])
 
+    # Une cle qu'on n'a jamais installee n'est pas une cle revoquee : les deux causes doivent
+    # rester distinctes cote visiteur, sinon la banniere envoie l'operateur verifier le mauvais
+    # compte (constate sur la Space deployee a 99e0ad0, avant le code « key_missing »).
+    for lang, (missing, revoked) in (
+            ("fr", ("n'a jamais été configurée", "invalide ou révoquée")),
+            ("en", ("never configured", "invalid or revoked"))):
+        text_missing = ui_app.status_line(ui_app.TEXTS[lang], lang, False,
+                                          dict(ready_payload, provider_kind="key_missing"))
+        text_revoked = ui_app.status_line(ui_app.TEXTS[lang], lang, False,
+                                          dict(ready_payload, provider_kind="auth"))
+        record(f"banniere [{lang}] : cle absente et cle revoquee sont deux causes distinctes",
+               missing in text_missing and revoked not in text_missing
+               and revoked in text_revoked and missing not in text_revoked,
+               {"absente": text_missing[:130], "revoquee": text_revoked[:130]})
+
     outputs = ui_app.check_readiness("fr")
     status_md = outputs[0]
     textbox = outputs[1]
@@ -185,6 +201,10 @@ finally:
 passed = sum(1 for r in results if r["ok"])
 print(f"\n=========== {passed}/{len(results)} CONTROLES INTERFACE ===========")
 (HERE / "metrics" / "ui_gate.json").write_text(
-    __import__("json").dumps({"passed": passed, "total": len(results), "results": results},
-                             indent=2, ensure_ascii=False), encoding="utf-8")
+    _json.dumps({"passed": passed, "total": len(results),
+                 "provenance": snapshot(HERE.parent, provider_calls=0,
+                                        fournisseur="panne rejouee par llm_stub.py (HTTP 402 a "
+                                                   "l'application, aucun appel payant)"),
+                 "results": results},
+                indent=2, ensure_ascii=False), encoding="utf-8")
 sys.exit(0 if passed == len(results) else 1)

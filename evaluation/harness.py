@@ -478,8 +478,11 @@ def run_inprocess_checks(vs_module):
     finally:
         os.environ["GROQ_API_KEY"] = saved_key
     info = llm_core.classify_llm_error(err) if err else {}
-    record("cle absente du conteneur -> erreur classee AVANT appel reseau (0 requete sortante)",
-           err is not None and info.get("code") == "auth" and len(llm_stub.calls()) == 0,
+    # Cause distincte de « auth » (401 fournisseur) : l'absence de cle ne doit pas etre
+    # annoncee comme une revocation, sinon l'operateur verifierait le mauvais compte.
+    record("cle absente du conteneur -> cause « key_missing » distincte du 401, classee AVANT appel reseau",
+           err is not None and info.get("code") == "key_missing"
+           and info.get("retryable") is False and len(llm_stub.calls()) == 0,
            f"code={info.get('code')} meaning={info.get('meaning')!r} appels={len(llm_stub.calls())}")
 
     # --- 12c. message du fournisseur -> identifiants de compte masques avant journalisation.

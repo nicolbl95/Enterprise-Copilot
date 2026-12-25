@@ -528,6 +528,7 @@ BLOCKED_REASONS = {
     "fr": {
         "billing": "les crédits payants du fournisseur sont épuisés",
         "auth": "la clé API du fournisseur est invalide ou révoquée",
+        "key_missing": "la clé API du fournisseur n'a jamais été configurée dans le conteneur",
         "forbidden": "le fournisseur refuse l'accès à ce modèle",
         "model_missing": "le modèle configuré n'existe pas pour cette clé",
         "quota_day": "le quota gratuit quotidien du fournisseur est épuisé",
@@ -542,6 +543,7 @@ BLOCKED_REASONS = {
     "en": {
         "billing": "the paid provider credits are exhausted",
         "auth": "the provider API key is invalid or revoked",
+        "key_missing": "the provider API key was never configured in this container",
         "forbidden": "the provider refuses access to this model",
         "model_missing": "the configured model does not exist for this key",
         "quota_day": "the provider's free daily quota is exhausted",
