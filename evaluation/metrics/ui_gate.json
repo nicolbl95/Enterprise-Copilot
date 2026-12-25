@@ -1,11 +1,11 @@
 {
-  "passed": 17,
-  "total": 17,
+  "passed": 19,
+  "total": 19,
   "provenance": {
-    "git_sha": "c4f584e",
+    "git_sha": "a0fde55",
     "tree": "arbre modifie",
     "drift": [],
-    "utc": "2026-12-25T21:17:42Z",
+    "utc": "2026-12-25T21:25:28Z",
     "python": "3.14.6",
     "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
     "provider_calls": 0,
@@ -43,9 +43,19 @@
       "detail": "{'absente': \"🛑 **Démonstration indisponible** — la clé API du fournisseur n'a jamais été configurée dans le conteneur. La base documentaire res\", 'revoquee': '🛑 **Démonstration indisponible** — la clé API du fournisseur est invalide ou révoquée. La base documentaire reste chargée, mais au'}"
     },
     {
+      "label": "banniere [fr] : la cle absente nomme le geste operateur (Variables), pas une revocation de compte",
+      "ok": true,
+      "detail": " être générée sans clé. Le geste est celui de l'opérateur : ajouter la clé du fournisseur dans les Variables du déploiement, puis laisser le service redémarrer."
+    },
+    {
       "label": "banniere [en] : cle absente et cle revoquee sont deux causes distinctes",
       "ok": true,
       "detail": "{'absente': '🛑 **Demo unavailable** — the provider API key was never configured in this container. The knowledge base stays loaded, but no answ', 'revoquee': '🛑 **Demo unavailable** — the provider API key is invalid or revoked. The knowledge base stays loaded, but no answer can be generat'}"
+    },
+    {
+      "label": "banniere [en] : la cle absente nomme le geste operateur (Variables), pas une revocation de compte",
+      "ok": true,
+      "detail": " loaded, but no answer can be generated without a key. This is an operator action: add the provider key to the deployment Variables and let the service restart."
     },
     {
       "label": "zone de saisie et bouton desactives tant que le generateur est hors service",
