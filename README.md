@@ -342,7 +342,7 @@ passer les 8 passages même sur « recette des crêpes » (mesuré : 8 passages 
 | Suite | Résultat | Ce qui est réellement exercé |
 |---|---|---|
 | `boot.py` — `app.py` réel | **9/9** | interface publique à 23,0 s, pipeline prêt à 16,3 s, backend tué puis relancé en 16,2 s, `/ready` jamais 200 avant la fin du chargement, aucune clé ni traceback dans la page (199 034 caractères analysés) |
-| `ui_gate.py` — interface contre un vrai backend | **17/17** | panne **rejouée** (HTTP 402 renvoyé par `llm_stub.py` à un vrai uvicorn, 0 appel payant) : bannière FR **et** EN, verrou d'envoi maintenu après un clic de langue, câblage Gradio vérifié (`status_md` bien dans les sorties du bouton), réponse affichée sans texte documentaire inventé, et **deux causes distinctes** pour clé absente et clé révoquée dans les deux langues |
+| `ui_gate.py` — interface contre un vrai backend | **19/19** | panne **rejouée** (HTTP 402 renvoyé par `llm_stub.py` à un vrai uvicorn, 0 appel payant) : bannière FR **et** EN, verrou d'envoi maintenu après un clic de langue, câblage Gradio vérifié (`status_md` bien dans les sorties du bouton), réponse affichée sans texte documentaire inventé, et **deux causes distinctes** pour clé absente et clé révoquée dans les deux langues, chacune avec le geste opérateur qui la nomme |
 | `harness.py all` — injections de pannes | **37/37** | Langfuse injoignable, Qdrant Cloud mort, gRPC injoignable, index absent/tronqué, panne du backend mémoire puis recharge sur les deux chemins (cosine et fusion), 401, 429, 529, quota du jour avec heure annoncée, panne enveloppée par LangGraph, backend tué en cours de service, et **masquage des identifiants de compte** dans toute ligne journalisée (motif repris du message 429 réel de Groq, `org_…`/`gsk_…` neutralisés) |
 | `autonomy.py` — autonomie du Space | **10/10** | reconstruction sans index 24,4 s, rechargement de l'index versionné 18,2 s, index corrompu écarté puis reconstruit, deux processus sur le même fichier sans verrou, et **3 questions réellement générées par Groq sur le backend en cours de démarrage** (HTTP 200, `NovaTech.pdf — p. 12` cité, réponse exacte : 36 mois → 28 %) |
 | `backend_grid.py` — grille HTTP | **15/15** | concurrence, limiteur par adresse, isolation de session, 413/422, `/ingest` verrouillé, non-divulgation — **fournisseur bouchonné** |
@@ -511,7 +511,13 @@ est un script de phase 0 qu'aucune route n'appelle.
   la bannière annonçait « la clé API du fournisseur est **invalide ou révoquée** » alors qu'aucune
   clé n'est installée dans le conteneur. Les deux états ont un code distinct (`key_missing` vs
   `auth`) depuis ce commit, contrôlé par `harness.py` (cle absente) et `ui_gate.py` (bannière FR
-  et EN) ; l'artefact `public_provider_cause.json` garde la capture avant/après.
+  et EN).
+* **Même visiteur sur `533603e`, après le correctif** : refus en **0,64 s**, base documentaire
+  intacte, **aucune** fuite, et la bannière dit « la clé API du fournisseur **n'a jamais été
+  configurée dans le conteneur** » — la cause vraie. La phrase de reprise nomme le geste attendu
+  (ajouter la clé dans les **Variables du déploiement**) au lieu de demander de « rétablir le
+  compte » : une variable manquante et un secret révoqué ne se réparent pas de la même façon.
+  L'artefact `public_provider_cause.json` garde la paire avant/après.
 
 ### Quotas gratuits mesurés (2026-12-25, appels réels)
 
@@ -547,7 +553,8 @@ est un script de phase 0 qu'aucune route n'appelle.
   `quota_day` côté 429 décrivent la même cause pour le visiteur). **Une clé absente n'est pas une
   clé révoquée** : `key_missing` et `auth` sont deux causes distinctes depuis la mesure publique du
   2026-12-25 (`metrics/public_provider_cause.json`), parce que le geste de l'opérateur change —
-  installer une variable versus refaire le secret du compte.
+  ajouter une variable au déploiement versus refaire le secret du compte — et la bannière le dit
+  dans les deux langues.
 * **Recharge de secours bornée de la base vectorielle** : si une recherche échoue alors que le
   service tournait, l'index est rechargé depuis le fichier versionné (sinon reconstruit depuis le
   PDF), au plus `VECTOR_RECOVERY_MAX_ATTEMPTS=2` fois par processus et jamais à moins de

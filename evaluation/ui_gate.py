@@ -135,10 +135,16 @@ try:
                                           dict(ready_payload, provider_kind="key_missing"))
         text_revoked = ui_app.status_line(ui_app.TEXTS[lang], lang, False,
                                           dict(ready_payload, provider_kind="auth"))
+        guidance = {"fr": "Variables du déploiement", "en": "deployment Variables"}[lang]
         record(f"banniere [{lang}] : cle absente et cle revoquee sont deux causes distinctes",
                missing in text_missing and revoked not in text_missing
                and revoked in text_revoked and missing not in text_revoked,
                {"absente": text_missing[:130], "revoquee": text_revoked[:130]})
+        record(f"banniere [{lang}] : la cle absente nomme le geste operateur (Variables), "
+               f"pas une revocation de compte",
+               guidance in text_missing and "rétablir le compte" not in text_missing
+               and "restore the account" not in text_missing,
+               text_missing[-160:])
 
     outputs = ui_app.check_readiness("fr")
     status_md = outputs[0]
@@ -202,7 +208,10 @@ passed = sum(1 for r in results if r["ok"])
 print(f"\n=========== {passed}/{len(results)} CONTROLES INTERFACE ===========")
 (HERE / "metrics" / "ui_gate.json").write_text(
     _json.dumps({"passed": passed, "total": len(results),
-                 "provenance": snapshot(HERE.parent, provider_calls=0,
+                 "provenance": snapshot(HERE.parent,
+                                        driving=("interface/gradio_app.py", "api/routes/chat.py",
+                                                 "core/llm.py"),
+                                        provider_calls=0,
                                         fournisseur="panne rejouee par llm_stub.py (HTTP 402 a "
                                                    "l'application, aucun appel payant)"),
                  "results": results},

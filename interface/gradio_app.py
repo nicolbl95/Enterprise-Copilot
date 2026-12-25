@@ -556,6 +556,27 @@ BLOCKED_REASONS = {
 }
 
 
+# La cause dicte le geste : « retablir le compte » n'est pas ce qu'on attend quand la variable
+# n'a jamais ete installee. Deux bannieres, deux instructions operateur differentes.
+BLOCKED_GUIDANCE = {
+    "fr": {
+        "key_missing": (
+            "🛑 **Démonstration indisponible** — {reason}. La base documentaire reste chargée, "
+            "mais aucune réponse ne peut être générée sans clé. Le geste est celui de "
+            "l'opérateur : ajouter la clé du fournisseur dans les Variables du déploiement, "
+            "puis laisser le service redémarrer."
+        ),
+    },
+    "en": {
+        "key_missing": (
+            "🛑 **Demo unavailable** — {reason}. The knowledge base stays loaded, but no answer "
+            "can be generated without a key. This is an operator action: add the provider key to "
+            "the deployment Variables and let the service restart."
+        ),
+    },
+}
+
+
 def status_line(ui, lang: str, ready: bool, payload: Dict[str, Any]) -> str:
     """Bannière d'état : vert si opérationnel, rouge si le fournisseur est hors service,
     sinon « initialisation ». Annoncer une initialisation qui n'aboutira jamais enverrait
@@ -575,7 +596,7 @@ def status_line(ui, lang: str, ready: bool, payload: Dict[str, Any]) -> str:
         stamp = payload.get("provider_resumes_at")
         if isinstance(stamp, str) and len(stamp) >= 16:
             reason += reasons["resumes"].format(time=stamp[11:16])
-        return ui["blocked"].format(reason=reason)
+        return BLOCKED_GUIDANCE.get(lang, {}).get(kind, ui["blocked"]).format(reason=reason)
     return ui["initializing"]
 
 
