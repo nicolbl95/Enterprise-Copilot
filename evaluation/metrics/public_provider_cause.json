@@ -1,11 +1,10 @@
 {
   "provenance": {
-    "git_sha": "c4f584e",
-    "tree": "arbre modifie",
+    "git_sha": "35b371b",
+    "tree": "propre",
     "drift": [],
-    "utc": "2026-12-25T21:10:59Z",
+    "utc": "2026-12-25T21:27:55Z",
     "python": "3.14.6",
-    "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
     "provider_calls": 0,
     "mesure": "boutique publique Gradio, visiteur anonyme, aucun token"
   },
@@ -25,6 +24,16 @@
       "question": "Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?",
       "delai_s": 0.64,
       "banniere_visiteur": "🛑 **Démonstration indisponible** — la clé API du fournisseur n'a jamais été configurée dans le conteneur. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requêtes. Ce n'est pas résolvable en réessayant : l'opérateur doit rétablir le compte.",
+      "cause_annoncee": "key_missing",
+      "cause_reelle": "aucune variable GROQ_API_KEY dans le conteneur du Space",
+      "constat": "cause vraie affichee : l'absence de cle est nommee comme telle",
+      "fuites_detectees": []
+    },
+    {
+      "revision_servie": "9bfd49323940c0248c87033b40631b47fcc84eaa",
+      "question": "Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?",
+      "delai_s": 0.53,
+      "banniere_visiteur": "🛑 **Démonstration indisponible** — la clé API du fournisseur n'a jamais été configurée dans le conteneur. La base documentaire reste chargée, mais aucune réponse ne peut être générée sans clé. Le geste est celui de l'opérateur : ajouter la clé du fournisseur dans les Variables du déploiement, puis laisser le service redémarrer.",
       "cause_annoncee": "key_missing",
       "cause_reelle": "aucune variable GROQ_API_KEY dans le conteneur du Space",
       "constat": "cause vraie affichee : l'absence de cle est nommee comme telle",

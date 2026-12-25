@@ -1,14 +1,13 @@
 {
  "space": "nicolbl95/enterprise-knowledge-copilot",
- "checked_at_utc": "2026-12-25T21:02:05Z",
+ "checked_at_utc": "2026-12-25T21:28:19Z",
  "provenance": {
-  "git_sha": "882e428",
+  "git_sha": "35b371b",
   "tree": "arbre modifie",
-  "drift": [
-   "core/llm.py"
-  ],
-  "utc": "2026-12-25T21:02:05Z",
+  "drift": [],
+  "utc": "2026-12-25T21:28:19Z",
   "python": "3.14.6",
+  "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
   "provider_calls": 0,
   "mesure": "visiteur anonyme sur l'espace public, aucun token"
  },
@@ -16,12 +15,12 @@
   {
    "name": "revision deployee lisible sans token",
    "ok": true,
-   "detail": "sha=99e0ad044ad7b198df8ebded5aa5f8e331d74a57 HTTP 200"
+   "detail": "sha=9bfd49323940c0248c87033b40631b47fcc84eaa HTTP 200"
   },
   {
    "name": "page publique repond sans token",
    "ok": true,
-   "detail": "HTTP 200 apres 0.5s"
+   "detail": "HTTP 200 apres 0.4s"
   },
   {
    "name": "endpoint de chat expose publiquement",
@@ -31,41 +30,41 @@
   {
    "name": "question certifications FR -> reponse citee, sans trace interne",
    "ok": false,
-   "detail": "0.5s cite=False panne_detectee=cle_invalide fuite=[] fait_verifie=False extrait=\"🛑 **Démonstration indisponible** — la clé API du fournisseur est invalide ou révoquée. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requêtes. Ce n'est pa\""
+   "detail": "0.5s cite=False panne_detectee=cle_absente fuite=[] fait_verifie=False extrait=\"🛑 **Démonstration indisponible** — la clé API du fournisseur n'a jamais été configurée dans le conteneur. La base documentaire reste chargée, mais aucune réponse ne peut être générée sans clé. Le geste est celui de l'opé\""
   },
   {
    "name": "question patchs EN -> reponse citee, sans trace interne",
    "ok": false,
-   "detail": "0.5s cite=False panne_detectee=cle_invalide fuite=[] fait_verifie=False extrait='🛑 **Demo unavailable** — the provider API key is invalid or revoked. The knowledge base stays loaded, but no answer can be generated while the provider rejects requests. Retrying will not help: the operator must restore '"
+   "detail": "0.4s cite=False panne_detectee=cle_absente fuite=[] fait_verifie=False extrait='🛑 **Demo unavailable** — the provider API key was never configured in this container. The knowledge base stays loaded, but no answer can be generated without a key. This is an operator action: add the provider key to the'"
   },
   {
    "name": "voyant public sans trace interne",
    "ok": true,
-   "detail": "🛑 **Demo unavailable** — the provider API key is invalid or revoked. The knowledge base stays loaded, but no answer can be generated while the provider rejects requests. Retrying w"
+   "detail": "🛑 **Demo unavailable** — the provider API key was never configured in this container. The knowledge base stays loaded, but no answer can be generated without a key. This is an oper"
   }
  ],
- "deployed_sha": "99e0ad044ad7b198df8ebded5aa5f8e331d74a57",
- "wake_seconds": 0.5,
+ "deployed_sha": "9bfd49323940c0248c87033b40631b47fcc84eaa",
+ "wake_seconds": 0.4,
  "answers": {
   "certifications FR": {
    "seconds": 0.5,
    "cited": false,
    "oracle_hit": false,
-   "symptom": "cle_invalide",
-   "excerpt": "🛑 **Démonstration indisponible** — la clé API du fournisseur est invalide ou révoquée. La base documentaire reste chargée, mais aucune réponse ne peut être générée tant que le fournisseur refuse les requêtes. Ce n'est pas résolvable en réessayant : l'opérateur doit rétablir le compte."
+   "symptom": "cle_absente",
+   "excerpt": "🛑 **Démonstration indisponible** — la clé API du fournisseur n'a jamais été configurée dans le conteneur. La base documentaire reste chargée, mais aucune réponse ne peut être générée sans clé. Le geste est celui de l'opérateur : ajouter la clé du fournisseur dans les Variables du déploiement, puis laisser le service redémarrer."
   },
   "patchs EN": {
-   "seconds": 0.5,
+   "seconds": 0.4,
    "cited": false,
    "oracle_hit": false,
-   "symptom": "cle_invalide",
-   "excerpt": "🛑 **Demo unavailable** — the provider API key is invalid or revoked. The knowledge base stays loaded, but no answer can be generated while the provider rejects requests. Retrying will not help: the operator must restore the account."
+   "symptom": "cle_absente",
+   "excerpt": "🛑 **Demo unavailable** — the provider API key was never configured in this container. The knowledge base stays loaded, but no answer can be generated without a key. This is an operator action: add the provider key to the deployment Variables and let the service restart."
   }
  },
- "public_banner": "🛑 **Demo unavailable** — the provider API key is invalid or revoked. The knowledge base stays loaded, but no answer can be generated while the provider rejects requests. Retrying will not help: the operator must restore the account.",
+ "public_banner": "🛑 **Demo unavailable** — the provider API key was never configured in this container. The knowledge base stays loaded, but no answer can be generated without a key. This is an operator action: add the provider key to the deployment Variables and let the service restart.",
  "median_latency": 0.5,
  "passed": 4,
  "total": 6,
  "verdict": " controles en echec : question certifications FR -> reponse citee, sans trace interne; question patchs EN -> reponse citee, sans trace interne",
- "duration_seconds": 9.6
+ "duration_seconds": 8.5
 }

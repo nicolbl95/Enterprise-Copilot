@@ -590,8 +590,15 @@ Le harnais a été **exécuté réellement** contre la Space déployée (`metric
 traduit, et les deux questions **honnêtement en échec** parce qu'aucune clé n'est encore installée
 dans le conteneur. Ce premier run a aussi **cassé le script** — `symptom_of` itérait sur des
 `(regex, drapeaux)` comme s'ils étaient compilés (`AttributeError: 'tuple' object has no attribute
-'search'`), ce qui aurait tué la planification du lundi avant l'écriture du rapport. Réparé, re-joué,
-verdict identique.
+'search'`), ce qui aurait tué la planification du lundi avant l'écriture du rapport. Réparé, re-joué
+sur `9bfd493` : 8,5 s, **4/6**, et la panne est désormais classée `cle_absente` (et non plus
+`cle_invalide`) dans les deux langues — la veille nomme la cause vraie.
+
+Le workflow lui-même a été **exécuté sur GitHub Actions** (run `51850554584`, déclenchement manuel
+du 2026-12-25) : `actions/checkout` + Python 3.12 + deux dépendances, sonde anonyme depuis les
+runners GitHub, 6,4 s, révision `9bfd493` lue **sans aucun token**, mêmes 2 KO, artifact
+`watchdog-*.json` conservé, job rouge — c'est le comportement attendu tant que la clé n'est pas
+dans le conteneur, et la preuve que le circuit de veille fonctionne sans secret ni dépense.
 
 ---
 
