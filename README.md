@@ -549,6 +549,10 @@ est un script de phase 0 qu'aucune route n'appelle.
   c'est la **première** fenêtre libre de la chaîne qui est annoncée (`core/llm.py:next_release`),
   pas la dernière — promettre 07:00 alors qu'un modèle du rôle répond déjà à 03:40 ferait attendre
   un créneau inutilement.
+* **Campagne publique coupée à la panne définitive** : `public_probe.py` s'arrête à la première
+  réponse portant une cause qui ne se règle pas en réessayant, et consigne `campagne:
+  "interrompue"` avec le compte des questions posées. Mesuré le 2026-12-25 sur `367489b` :
+  **1 question puis arrêt** (`metrics/public_validation_cle-absente.json`), 0 appel fournisseur.
 * Le code de cause exposé par `/ready` est normalisé (`quota_jour` côté releve local et
   `quota_day` côté 429 décrivent la même cause pour le visiteur). **Une clé absente n'est pas une
   clé révoquée** : `key_missing` et `auth` sont deux causes distinctes depuis la mesure publique du

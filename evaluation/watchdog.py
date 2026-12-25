@@ -32,30 +32,10 @@ from provenance import snapshot  # noqa: E402
 
 # Une seule question par langue, prise du jeu a oracle verifie sur le PDF.
 CHECKS = [("certifications FR", "certif FR"), ("patchs EN", "EN patching")]
-# Familles de panne distinguees : le rapport doit dire laquelle, pas seulement « ca marche pas ».
-SYMPTOMS = {
-    "facturation": (r"cr[ée]dits? .*(épuis|exhaust)|credit balance|paid provider", re.I),
-    # L'heure de reprise n'est plus formule « minuit » (compteurs glissants mesures), donc la
-    # famille se reconnait au mot quota lui-meme, dans les deux langues.
-    "quota_journalier": (r"quota .*(quotidien|journalier|daily)", re.I),
-    "modele_absent": (r"mod[èe]le .*(n'existe plus|indisponible)|model .*(not available|missing)", re.I),
-    # Depuis le code « key_missing » : une cle absente nomme un geste different (installer la
-    # variable) d'une cle revoquee (refaire le secret du compte).
-    "cle_absente": (r"cl[ée] API .*(jamais été configurée)|never configured", re.I),
-    "cle_invalide": (r"cl[ée] API .*(invalide|révoquée)|invalid or revoked|authentication", re.I),
-    "reseau": (r"joindre le fournisseur|unable to reach|Connection|timed out|timeout", re.I),
-    "backend_absent": (r"HTTP Error 5\d\d|status code: 5\d\d|500 Server Error", re.I),
-    # Pas une panne du service mais une degradation de preuve : la reponse vient du fallback web,
-    # donc elle n'a plus ete vérifiée contre le PDF. La veille doit le dire, pas le compter OK.
-    "reponse_hors_pdf": (r"Web \(DuckDuckGo\)", re.I),
-}
-
-
-def symptom_of(text):
-    for name, (pattern, flags) in SYMPTOMS.items():
-        if re.search(pattern, text or "", flags):
-            return name
-    return None
+# Une seule classification pour la veille et pour la campagne : le bandeau public se lit
+# exactement de la meme maniere des deux cotes, sinon deux rapports pourraient dire deux
+# choses differentes de la meme panne.
+symptom_of = probe.symptom_of
 
 
 def main():

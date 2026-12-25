@@ -1,11 +1,11 @@
 {
  "space": "nicolbl95/enterprise-knowledge-copilot",
- "checked_at_utc": "2026-12-25T21:28:19Z",
+ "checked_at_utc": "2026-12-25T21:33:35Z",
  "provenance": {
-  "git_sha": "35b371b",
+  "git_sha": "1532dec",
   "tree": "arbre modifie",
   "drift": [],
-  "utc": "2026-12-25T21:28:19Z",
+  "utc": "2026-12-25T21:33:35Z",
   "python": "3.14.6",
   "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
   "provider_calls": 0,
@@ -15,12 +15,12 @@
   {
    "name": "revision deployee lisible sans token",
    "ok": true,
-   "detail": "sha=9bfd49323940c0248c87033b40631b47fcc84eaa HTTP 200"
+   "detail": "sha=367489ba1523093f43bd44e9819e095d21764d2d HTTP 200"
   },
   {
    "name": "page publique repond sans token",
    "ok": true,
-   "detail": "HTTP 200 apres 0.4s"
+   "detail": "HTTP 200 apres 0.5s"
   },
   {
    "name": "endpoint de chat expose publiquement",
@@ -43,8 +43,8 @@
    "detail": "🛑 **Demo unavailable** — the provider API key was never configured in this container. The knowledge base stays loaded, but no answer can be generated without a key. This is an oper"
   }
  ],
- "deployed_sha": "9bfd49323940c0248c87033b40631b47fcc84eaa",
- "wake_seconds": 0.4,
+ "deployed_sha": "367489ba1523093f43bd44e9819e095d21764d2d",
+ "wake_seconds": 0.5,
  "answers": {
   "certifications FR": {
    "seconds": 0.5,
@@ -66,5 +66,5 @@
  "passed": 4,
  "total": 6,
  "verdict": " controles en echec : question certifications FR -> reponse citee, sans trace interne; question patchs EN -> reponse citee, sans trace interne",
- "duration_seconds": 8.5
+ "duration_seconds": 8.8
 }

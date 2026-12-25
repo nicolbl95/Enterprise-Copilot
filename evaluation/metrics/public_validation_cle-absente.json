@@ -1,0 +1,84 @@
+{
+ "results": [
+  {
+   "name": "la revision deployee est lisible sans token",
+   "pass": true,
+   "detail": "sha=367489ba1523093f43bd44e9819e095d21764d2d HTTP 200"
+  },
+  {
+   "name": "la Space sert bien le code corrige (contenu de la revision)",
+   "pass": true,
+   "detail": "HTTP 200 30942 caracteres markers={'banniere recalculee au clic de langue': True, 'causes fournisseur traduites (FR/EN)': True, \"verrou d'envoi pilote par la sonde\": True, \"sidebar fidele a l'implantation\": True, 'heure de reprise seulement si annoncee': True}"
+  },
+  {
+   "name": "la Space sert l'abstraction Groq et l'etiquette de source web non verifiee",
+   "pass": true,
+   "detail": "llm=HTTP 200 (46013 c) orchestrator=HTTP 200 (21345 c)"
+  },
+  {
+   "name": "la Space publique repond sans token ni session connectee",
+   "pass": true,
+   "detail": "HTTP 200 apres 0.3s de veille/reprise"
+  },
+  {
+   "name": "l'evenement de chat est exposé par l'interface publique",
+   "pass": true,
+   "detail": "endpoints=['/check_readiness', '/check_readiness_1', '/clear_conversation', '/lambda', '/lambda_1', '/lambda_2', '/lambda_3', '/lambda_4', '/lambda_5', '/lambda_6', '/respond', '/respond_1']"
+  },
+  {
+   "name": "les boutons de langue sont atteignables sans authentification",
+   "pass": true,
+   "detail": "switchers={'fr': '/lambda_5', 'en': '/lambda_6'}"
+  },
+  {
+   "name": "certif FR: reponse generee avec source paginee, sans trace interne",
+   "pass": false,
+   "detail": "0.5s cite=False source_web=False fait_verifie=False langue_ok=True panne_detectee=cle_absente reprise=None fuite=[] extrait=\"🛑 **Démonstration indisponible** — la clé API du fournisseur n'a jamais été configurée dans le conteneur. La base documentaire reste chargée, mais aucune réponse ne peut être générée sans clé. Le geste est celui de l'opérateur : ajouter la clé du fournisseur dans les Variables du déploiement, puis l\""
+  },
+  {
+   "name": "campagne interrompue avant epuisement du quota",
+   "pass": false,
+   "detail": "cause fatale « cle_absente » a certif FR : 1 question(s) posee(s), causes={'certif FR': 'cle_absente'}"
+  }
+ ],
+ "summary": {
+  "space": "nicolbl95/enterprise-knowledge-copilot",
+  "base": "https://nicolbl95-enterprise-knowledge-copilot.hf.space",
+  "deployed_sha": "367489ba1523093f43bd44e9819e095d21764d2d",
+  "campagne": "interrompue",
+  "auth_mode": "anonyme, aucun token",
+  "questions_posees": 1,
+  "asked": [
+   "certif FR"
+  ],
+  "causes_par_question": {
+   "certif FR": "cle_absente"
+  },
+  "facts_lit_taux": "0/1",
+  "reponses_du_web": [],
+  "blocked": [
+   "certif FR"
+  ],
+  "wake_seconds": 0.3,
+  "latency_seconds": [
+   0.5
+  ],
+  "language_switchers": {
+   "fr": "/lambda_5",
+   "en": "/lambda_6"
+  },
+  "provenance": {
+   "git_sha": "1532dec",
+   "tree": "arbre modifie",
+   "drift": [],
+   "utc": "2026-12-25T21:34:24Z",
+   "python": "3.14.6",
+   "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
+   "provider_calls": 0,
+   "mesure": "visiteur anonyme sur l'espace public, aucun token",
+   "appels_fournisseur": "consommes cote Space, non mesurables depuis l'exterieur"
+  },
+  "passed": 6,
+  "total": 8
+ }
+}

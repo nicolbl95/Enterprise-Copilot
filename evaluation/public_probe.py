@@ -20,11 +20,18 @@ if hasattr(sys.stdout, "reconfigure"):
 import requests
 from gradio_client import Client
 
+from provenance import snapshot  # le dossier du script est deja sur sys.path
+
 SPACE_ID = "nicolbl95/enterprise-knowledge-copilot"
 BASE = "https://nicolbl95-enterprise-knowledge-copilot.hf.space"
 # Un tag en argument garde la trace de chaque campagne (avant/apres deploiement).
 TAG = sys.argv[1] if len(sys.argv) > 1 else "latest"
 OUT = Path(__file__).resolve().parent / "metrics" / f"public_validation_{TAG}.json"
+REPO = Path(__file__).resolve().parent.parent
+# La campagne publique exerce l'interface ET le backend : sa provenance doit declarer les deux
+# comme pilotes, sinon un artefact « propre » pourrait couvrir un bandeau modifie a la volee.
+DRIVING = ("interface/gradio_app.py", "api/routes/chat.py", "agents/orchestrator.py",
+           "core/llm.py", "core/vector_store.py", "core/telemetry.py")
 
 # Questions a oracle PDF verifie (evaluation/questions.py) + questions vierges.
 CASES = [
@@ -52,6 +59,42 @@ results = []
 def record(name, ok, detail):
     results.append({"name": name, "pass": bool(ok), "detail": str(detail)[:900]})
     print(f"{'PASS' if ok else 'FAIL'} | {name} | {str(detail)[:260]}")
+
+
+# Familles de panne distinguees : le rapport doit dire laquelle, pas seulement « ca marche pas ».
+SYMPTOMS = {
+    "facturation": (r"cr[ée]dits? .*(épuis|exhaust)|credit balance|paid provider", re.I),
+    # L'heure de reprise n'est plus formule « minuit » (compteurs glissants mesures), donc la
+    # famille se reconnait au mot quota lui-meme, dans les deux langues.
+    "quota_journalier": (r"quota .*(quotidien|journalier|daily)", re.I),
+    "modele_absent": (r"mod[èe]le .*(n'existe plus|indisponible)|model .*(not available|missing)", re.I),
+    # Depuis le code « key_missing » : une cle absente nomme un geste different (installer la
+    # variable) d'une cle revoquee (refaire le secret du compte).
+    "cle_absente": (r"cl[ée] API .*(jamais été configurée)|never configured", re.I),
+    "cle_invalide": (r"cl[ée] API .*(invalide|révoquée)|invalid or revoked|authentication", re.I),
+    "reseau": (r"joindre le fournisseur|unable to reach|Connection|timed out|timeout", re.I),
+    "backend_absent": (r"HTTP Error 5\d\d|status code: 5\d\d|500 Server Error", re.I),
+    # Pas une panne du service mais une degradation de preuve : la reponse vient du fallback web,
+    # donc elle n'a plus ete vérifiée contre le PDF. La veille doit le dire, pas le compter OK.
+    "reponse_hors_pdf": (r"Web \(DuckDuckGo\)", re.I),
+}
+
+# Causes qui ne se reglent pas en reessayant : continuer consumerait le quota gratuit du jour
+# pour des reponses que le fournisseur refuse deja.
+FATAL_CAUSES = ("facturation", "quota_journalier", "modele_absent", "cle_absente", "cle_invalide")
+
+
+def symptom_of(text):
+    for name, (pattern, flags) in SYMPTOMS.items():
+        if re.search(pattern, text or "", flags):
+            return name
+    return None
+
+
+def reprise_annoncee(text):
+    """L'heure de reprise que le fournisseur a_communiquee, s'il en a communique une."""
+    hit = re.search(r"(?:reprise annoncée vers|resumption around) (\d{2}:\d{2})", text or "")
+    return hit.group(1) if hit else None
 
 
 def wake_up(max_wait=420):
@@ -155,6 +198,29 @@ def deployed_source(path):
         return "", f"{type(exc).__name__}: {str(exc)[:80]}"
 
 
+def stop_early(sha, wake_s, latencies, asked, causes, blocked, web_answers, facts, switchers):
+    """La campagne est coupee par une panne du fournisseur : le rapport dit ou elle s'est arrete,
+    avec la meme provenance qu'une campagne complete — un artefact muet ne prouverait rien."""
+    OUT.write_text(json.dumps(
+        {"results": results,
+         "summary": {"space": SPACE_ID, "base": BASE, "deployed_sha": sha, "campagne": "interrompue",
+                     "auth_mode": "anonyme, aucun token", "questions_posees": len(asked),
+                     "asked": asked, "causes_par_question": causes,
+                     "facts_lit_taux": f"{sum(1 for v in facts.values() if v)}/{len(facts)}",
+                     "reponses_du_web": web_answers, "blocked": blocked,
+                     "wake_seconds": round(wake_s, 1),
+                     "latency_seconds": [round(l, 1) for l in latencies],
+                     "language_switchers": switchers,
+                     "provenance": {**snapshot(REPO, driving=DRIVING, provider_calls=0),
+                                    "mesure": "visiteur anonyme sur l'espace public, aucun token",
+                                    "appels_fournisseur": "consommes cote Space, "
+                                                           "non mesurables depuis l'exterieur"},
+                     "passed": sum(1 for r in results if r["pass"]), "total": len(results)}},
+        ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"\n=========== CAMPAGNE INTERROMPUE ({len(asked)} question(s)) ===========")
+    return 1
+
+
 def main():
     sha, sha_state = deployed_revision()
     record("la revision deployee est lisible sans token", bool(sha), f"sha={sha} HTTP {sha_state}")
@@ -201,6 +267,17 @@ def main():
     latencies = []
     blocked = []
     asked = []
+    causes = {}
+
+    def checkpoint(where):
+        """Le rapport existe avant la fin de la campagne : une campagne interrompue doit rester
+        lisible, sinon on ne sait plus ou le quota s'est arrete."""
+        OUT.write_text(json.dumps(
+            {"interruptee_a": where, "deployed_sha": sha, "auth_mode": "anonyme, aucun token",
+             "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+             "asked": list(asked), "causes": dict(causes), "results": results},
+            ensure_ascii=False, indent=1), encoding="utf-8")
+
     # Le fait verifie n'est pas une condition de reussite : l'oracle est ecrit dans la
     # typographie du PDF et un modele qui paraphrase correctement ne le reproduit pas mot pour
     # mot. Il est mesure et signale, pas compte comme panne.
@@ -215,9 +292,12 @@ def main():
                 dt, answer, msgs = ask(client, question, lang, f"probe-{label}")
             except Exception as exc:  # noqa: BLE001
                 record(f"question {label}", False, f"exception appel: {type(exc).__name__} {str(exc)[:200]}")
+                checkpoint(f"exception sur {label}")
                 continue
             asked.append(label)
             latencies.append(dt)
+            cause = symptom_of(answer)
+            causes[label] = cause
             leaked = [m for m in INTERNAL_MARKERS if m in answer]
             cited = bool(re.search(r"p\. ?\d+", answer))
             fact = bool(re.search(oracle, answer, re.IGNORECASE))
@@ -235,9 +315,19 @@ def main():
             in_lang = (("indisponible" in answer) if lang == "fr" else ("unavailable" in answer)) \
                 if any(b in answer for b in BLOCK_MARKERS) else True
             record(f"{label}: reponse generee avec source paginee, sans trace interne",
-                   len(answer) > 60 and cited and not leaked and not web_used,
+                   len(answer) > 60 and cited and not leaked and not web_used and not cause,
                    f"{dt:.1f}s cite={cited} source_web={web_used} fait_verifie={fact} "
-                   f"langue_ok={in_lang} fuite={leaked} extrait={answer[:300]!r}")
+                   f"langue_ok={in_lang} panne_detectee={cause} reprise={reprise_annoncee(answer)} "
+                   f"fuite={leaked} extrait={answer[:300]!r}")
+            checkpoint(f"apres {label}")
+            if cause in FATAL_CAUSES:
+                # Le fournisseur refuse deja cette cause : les questions suivantes ne feraient
+                # que consommer le quota du jour pour la meme reponse bloquee.
+                record("campagne interrompue avant epuisement du quota", False,
+                       f"cause fatale « {cause} » a {label} : {len(asked)} question(s) posee(s), "
+                       f"causes={causes}")
+                return stop_early(sha, wake_s, latencies, asked, causes, blocked, web_answers,
+                                  facts, switchers)
 
     if blocked:
         record("fournisseur LLM disponible sur la Space", False,
@@ -271,6 +361,11 @@ def main():
     summary = {"space": SPACE_ID, "base": BASE, "deployed_sha": sha,
                "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                "auth_mode": "anonyme, aucun token",
+               "questions_posees": len(asked), "causes_par_question": causes,
+               "provenance": {**snapshot(REPO, driving=DRIVING, provider_calls=0),
+                              "mesure": "visiteur anonyme sur l'espace public, aucun token",
+                              "appels_fournisseur": "consommes cote Space, "
+                                                    "non mesurables depuis l'exterieur"},
                "facts_lit_taux": f"{sum(1 for v in facts.values() if v)}/{len(facts)}",
                "reponses_du_web": web_answers,
                "wake_seconds": round(wake_s, 1),

@@ -64,6 +64,14 @@ Il commence par **prouver la révision qu'il teste** : sha lu sur `/api/spaces/�
 de la correction recherchés dans `interface/gradio_app.py` tel que le Space le sert en
 `raw/main`. Sans ces deux lignes, un verdict public pourrait avoir été obtenu sur un cache.
 
+Il **s'arrête** dès qu'un bandeau porte une cause qui ne se règle pas en réessayant (`cle_absente`,
+`cle_invalide`, `facturation`, `quota_journalier`, `modele_absent`) : poursuivre consommerait le
+quota du jour pour la même réponse bloquée. Le rapport écrit alors `"campagne": "interrompue"` avec
+`questions_posees`, `causes_par_question` et la provenance, et il est réécrit **après chaque
+question** pour qu'un crash ne perde pas ce qui a déjà été mesuré. Le classificateur de panne est
+unique (`public_probe.SYMPTOMS`) : `watchdog.py` réutilise `probe.symptom_of`, sinon la veille et la
+campagne pourraient nommer deux causes differentes pour le meme bandeau.
+
 Aucun harnais n'exige le chemin du venv : il lit `TEST_PYTHON` pour l'interprète utilisé pour
 **lancer** le backend, et défaut à `sys.executable`. Les ports sont alloués dynamiquement
 (`netkit.free_port()`) ; `netkit.require_free()` fait échouer le test plutôt que de mesurer un
@@ -88,7 +96,7 @@ payant, seule la recherche vectorielle est mesurée.
 | `real_grid.json` | [phase 0] grille fonctionnelle HTTP avec appels Claude réels (latences, tokens, RAM) — conservée comme trace, plus aucune ligne de cette époque ne prouve le comportement Groq | mesuré, local, **hérité** |
 | `real_provider_partial.json` | [phase 0] 5 questions réellement générées par Claude (2026-12-24 17:52, latences 7,0–10,0 s, sources paginées, auto-évaluation) et 6 lignes en HTTP 500 qui ont révélé le bug de classification des erreurs enveloppées | mesuré, local, **partiel**, hérité |
 | `groq_benchmark.json` | qualité réelle des deux modèles gratuits (`openai/gpt-oss-120b` vs `20b`) : exactitude factuelle face au PDF, justesse des citations, fidélité au contexte, FR/EN, sortie structurée valide, latence, tokens consommés, aveu d'absence | **pas encore émis** — le harnais `groq_benchmark.py` est prêt (reprise `--resume`, arrêt sur 429 réel, couverture consignée) mais ~78 appels réels sont attendus après la remise à zéro glissante ; une tentative a été coupée en cours par le quota (trace `logs/groq_benchmark.log`) |
-| `public_validation_<campagne>.json` | contrôles anonymes sur la Space déployée, via Gradio (aucun token) ; `before_deploy` consigne la panne d'origine reproduite sur le sha `81a9a5cf`, `after_deploy`/`final`/`restart` le comportement corrigé (shas `21292739`, `28bd7a89`), `deployed_9f2cdf` et `restart_9f2cdf` la campagne à 14 contrôles sur la révision courante, avant puis après un redémarrage réel de la Space, et `sync_2a58eb4` la confirmation rejouée sur la révision en ligne | mesuré, **production** |
+| `public_validation_<campagne>.json` | contrôles anonymes sur la Space déployée, via Gradio (aucun token) ; `before_deploy` consigne la panne d'origine reproduite sur le sha `81a9a5cf`, `after_deploy`/`final`/`restart` le comportement corrigé (shas `21292739`, `28bd7a89`), `deployed_9f2cdf` et `restart_9f2cdf` la campagne à 14 contrôles sur la révision courante, avant puis après un redémarrage réel de la Space, et `sync_2a58eb4` la confirmation rejouée sur la révision en ligne ; `cle-absente` est une campagne **volontairement coupée** par la cause « clé absente » (1 question posée, 0 appel) | mesuré, **production** |
 | `public_provider_cause.json` | bannière réellement lue par un visiteur anonyme quand le conteneur ne contient aucune clé, avec la révision servie, le délai de refus et le contrôle d'absence de fuite | mesuré, **production** — capture du 2026-12-25 sur `99e0ad0` : le refus annonçait « clé invalide ou révoquée » alors que la clé n'était pas installée ; la distinction porte un nom depuis (`key_missing`) |
 | `groq_smoke.json` | trois questions réellement générées bout en bout sur le compte gratuit : latence par question (1,35–1,71 s) et par appel, tokens facturés par rôle (routeur / générateur / juge), sources citées, `oracle_pattern_hit` 2/3, relevé du quota avant/après | mesuré, local, **Groq réel** (2026-12-25 15:44 UTC, état **avant** l'adoption de la fusion ; la question manquée est précisément celle que la fusion a depuis récupérée) |
 | `groq_quota_cut.json` | les deux HTTP 429 réellement reçus pendant la tentative de benchmark : classe `tokens per day`, « Limit 200000, Used 198906, Requested 1706 », délai annoncé « try again in 4m24 » ; identité d'organisation non publiée | mesuré, **Groq réel** |
