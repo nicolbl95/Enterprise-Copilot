@@ -1,0 +1,71 @@
+{
+ "space": "nicolbl95/enterprise-knowledge-copilot",
+ "checked_at_utc": "2026-12-26T14:33:08Z",
+ "provenance": {
+  "git_sha": "3fa6e60",
+  "tree": "propre",
+  "drift": [],
+  "utc": "2026-12-26T14:33:08Z",
+  "python": "3.12.16",
+  "provider_calls": 0,
+  "mesure": "visiteur anonyme sur l'espace public, aucun token"
+ },
+ "controls": [
+  {
+   "name": "revision deployee lisible sans token",
+   "ok": true,
+   "detail": "sha=9070ac5a7df8f8b655c6cba812fcfb2da652e621 HTTP 200"
+  },
+  {
+   "name": "page publique repond sans token",
+   "ok": true,
+   "detail": "HTTP 200 apres 0.3s"
+  },
+  {
+   "name": "endpoint de chat expose publiquement",
+   "ok": true,
+   "detail": "endpoints=['/check_readiness', '/check_readiness_1', '/clear_conversation', '/lambda', '/lambda_1', '/lambda_2', '/lambda_3', '/lambda_4', '/lambda_5', '/lambda_6']"
+  },
+  {
+   "name": "question certifications FR -> reponse citee, sans trace interne",
+   "ok": true,
+   "detail": "3.8s cite=True source_web=False panne_detectee=None fuite=[] fait_verifie=True extrait='**Certifications obtenues\\u202f:**  \\n\\n| Certification | Périmètre / Domaine | Date d’obtention | Renouvellement |\\n|----------------|----------------------|------------------|----------------|\\n| ISO/IEC\\u202f27001\\u202f:2022 | Cloud & S'"
+  },
+  {
+   "name": "question patchs EN -> reponse citee, sans trace interne",
+   "ok": true,
+   "detail": "1.9s cite=True source_web=False panne_detectee=None fuite=[] fait_verifie=True extrait='The policy requires that **critical security patches be applied within\\u202f48\\u202fhours** of release. (NovaTech.pdf — p.\\u202f16)\\n\\n---\\n📁 **Sources:** NovaTech.pdf — p. 16\\n\\n👣 **Agent path:** Retrieval vectoriel (Qdrant local) ➔ Généra'"
+  },
+  {
+   "name": "voyant public nomme l'etat, sans trace interne",
+   "ok": true,
+   "detail": "fuite=[] '✅ **Pipeline operational** — 69 indexed passages, generator `openai/gpt-oss-120b`.'"
+  }
+ ],
+ "deployed_sha": "9070ac5a7df8f8b655c6cba812fcfb2da652e621",
+ "wake_seconds": 0.3,
+ "answers": {
+  "certifications FR": {
+   "seconds": 3.8,
+   "cited": true,
+   "source_web": false,
+   "oracle_hit": true,
+   "symptom": null,
+   "excerpt": "**Certifications obtenues :**  \n\n| Certification | Périmètre / Domaine | Date d’obtention | Renouvellement |\n|----------------|----------------------|------------------|----------------|\n| ISO/IEC 27001 :2022 | Cloud & SaaS (tous produits) | mars 2021 | mars 2026 |\n| ISO 9001 :2015 | Processus delivery & support | juin 2022 | juin 2025 |\n| SOC 2 Type I | Sécurité, Disponibilité, Confidentialité | "
+  },
+  "patchs EN": {
+   "seconds": 1.9,
+   "cited": true,
+   "source_web": false,
+   "oracle_hit": true,
+   "symptom": null,
+   "excerpt": "The policy requires that **critical security patches be applied within 48 hours** of release. (NovaTech.pdf — p. 16)\n\n---\n📁 **Sources:** NovaTech.pdf — p. 16\n\n👣 **Agent path:** Retrieval vectoriel (Qdrant local) ➔ Génération groq ➔ Évaluation LLM-as-judge\n\n📊 **Quality** — Faithfulness: 1.0 | Relevance: 1.0 | Completeness: 1.0\n\n<span style='opacity:.55;font-size:.85em'>⏱️ 1760 ms · ≈ 4314+232 groq "
+  }
+ },
+ "public_banner": "✅ **Pipeline operational** — 69 indexed passages, generator `openai/gpt-oss-120b`.",
+ "median_latency": 3.8,
+ "passed": 6,
+ "total": 6,
+ "verdict": "OK",
+ "duration_seconds": 10.1
+}

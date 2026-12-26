@@ -86,7 +86,8 @@ def main():
             else "nom des variables du conteneur illisible (aucun token local)")
     # La reponse complete est conservee telle quelle : verifier l'exactitude factuelle et les
     # numeros de page contre le PDF exige le texte entier, pas un extrait qui couperait la citation.
-    verdict = {"revision_servie": revision, "question": QUESTION, "delai_s": elapsed,
+    verdict = {"revision_servie": revision, "observe_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+               "question": QUESTION, "delai_s": elapsed,
                "banniere_visiteur": banner[:600], "reponse_complete": banner,
                "citations": sorted({f"p.{n}" for n in re.findall(r"p\.\s*(\d+)", banner)},
                                    key=lambda s: int(s[2:])),
