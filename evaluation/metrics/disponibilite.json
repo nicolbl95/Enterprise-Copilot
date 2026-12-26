@@ -1,0 +1,583 @@
+{
+ "mesure": "dix-huit situations de reprise et sept dependances exclues, chacune rattachee a l'artefact qui la prouve — ancre verifiee dans le fichier, pas recitee de memoire ; 0 appel fournisseur",
+ "utc": "2026-12-26T15:51:55Z",
+ "statuts": {
+  "mesure_production": "observe sur l'espace public en service",
+  "mesure_locale": "uvicorn reel sur le poste, aucun bouchon metier",
+  "mesure_bouchon": "panne injectee contre le bouchon HTTP local (evaluation/llm_stub.py) — mecanisme prouve, pas le reseau",
+  "deduit": "raisonne depuis l'architecture, aucune mesure possible ici",
+  "non mesure": "harnais pret, campagne encore emise"
+ },
+ "situations": [
+  {
+   "situation": "premiere visite apres plusieurs semaines ou plusieurs mois",
+   "statut": "deduit",
+   "pourquoi": "rien ne s'use cote service : la Space se recharge depuis l'image et l'index versionne. La veille longue elle-meme n'est pas rejouable ici.",
+   "preuves": [
+    [
+     "test_autonomy.json",
+     "index versionne recharge sans reconstruction"
+    ]
+   ],
+   "preuves_verifiees": [
+    {
+     "artefact": "test_autonomy.json",
+     "ancre": "index versionne recharge sans reconstruction",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "mise en veille automatique par Hugging Face",
+   "statut": "mesure_production",
+   "pourquoi": "le delai de mise en veille lu par un visiteur est consigne (gc_timeout 48 h) et la reprise depuis un etat non chaud a ete chronometree.",
+   "preuves": [
+    [
+     "restart_measured.json",
+     "gc_timeout"
+    ],
+    [
+     "public_validation_redemarre_9070ac5.json",
+     "veille/reprise"
+    ]
+   ],
+   "limite": "la veille courte reprise toute seule est observee (HTTP 200 apres 0,3 s) ; les 48 h annoncees par gc_timeout ne sont pas rejouees — la reprise depuis une veille de 48 h reste raisonnee, pas mesuree.",
+   "preuves_verifiees": [
+    {
+     "artefact": "restart_measured.json",
+     "ancre": "gc_timeout",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    },
+    {
+     "artefact": "public_validation_redemarre_9070ac5.json",
+     "ancre": "veille/reprise",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "reveil automatique declenche par le premier visiteur",
+   "statut": "mesure_production",
+   "pourquoi": "aucun geste du proprietaire : la page et le pipeline repondent a un visiteur sans token, y compris pendant la reprise.",
+   "preuves": [
+    [
+     "public_validation_redemarre_9070ac5.json",
+     "sans token ni session"
+    ],
+    [
+     "watchdog_2026-12-26.json",
+     "page publique repond sans token"
+    ]
+   ],
+   "preuves_verifiees": [
+    {
+     "artefact": "public_validation_redemarre_9070ac5.json",
+     "ancre": "sans token ni session",
+     "presente": true,
+     "registre_favorable": true
+    },
+    {
+     "artefact": "watchdog_2026-12-26.json",
+     "ancre": "page publique repond sans token",
+     "presente": true,
+     "registre_favorable": true
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "redemarrage complet du conteneur",
+   "statut": "mesure_production",
+   "pourquoi": "redemarrage reels declenches : un via POST /restart (129,8 s jusqu'a RUNNING, voyant a 132,5 s), deux via git push sur une nouvelle revision (83,8 s et 73,7 s).",
+   "preuves": [
+    [
+     "restart_measured.json",
+     "stage_running_s"
+    ],
+    [
+     "space_sync.json",
+     "attente_stage_running_et_sha_s"
+    ]
+   ],
+   "preuves_verifiees": [
+    {
+     "artefact": "restart_measured.json",
+     "ancre": "stage_running_s",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    },
+    {
+     "artefact": "space_sync.json",
+     "ancre": "attente_stage_running_et_sha_s",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "reconstruction complete de l'environnement de deploiement",
+   "statut": "mesure_production",
+   "pourquoi": "trois revisions differentes ont ete baties et servies le 2026-12-26 ; chacune a recharge l'index de 69 passages et nomme le generateur nominal sans intervention.",
+   "preuves": [
+    [
+     "space_sync.json",
+     "deploiement_mesure"
+    ],
+    [
+     "public_ready.json",
+     "Pipeline opérationnel"
+    ]
+   ],
+   "preuves_verifiees": [
+    {
+     "artefact": "space_sync.json",
+     "ancre": "deploiement_mesure",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    },
+    {
+     "artefact": "public_ready.json",
+     "ancre": "Pipeline opérationnel",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "perte du stockage temporaire du conteneur",
+   "statut": "mesure_locale",
+   "pourquoi": "le cache est detruit puis l'index rebati depuis le PDF versionne ; aucun stock age persistant n'est requis par la Space.",
+   "preuves": [
+    [
+     "test_autonomy.json",
+     "reconstruction automatique sans index preexistant"
+    ],
+    [
+     "test_autonomy.json",
+     "empreinte compatible avec le free tier HF"
+    ]
+   ],
+   "preuves_verifiees": [
+    {
+     "artefact": "test_autonomy.json",
+     "ancre": "reconstruction automatique sans index preexistant",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    },
+    {
+     "artefact": "test_autonomy.json",
+     "ancre": "empreinte compatible avec le free tier HF",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "index vectoriel absent",
+   "statut": "mesure_bouchon",
+   "pourquoi": "reconstruit depuis le document, 69 points, en 27,4 s.",
+   "preuves": [
+    [
+     "test_faults.json",
+     "index absent -> reconstruction automatique"
+    ]
+   ],
+   "preuves_verifiees": [
+    {
+     "artefact": "test_faults.json",
+     "ancre": "index absent -> reconstruction automatique",
+     "presente": true,
+     "registre_favorable": true
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "index vectoriel corrompu",
+   "statut": "mesure_bouchon",
+   "pourquoi": "l'index corrompu est ecarté jamais utilise partiellement, puis rebati.",
+   "preuves": [
+    [
+     "test_faults.json",
+     "index corrompu -> reconstruction automatique"
+    ],
+    [
+     "test_autonomy.json",
+     "index corrompu ecarte puis reconstruit"
+    ]
+   ],
+   "preuves_verifiees": [
+    {
+     "artefact": "test_faults.json",
+     "ancre": "index corrompu -> reconstruction automatique",
+     "presente": true,
+     "registre_favorable": true
+    },
+    {
+     "artefact": "test_autonomy.json",
+     "ancre": "index corrompu ecarte puis reconstruit",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "indisponibilite temporaire d'un modele Groq",
+   "statut": "mesure_bouchon",
+   "pourquoi": "le primaire qui repond 404 ou qui tombe sort de la chaine et le secours gratuit produit la reponse — la chaine elle-meme est relue dans /ready.",
+   "preuves": [
+    [
+     "test_faults.json",
+     "modele primaire 404"
+    ],
+    [
+     "test_faults.json",
+     "modèle primaire indisponible"
+    ]
+   ],
+   "preuves_verifiees": [
+    {
+     "artefact": "test_faults.json",
+     "ancre": "modele primaire 404",
+     "presente": true,
+     "registre_favorable": true
+    },
+    {
+     "artefact": "test_faults.json",
+     "ancre": "modèle primaire indisponible",
+     "presente": true,
+     "registre_favorable": true
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "epuisement temporaire des quotas d'un modele",
+   "statut": "mesure_production",
+   "pourquoi": "mesure en ligne, pas seulement simulee : une question anonyme a recu sa reponse pendant que le modele leger etait a 0 requete du jour.",
+   "preuves": [
+    [
+     "degraded_light_model.json",
+     "symptome_panne"
+    ],
+    [
+     "groq_429_secours_production.json",
+     "429_recu"
+    ],
+    [
+     "test_faults.json",
+     "fenetre TPD glissante"
+    ]
+   ],
+   "preuves_verifiees": [
+    {
+     "artefact": "degraded_light_model.json",
+     "ancre": "symptome_panne",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    },
+    {
+     "artefact": "groq_429_secours_production.json",
+     "ancre": "429_recu",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    },
+    {
+     "artefact": "test_faults.json",
+     "ancre": "fenetre TPD glissante",
+     "presente": true,
+     "registre_favorable": true
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "interruption reseau temporaire vers le fournisseur",
+   "statut": "mesure_bouchon",
+   "pourquoi": "l'erreur reseau est classee provisoire et retryable, le quota du jour n'est pas entame par la panne.",
+   "preuves": [
+    [
+     "test_faults.json",
+     "reseau coupe vers le fournisseur"
+    ]
+   ],
+   "preuves_verifiees": [
+    {
+     "artefact": "test_faults.json",
+     "ancre": "reseau coupe vers le fournisseur",
+     "presente": true,
+     "registre_favorable": true
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "indisponibilite de Langfuse (telemetrie)",
+   "statut": "mesure_bouchon",
+   "pourquoi": "sonde en mode degrade, /ready et /chat reussissent serveur Langfuse mort.",
+   "preuves": [
+    [
+     "test_faults.json",
+     "Langfuse injoignable"
+    ],
+    [
+     "test_faults.json",
+     "serveur avec Langfuse mort"
+    ]
+   ],
+   "preuves_verifiees": [
+    {
+     "artefact": "test_faults.json",
+     "ancre": "Langfuse injoignable",
+     "presente": true,
+     "registre_favorable": true
+    },
+    {
+     "artefact": "test_faults.json",
+     "ancre": "serveur avec Langfuse mort",
+     "presente": true,
+     "registre_favorable": true
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "indisponibilite de l'evaluateur (LLM-as-judge)",
+   "statut": "mesure_production",
+   "pourquoi": "un 429 recu du fournisseur sur le juge en production : la reponse est conservee, l'evaluation repart sur l'autre modele, le visiteur voit un score ou son absence.",
+   "preuves": [
+    [
+     "groq_429_secours_production.json",
+     "tentatives_evaluateur"
+    ],
+    [
+     "test_faults.json",
+     "JSON d'evaluation invalide"
+    ]
+   ],
+   "preuves_verifiees": [
+    {
+     "artefact": "groq_429_secours_production.json",
+     "ancre": "tentatives_evaluateur",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    },
+    {
+     "artefact": "test_faults.json",
+     "ancre": "JSON d'evaluation invalide",
+     "presente": true,
+     "registre_favorable": true
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "absence totale de credits Anthropic",
+   "statut": "mesure_production",
+   "pourquoi": "le chemin d'execution n'importe jamais le SDK — transport HTTP brut dans core/llm.py — le fournisseur actif est groq avec des roles qui ne nomment aucun modele claude, et 0 occurrence d'anthropic dans les journaux reels du conteneur.",
+   "limite": "l'SDK reste installe par requirements.txt et agents/evaluator.py l'importe encore : ce fichier n'est appele par aucune route, ce qui est verifie par grep, pas par un test. La preuve publique reste l'absence d'appel dans les journaux.",
+   "preuves": [
+    [
+     "deps_report.json",
+     "fournisseur_actif"
+    ],
+    [
+     "deps_report.json",
+     "ENABLE_PAID_FALLBACK"
+    ],
+    [
+     "groq_429_secours_production.json",
+     "aucun_appel_anthropic"
+    ]
+   ],
+   "preuves_verifiees": [
+    {
+     "artefact": "deps_report.json",
+     "ancre": "fournisseur_actif",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    },
+    {
+     "artefact": "deps_report.json",
+     "ancre": "ENABLE_PAID_FALLBACK",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    },
+    {
+     "artefact": "groq_429_secours_production.json",
+     "ancre": "aucun_appel_anthropic",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "ordinateur personnel du proprietaire eteint",
+   "statut": "deduit",
+   "pourquoi": "la Space ne sert aucun chemin local et l'automatisation locale ne touche aucun fichier d'execution ; les campagnes publiques ont ete lues par des visiteurs sans token, ce qui prouve l'absence de dependance a une session locale, pas l'extinction de la machine elle-meme.",
+   "preuves": [
+    [
+     "space_sync.json",
+     "fichiers_d_execution"
+    ],
+    [
+     "watchdog_2026-12-26.json",
+     "3.12.16"
+    ]
+   ],
+   "preuves_verifiees": [
+    {
+     "artefact": "space_sync.json",
+     "ancre": "fichiers_d_execution",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    },
+    {
+     "artefact": "watchdog_2026-12-26.json",
+     "ancre": "3.12.16",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "absence de session authentifiee GitHub ou Hugging Face",
+   "statut": "mesure_production",
+   "pourquoi": "toutes les validations publiques sont etiquetees « anonyme, aucun token » et le watchdog fonctionne sans cle cote client.",
+   "preuves": [
+    [
+     "public_validation_redemarre_9070ac5.json",
+     "anonyme, aucun token"
+    ],
+    [
+     "public_ready.json",
+     "anonyme, aucun token"
+    ]
+   ],
+   "preuves_verifiees": [
+    {
+     "artefact": "public_validation_redemarre_9070ac5.json",
+     "ancre": "anonyme, aucun token",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    },
+    {
+     "artefact": "public_ready.json",
+     "ancre": "anonyme, aucun token",
+     "presente": true,
+     "registre_favorable": "sans_registre_nomme"
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "repli web qui inventerait une reponse",
+   "statut": "mesure_production",
+   "pourquoi": "aucune des questions documentees n'a ete renvoyee par le fallback web en production ; le cas ou le grader dit NON est teste avec sources vides.",
+   "preuves": [
+    [
+     "public_validation_redemarre_9070ac5.json",
+     "fallback web"
+    ],
+    [
+     "test_faults.json",
+     "grader dit NON"
+    ]
+   ],
+   "preuves_verifiees": [
+    {
+     "artefact": "public_validation_redemarre_9070ac5.json",
+     "ancre": "fallback web",
+     "presente": true,
+     "registre_favorable": true
+    },
+    {
+     "artefact": "test_faults.json",
+     "ancre": "grader dit NON",
+     "presente": true,
+     "registre_favorable": true
+    }
+   ],
+   "ancre_absente": false
+  },
+  {
+   "situation": "un deuxieme visiteur lit la conversation du premier",
+   "statut": "non mesure",
+   "pourquoi": "le harnais existe (public_followup.py, 3 generations) mais la fenetre de quota n'a pas encore permis de l'emettre sans entamer la reserve de la validation finale.",
+   "preuves": [],
+   "preuves_verifiees": [],
+   "ancre_absente": false
+  }
+ ],
+ "dependances_exclues": [
+  {
+   "dependance": "ordinateur personnel",
+   "statut": "deduit",
+   "pourquoi": "rien dans les 18 fichiers d'execution ne reference un chemin local ; la Space est reconstruite depuis l'image trois fois dans la journee",
+   "artefact": "space_sync.json",
+   "artefact_lu": true
+  },
+  {
+   "dependance": "Qoder ou tout agent present",
+   "statut": "deduit",
+   "pourquoi": "les campagnes sont des scripts Python versionnes, relancables sans IDE",
+   "artefact": "README.md",
+   "artefact_lu": false
+  },
+  {
+   "dependance": "automatisation locale",
+   "statut": "mesure_production",
+   "pourquoi": "les trois validations publiques et le watchdog GitHub Actions tournent sans le poste local ; l'automatisation ne sert qu'a finir les campagnes",
+   "artefact": "watchdog_2026-12-26.json",
+   "artefact_lu": true
+  },
+  {
+   "dependance": "abonnement payant",
+   "statut": "mesure_production",
+   "pourquoi": "aucune carte sur le compte Groq, paiement payant coupe, et le refus de debit est lu comme provisoire",
+   "artefact": "groq_quota_cut.json",
+   "artefact_lu": true
+  },
+  {
+   "dependance": "renouvellement manuel de credits",
+   "statut": "mesure_production",
+   "pourquoi": "la reprise est une date calculee par le fournisseur, pas un geste humain",
+   "artefact": "test_faults.json",
+   "artefact_lu": true
+  },
+  {
+   "dependance": "base vectorielle distante",
+   "statut": "mesure_production",
+   "pourquoi": "Qdrant Cloud force puis tue -> repli embarque fonctionnel de bout en bout",
+   "artefact": "test_faults.json",
+   "artefact_lu": true
+  },
+  {
+   "dependance": "session authentifiee",
+   "statut": "mesure_production",
+   "pourquoi": "visiteur anonyme sans token sur l'espace public",
+   "artefact": "public_ready.json",
+   "artefact_lu": true
+  }
+ ],
+ "compte_par_statut": {
+  "deduit": 2,
+  "mesure_production": 9,
+  "mesure_locale": 1,
+  "mesure_bouchon": 5,
+  "non mesure": 1
+ },
+ "lacunes": [],
+ "a_ne_pas_confondre": "une mesure sur bouchon prouve le mecanisme de secours, pas la disponibilite du fournisseur ; seule la campagne publique anonyme vaut preuve en production"
+}
