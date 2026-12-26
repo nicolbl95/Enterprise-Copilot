@@ -287,8 +287,9 @@ seul réplica). Conséquences assumées :
   (mesures `autonomy.py`).
 * **Modèle d'embedding pré-déclaré** (`models:` du frontmatter) pour qu'il soit déjà
   présent dans le cache du conteneur après un rebuild d'image.
-* **Secrets** : `GROQ_API_KEY` (obligatoire), `LANGFUSE_*` (optionnels) dans les
-  Variables du Space. `ANTHROPIC_API_KEY` n'est lu que si `ENABLE_PAID_FALLBACK=true`.
+* **Secrets Hugging Face** : `GROQ_API_KEY` (obligatoire), `LANGFUSE_*` (optionnels) dans les
+  **Secrets** du Space (Section Settings → Secrets), jamais dans un fichier versionné ni dans le
+  navigateur. `ANTHROPIC_API_KEY` n'est lu que si `ENABLE_PAID_FALLBACK=true`.
   Aucune clé n'est envoyée au navigateur, l'appel fournisseur part du
   backend.
 * **Accès public sans authentification** (`gated: false`), protégé par limites de débit.
@@ -320,15 +321,27 @@ simulé ou estimé**. Aucun score n'est présenté comme objectif s'il sort d'un
 Plateforme de mesure : Windows, Python 3.14.6, `cpu` local — le Space vise Python 3.11,
 l'écart est rappelé plus bas.
 
-### Qualité documentaire (jeu **HELDOUT** : 15 questions jamais utilisées pour régler quoi que ce soit)
+### Qualité documentaire (jeu **HELDOUT** : 15 questions tenues en réserve)
 
 Mesures ci-dessous prises **avec la fusion cosine + BM25 active** (`RETRIEVAL_HYBRID_ALPHA = 0,1`,
 `retrieval_quality.json` → `index.retrieval.mode = hybride_cosine_lexicale`) ; la colonne « avant »
-rappelle le comportement cosine seule de la phase 1.
+rappelle le comportement cosine seule mesuré en phase 1. Ces indicateurs de **retrieval** ne
+dépendent pas du fournisseur de génération : ils sont établis sur le même PDF, le même encodeur et
+le même oracle, avant comme après la migration Anthropic → Groq. Les chiffres liés au fournisseur
+(Anthropic historique vs Groq actuel) sont séparés plus bas, §Génération réellement obtenue — Groq.
+
+> **Indépendance du jeu, écrite honnêtement** : ces 15 questions n'ont jamais servi à régler le
+> retrieval (seuils, chunking, encodeur) — le TUNED de 6 questions joue ce rôle. **En revanche, le
+> coefficient de fusion `α = 0,1` a été choisi en comparant le rappel de ce même jeu HELDOUT**
+> (`hybrid_ab.json` → `decision.best_config = "0,1"`, rappel HELDOUT 0,867 → 0,933). Pour ce seul
+> réglage, HELDOUT n'est donc **plus un ensemble totalement indépendant** : le 0,933 est un optimum
+> vis-à-vis de ce jeu, pas une estimation sans biais de sélection. Le rappel « frais » (`FRESH`,
+> 7 questions définies dans `evaluation/groq_benchmark.py:32` et jamais utilisées pour un réglage)
+> reste, lui, indépendant.
 
 | Indicateur | Valeur | Avant (cosine seule) | Nature |
 |---|---|---|---|
-| recall@8 | **0,933** (14/15) | 0,867 (12/15) | mesuré (`retrieval_quality.json`) |
+| recall@8 | **0,933** (14/15) | 0,867 (13/15) | mesuré (`retrieval_quality.json`) |
 | recall@1 | **0,667** | 0,400 | mesuré |
 | MRR | **0,722** | 0,549 | mesuré |
 | rappel français (9 questions) | **1,000**, MRR 0,837 | 1,000, MRR 0,559 | mesuré |
@@ -526,7 +539,58 @@ est un script de phase 0 qu'aucune route n'appelle.
 | Modèles Groq configurables sans redéploiement de code | **mesuré** | rôles et modèles exposés par `/ready` (`generate`/`router`/`evaluate`), variables `LLM_*` documentées §Configuration, budget applicatif lu au démarrage |
 | Aucun service secondaire ne bloque la génération | **mesuré** | Langfuse injoignable → `/ready` 200 et `/chat` 200 (`telemetry required=False`) ; Qdrant Cloud mort → repli embarqué ; backend mémoire en panne → recharge depuis le fichier versionné, bornée |
 | Aucun abonnement payant, aucun renouvellement manuel de crédits | **mesuré** | aucune carte bancaire sur le compte Groq, `ENABLE_PAID_FALLBACK=false`, et un refus de débit lu comme **provisoire** avec sa fenêtre et sa portée (`groq_429_secours_production.json`) : la reprise est automatique, personne ne doit « recharger » quoi que ce soit |
-| Fonctionnement après **plusieurs mois** sans visite | **raisonné, non mesurable** | rien ne s'use côté service : l'index est versionné, le conteneur se recrée à partir de l'image, la clé est un secret persistant. Mais la Space gratuite **se met en veille et peut être mise en pause par Hugging Face après inactivité prolongée** ; ce délai n'est pas documenté par l'éditeur et ne peut pas être observé ici. Après 60 jours sans activité, GitHub **désactive aussi les workflows planifiés** du dépôt public (documenté, vérifiable dans Actions), donc la veille hebdomadaire s'éteindrait faute de dépôt actif |
+| Fonctionnement après **plusieurs mois** sans visite | **raisonné, non mesurable** | rien ne s'use côté service : l'index est versionné, le conteneur se recrée à partir de l'image, la clé est un secret persistant. Les conditions côté fournisseur sont détaillées juste après. |
+
+#### Risques résiduels documentés chez les trois fournisseurs
+
+Ce qui suit est **lu dans la documentation des éditeurs** (vérifié sur les pages officielles le
+2026-12-26), pas déduit de nos tests. Rien ici ne garantit douze mois de disponibilité : **aucun
+des trois services ne le fait**, et je ne présente pas cette disponibilité comme acquise.
+
+* **Hugging Face — veille** *(documenté)* : sur `cpu-basic`, aucun sommeil personnalisé, la Space
+  « *will automatically be paused after 48h of inactivity* » et un visiteur la relance — exactement
+  le comportement accepté. Le `gcTimeout: 172800` de notre frontmatter est confirmé lu par
+  l'API du Hub mais **n'apparaît pas** dans la référence officielle : son effet réel est
+  présumé, pas garanti.
+* **Hugging Face — disque** *(documenté)* : « *This disk space is ephemeral … lost if your Space
+  restarts or is stopped* ». C'est la raison pour laquelle l'index est versionné dans le dépôt et
+  rebâti si absent — mesure déjà en place et mesurée (`test_faults.json`, `test_autonomy.json`).
+* **Hugging Face — dormance prolongée** *(non documenté)* : aucune durée de mise en pause longue,
+  aucune règle de suppression d'une Space gratuite pour inactivité n'est publiée ; le seul fait
+  certain est que la Space **démarre sur demande d'un visiteur anonymement**. Conséquence
+  opérationnelle : la démo doit être **réveillée par quelqu'un**, avec un délai de prise en charge
+  variable, pas servie instantanément.
+* **Hugging Face — politique d'accès au gratuit** *(documenté, risque pour l'avenir du projet)* :
+  créer une Space Gradio `cpu-basic` demande désormais un abonnement PRO ; le gratuit passe par
+  **ZeroGPU** (2 Spaces, e-mail vérifié et compte de plus de 30 jours). Rien ne dit si une Space
+  `cpu-basic` déjà créée est épargnée (*grandfathering* non documenté). **Aucune action engagée** :
+  migrer serait un changement d'infrastructure, et la Space actuelle fonctionne et est mesurée.
+* **Groq — clés et inactivité** *(non documenté)* : ni expiration ni révocation programmée de clé,
+  ni suspension de compte gratuit pour inactivité ne figurent dans la documentation ; seuls les
+  droits de résiliation unilatérale des Conditions sont énoncés. Les plafonds `gpt-oss-120b` /
+  `-20b` sont confirmés à 10 RPM / **100 RPD** / 8 K TPM / **200 K TPD**, et la **fenêtre**
+  (glissante vs calendaire) n'est pas documentée — d'où le budget applicatif raboté
+  (`DAILY_REQUEST_LIMIT=92`, `DAILY_TOKEN_LIMIT=180000`) plutôt qu'une course à la frontière.
+* **Groq — retrait de modèle** *(documenté, et déjà observé)* : dépréciation annoncée (e-mail +
+  date), puis erreurs sur l'ancien identifiant, « *applies to free and developer-tier usage* ».
+  `llama-3.1-8b-instant` et `llama-3.3-70b-versatile` ont été retirés le **2026-08-16** en faveur
+  de `gpt-oss` : le renouvellement du catalogue est donc un fait, pas une hypothèse. `gpt-oss-120b`
+  et `-20b` ne sont pas dépréciés ce jour. Mitigation déjà en place sans maintenance : les rôles
+  `generate`/`router`/`evaluate` et leurs modèles sont des **Secrets Hugging Face** `LLM_*`
+  modifiables depuis la console, et chaque rôle a un second modèle — un retrait se répare en
+  changeant une variable, pas en redéployant du code.
+* **GitHub Actions — 60 jours** *(documenté)* : sur dépôt public, « *scheduled workflows are
+  automatically disabled when no repository activity has occurred in 60 days* » ; le watchdog
+  hebdomadaire s'éteindrait de lui-même et se réactive en un clic. Ce qui réinitialise le compteur
+  n'est pas précisé. **Le fonctionnement de la démo ne dépend pas du watchdog** : il ne fait que
+  surveiller.
+* **Modèle d'embedding** *(documenté)* : `BAAI/bge-small-en-v1.5` est public, sous licence MIT,
+  activement téléchargé, sans bandeau de retrait. Une option gratuite et sans maintenance existe
+  pour retirer le téléchargement du chemin de démarrage — `preload_from_hub:` (téléchargement
+  **au build** de l'image) avec `HF_HUB_OFFLINE=1`. Elle est **documentée ici mais non appliquée** :
+  elle transformerait une dépendance d'exécution mesurée et réussie en dépendance de build (Hub
+  injoignable au build ⇒ plus aucune image, donc plus de correctif possible), et aucun test ne
+  montre que le téléchargement au démarrage fasse défaut.
 
 ### Déployé sur l'espace public — vérifications des 2026-12-25 et 2026-12-26
 
@@ -769,7 +833,8 @@ Le workflow lui-même a été **exécuté sur GitHub Actions** (run `51850554584
 du 2026-12-25) : `actions/checkout` + Python 3.12 + deux dépendances, sonde anonyme depuis les
 runners GitHub, 6,4 s, révision `9bfd493` lue **sans aucun token**, mêmes 2 KO, artifact
 `watchdog-*.json` conservé, job rouge. Ce job rouge n'est pas une régression : l'horodatage du
-secret le prouve. `GROQ_API_KEY` n'a été enregistré dans la Space que le **2026-12-26T00:05:02Z**
+secret le prouve. `GROQ_API_KEY` n'a été enregistré dans les **Secrets Hugging Face** du Space que
+le **2026-12-26T00:05:02Z**
 (liste des secrets, noms seuls lus — `ANTHROPIC_API_KEY` y figure depuis le 2026-06-26 mais n'est
 jamais lu : `ENABLE_PAID_FALLBACK=false`, 0 appel `api.anthropic.com` mesuré dans les journaux du
 conteneur) ; le run du 2026-12-25 à 21:28:02Z précède donc la clé de **2 h 37 min** et sa couleur
@@ -901,11 +966,13 @@ sur GitHub Actions, pas cette tâche.
 
 ## ⚠️ Limites connues (aucune masquée)
 
-* **2 questions anglaises sur 15 du jeu tenu en réserve ne sont pas récupérables** dans le
-  top-8 : « How many employees did NovaTech have at the end of 2024 ? » et « What supplier
-  payment terms does NovaTech apply ? » (rang 0 = fait absent des 8 passages rendus,
-  `metrics/retrieval_quality.json`). Le PDF est rédigé en français ; les questions anglaises très
-  factuelles restent pénalisées. Un reranker multilingue serait la correction, pas un réglage de
+* **1 question anglaise sur 15 du jeu tenu en réserve reste non récupérable** dans le top-8 :
+  « What supplier payment terms does NovaTech apply ? » — le fait n'apparaît qu'au **63ᵉ** des
+  69 passages, rang 0 dans `metrics/retrieval_quality.json` (mode `hybride_cosine_lexicale`).
+  L'autre échec historique, « How many employees did NovaTech have at the end of 2024 ? », est
+  **récupéré** par la fusion BM25 (rang 17 → **rang 8**, donc à la limite du contexte rendu : un
+  `RETRIEVAL_TOP_K` plus bas la reperdrait). Le PDF est rédigé en français ; les questions anglaises
+  très factuelles restent pénalisées. Un reranker multilingue serait la correction, pas un réglage de
   seuil.
 * **La réponse publique est exacte mais partielle** : sur la question des certifications, le
   tableau 10.2 du PDF compte 8 lignes, la réponse en reprend 7 — **DORA (Conformité prévue
@@ -957,11 +1024,18 @@ sur GitHub Actions, pas cette tâche.
   complète. Elles consomment le même quota journalier et sont exécutées après remise à zéro ;
   tant qu'elles ne sont pas closes sur la révision déployée, le verdict de cette phase demeure
   **partiel**.
-* **Le poids du modèle d'embedding n'est pas dans l'image.** A chaque démarrage, le
-  conteneur retélécharge `BAAI/bge-small-en-v1.5` (86,7 Mo transférés, reconstruct 133 Mo,
-  ~2 s à 8 Mo/s) **sans token HF**, donc sous les limites non authentifiées du Hub. Le champ
-  `models:` du frontmatter ne pré-installe pas le cache lu par `sentence-transformers`.
-  Mesuré dans les logs de run ; tant que le Hub est joignable, le démarrage réussit.
+* **Le poids du modèle d'embedding n'est pas dans l'image — et « pré-déclaré » ne veut pas dire
+  « déjà chargé ».** Le frontmatter versionné déclare `models: [BAAI/bge-small-en-v1.5]`, ce qui
+  préchauffe le cache *des modèles HF* du conteneur ; ce n'est **pas** le cache que lit
+  `sentence-transformers` au démarrage. Ce qui est réellement résolu et mesuré : le snapshot
+  `5c38ec7c405ec4b44b94cc5a9bb96e735b38267a`, **11 fichiers, 128,3 MiB** (134,5 MB, dont
+  `model.safetensors` seul à 127,3 MiB) — chiffre relevé dans le cache local, cohérent avec le
+  `disk_mb = 134,5` de `metrics/ab_models.json` et avec le temps de chargement de
+  `index.embed_load_s = 2,75 s`. Les journaux de run du conteneur, eux, relèvent **86,7 Mo
+  transférés** : les deux périmètres ne décrivent pas la même chose (fichiers résolus vs octets
+  transités) et l'écart n'est **pas expliqué** à ce jour — à revérifier dans les journaux quand la
+  lecture en sera refaite. Ce qui est certain : le téléchargement dépend du Hub au démarrage,
+  **sans token**, donc sous les limites non authentifiées de Hugging Face.
 * **Bruit de logs serveur, sans effet visiteur** : `Exception ignored in
   BaseEventLoop.__del__ … ValueError: Invalid file descriptor: -1` apparaît au moment du
   lancement de Gradio (Python 3.11 du Space). Ces traceback restent dans les journaux HF,
