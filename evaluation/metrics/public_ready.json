@@ -1,0 +1,45 @@
+{
+ "space": "nicolbl95/enterprise-knowledge-copilot",
+ "base": "https://nicolbl95-enterprise-knowledge-copilot.hf.space",
+ "auth_mode": "anonyme, aucun token",
+ "verdict": "PRET",
+ "controles": {
+  "revision servie == revision GitHub attendue": "b9f0bf9be4ea5e76720239ba25efb3a6cd1493ca",
+  "etape du conteneur": "RUNNING",
+  "etape du domaine public": "READY",
+  "page publique HTTP": 200,
+  "voyants sondes": 2,
+  "voyants operationnels": 2,
+  "fuite de trace interne": [],
+  "questions posees": 0,
+  "appels fournisseur consommes par la sonde": 0,
+  "gcTimeout (veille) en secondes": 172800
+ },
+ "voyants": [
+  {
+   "endpoint": "/check_readiness",
+   "s": 0.47,
+   "banniere": "✅ **Pipeline opérationnel** — 69 passages indexés, générateur `openai/gpt-oss-120b`.",
+   "operationnel": true,
+   "index annonces": 69,
+   "fuite_interne": []
+  },
+  {
+   "endpoint": "/check_readiness_1",
+   "s": 0.45,
+   "banniere": "✅ **Pipeline opérationnel** — 69 passages indexés, générateur `openai/gpt-oss-120b`.",
+   "operationnel": true,
+   "index annonces": 69,
+   "fuite_interne": []
+  }
+ ],
+ "provenance": {
+  "git_sha": "c4e6446",
+  "tree": "arbre modifie",
+  "drift": [],
+  "utc": "2026-12-26T01:28:13Z",
+  "python": "3.14.6",
+  "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
+  "provider_calls": 0
+ }
+}

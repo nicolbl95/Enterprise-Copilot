@@ -540,6 +540,16 @@ est un script de phase 0 qu'aucune route n'appelle.
   requête publique sur `/ready` mais par ce que le visiteur voit (voyant + bannière) et par les
   journaux internes — les chiffres `/ready` de ce document viennent de mesures locales et des logs
   du conteneur, jamais d'un appel public.
+* **Le voyant public se vérifie sans dépenser une requête** : `evaluation/ready_probe.py` passe par
+  Gradio comme un visiteur, sonde les deux voyants et ne pose **aucune** question. Mesuré le
+  **2026-12-26T01:28:13Z** sur la révision servie `b9f0bf9` (arbre Git identique à GitHub `c4e6446`)
+  après le redéploiement : page publique **HTTP 200 en 0,4 s**, **2/2** voyants « ✅ Pipeline
+  opérationnel — 69 passages indexés, générateur `openai/gpt-oss-120b` » en **0,47 s** et **0,45 s**,
+  **aucune** trace interne exposée, `gcTimeout` 172 800 s (48 h avant veille), **0 appel fournisseur**
+  (`metrics/public_ready.json`, `provider_calls: 0`, `questions posées: 0`). Le conteneur s'est donc
+  relevé **seul** — index rechargé, modèle nommé, aucun geste manuel et aucun quota entamé pour le
+  constater, ce qui est exactement la distinction que la contrainte « les quotas gratuits ne doivent
+  pas être consommés par la surveillance ou la readiness » attendait de voir mesurée en production.
 * **Premier visiteur anonyme sur `99e0ad0`, avant la clé** : refus en **0,49 s**, base
   documentaire intacte, **aucune** fuite (`gsk_`, `sk-ant`, `Traceback`, `Bearer`, `org_01`), mais
   la bannière annonçait « la clé API du fournisseur est **invalide ou révoquée** » alors qu'aucune
