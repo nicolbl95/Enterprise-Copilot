@@ -420,6 +420,69 @@ def run_inprocess_checks(vs_module):
            f"bloques={snap['blocked_models']} reponse2={bool(out2 and out2.get('answer'))}",
            kind="in-process")
 
+    import httpx as _httpx
+
+    # --- 9c. le 429 TPD RECOPIE TEL QUEL de la Space (URL de facturation comprise).
+    # Mesure 2026-12-26 00:20:38Z : ce refus a ete lu « credits payants du fournisseur epuises »,
+    # permanent, sans secours — l'evaluation est morte alors qu'il restait 12 appels sur le modele
+    # lourd. Le fixture garde l'URL parce que c'est le mot « billing » qu'elle contient qui
+    # declenchait la fausse cause ; un fixture plus propre que le fournisseur ne testerait rien.
+    tpd_line = ("Rate limit reached for model `openai/gpt-oss-20b` in organization `org_x` "
+                "service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199790, "
+                "Requested 1171. Please try again in 6m55.152s. Need more tokens? Upgrade to "
+                "Dev Tier today at https://console.groq.com/settings/billing")
+    resp429 = _httpx.Response(
+        429, request=_httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions"),
+        headers={"retry-after": "415"},
+        json={"error": {"type": "rate_limit_exceeded", "message": tpd_line}})
+    verdict = llm_core.classify_response(resp429, light, "groq")
+    record("429 TPD recu en production -> cause « quota du modele », jamais « credits epuises »",
+           verdict.code == "rate_limit" and verdict.kind == "transient"
+           and verdict.retryable is True and verdict.window == "TPD"
+           and verdict.scope == "modele" and "credit" not in verdict.meaning.lower()
+           and abs((verdict.retry_after or 0) - 415.152) < 0.5,
+           f"code={verdict.code} window={verdict.window} scope={verdict.scope} "
+           f"attente={verdict.retry_after}s meaning={verdict.meaning!r}")
+
+    # --- 9d. la bascule attendue par l'exploitant : le juge refuse sur le modele leger trouve
+    # le modele alternatif, dont le compteur TPD est propre, et rend quand meme un score.
+    llm_stub.reset()
+    set_fault("tpd_window", model=light)
+    started = time.perf_counter()
+    try:
+        err, out = expect_error(
+            orchestrator.run_agentic_rag, "Quelles certifications NovaTech a-t-elle obtenues ?",
+            session_id="fault-tpd-score", response_language="fr", request_id="fault-tpd-score")
+        waited = time.perf_counter() - started
+        judged = [c["model"] for c in llm_stub.calls() if c["kind"] == "evaluateur"]
+    finally:
+        clear_faults()
+    record("creux TPD sur le modele leger -> evaluation rendue sur le modele alternatif, reponse "
+           "integre, aucune seconde d'attente gaspillee a reessayer un modele annonce en retard",
+           err is None and bool(out["answer"]) and out["evaluation"] is not None
+           and judged == [light, heavy] and waited < 12.0,
+           f"evaluateur={judged} eval={out['evaluation']} latence={waited:.1f}s "
+           f"etapes={out['steps']}")
+
+    # --- 9e. plafond de COMPTE (aucun modele nomme) -> la chaine s'arrete au premier modele :
+    # rappeler un autre modele du meme compte userait les appels restants pour le meme refus.
+    llm_stub.reset()
+    set_fault("account_limit")
+    try:
+        err, text = expect_error(llm_core.complete, "fault-account", "generate",
+                                 prompt="Question de test : cite la politique de retention.",
+                                 max_tokens=64)
+        info = llm_core.classify_llm_error(err) if err else {}
+        http_calls = len(llm_stub.calls())
+    finally:
+        clear_faults()
+    record("429 de compte entier -> scope « compte », la chaine s'arrete sans rappeler un "
+           "second modele du meme compte",
+           info.get("code") == "rate_limit" and info.get("scope") == "compte"
+           and http_calls == 1,
+           f"code={info.get('code')} scope={info.get('scope')} window={info.get('window')} "
+           f"appels_http={http_calls}")
+
     # Mesure reelle : gpt-oss compte son raisonnement dans la reponse, un plafond herite de
     # Claude renvoie 0 caractere avec finish_reason="length".
     llm_stub.reset()
@@ -489,8 +552,6 @@ def run_inprocess_checks(vs_module):
     # Mesure reelle 2026-12-25 : un 429 Groq enonce `in organization org_…` et cette phrase
     # remonte telle quelle dans `describe_exception`, donc dans les journaux du Space — lisibles
     # via l'API de logs. L'identifiant est synthetique, le motif de masque, lui, vient du texte.
-    import httpx as _httpx
-
     from core import telemetry as _telemetry
 
     provider_line = (

@@ -77,8 +77,17 @@ DAY_QUOTA_MARKERS = ("today's request limit", "today's requests limit", "daily",
 # again in 4m24s » — la fenetre est glissante. Verrouiller le modele jusqu'a minuit sur ce
 # message supprimerait 20 heures de demonstration gratuite pour un creux de 4 minutes.
 DAY_LOCK_SECONDS = float(os.getenv("LLM_DAY_LOCK_SECONDS", "3600"))
+# Aucun marqueur ne doit dire « billing » tout court : le message de limite Groq se termine par
+# l'URL de la page de facturation (« Upgrade to Dev Tier today at …/settings/billing »). Mesure
+# reelle 2026-12-26 sur la Space : ce 429 « tokens per day » a ete lu comme une panne de credits,
+# donc definitif, donc sans secours — l'evaluation est morte alors qu'il restait du modele lourd.
 BILLING_MARKERS = ("credit balance is too low", "purchase credits", "insufficient credits",
-                   "billing", "exceeded your current quota")
+                   "insufficient_quota", "exceeded your current quota")
+# Les six fenetres que Groq nomme dans son refus : la bonne n'est pas interchangeable, un
+# plafond « par jour » ne se releve pas comme un plafond « par minute ».
+LIMIT_WINDOWS = (("tokens per day", "TPD"), ("requests per day", "RPD"),
+                 ("tokens per hour", "TPH"), ("requests per hour", "RPH"),
+                 ("tokens per minute", "TPM"), ("requests per minute", "RPM"))
 
 # UA explicite : Cloudflare repond 403 (« error code: 1010 ») au UA Python par defaut.
 USER_AGENT = "EnterpriseCopilot/2.0 (+https://huggingface.co/spaces/nicolbl95/enterprise-knowledge-copilot)"
@@ -101,7 +110,7 @@ class LLMError(RuntimeError):
                  kind: str = "unknown", retryable: bool = False, meaning: str = "",
                  model: Optional[str] = None, provider: Optional[str] = None,
                  retry_after: Optional[float] = None, chain: str = "",
-                 resume_announced: bool = False) -> None:
+                 resume_announced: bool = False, window: str = "", scope: str = "inconnu") -> None:
         super().__init__(message)
         self.status_code = status
         self.code = code
@@ -111,6 +120,11 @@ class LLMError(RuntimeError):
         self.model = model
         self.provider = provider or PROVIDER
         self.retry_after = retry_after
+        # `window` nomme le plafond vraiment depasse (« TPD », « RPM »…) et `scope` dit s'il
+        # porte sur un modele ou sur le compte : ce sont ces deux faits qui decident si un
+        # secours a une chance de passer.
+        self.window = window
+        self.scope = scope
         # `retry_after` sert a fermer le circuit ; `resume_announced` dit si cette duree vient
         # du fournisseur (en-tete ou phrase « try again in … ») ou de notre supputation. Une
         # heure de reprise n'affichee au visiteur que si elle est annoncee : voir BLOC 5.
@@ -468,6 +482,25 @@ def _locks_the_day(wait: Optional[float]) -> bool:
     return wait is None or wait >= DAY_LOCK_SECONDS
 
 
+def _limit_window(detail: str) -> str:
+    """Le plafond vraiment depasse, tel que le fournisseur le nomme (« TPD », « RPM »…)."""
+    low = (detail or "").lower()
+    return next((code for phrase, code in LIMIT_WINDOWS if phrase in low), "")
+
+
+def _limit_scope(detail: str) -> str:
+    """Le refus vise-t-il un modele ou le compte entier ?
+
+    La reponse decide du secours : chez Groq les compteurs sont par modele, donc un « tokens per
+    day » sur le modele leger laisse intact celui du modele lourd, qui peut encore evaluator. Sur
+    un plafond de compte, rappeler un autre modele du meme compte ne fait que consommer un appel.
+    """
+    low = (detail or "").lower()
+    if re.search(r"for model ['`]", low) or "per model" in low:
+        return "modele"
+    return "compte" if ("organization" in low or "account" in low) else "inconnu"
+
+
 def _retry_after(headers: httpx.Headers) -> Optional[float]:
     # Mesure reelle (2026-12-25) : un 429 « tokens per minute » ne porte pas de `retry-after`,
     # mais `x-ratelimit-reset-tokens` — sans cette lecture, le retry attendrait 1 s alors que
@@ -511,16 +544,12 @@ def classify_response(response: httpx.Response, model: str, provider: str) -> LL
                             provider=provider)
         return LLMError(text, status=status, code="forbidden", kind="permanent",
                         meaning=f"acces refuse au modele {model}", model=model, provider=provider)
-    if status == 404 or any(m in low for m in MODEL_GONE_MARKERS):
-        return LLMError(text, status=status, code="model_missing", kind="permanent",
-                        meaning=f"modele {model} indisponible chez le fournisseur", model=model,
-                        provider=provider)
-    if status == 402 or any(m in low for m in BILLING_MARKERS):
-        return LLMError(text, status=status, code="billing", kind="permanent",
-                        meaning="credits payants du fournisseur epuises", model=model,
-                        provider=provider)
     if status == 429:
+        # La branche est placee avant celles qui lisent le texte : un refus de debit reste un
+        # refus de debit meme quand sa phrase finale pointe vers la page de facturation.
         wait = _announced_wait(response.headers, detail)
+        window, scope = _limit_window(low), _limit_scope(low)
+        named = window or "fenetre inconnue"
         day = any(m in low for m in DAY_QUOTA_MARKERS) and _locks_the_day(wait)
         if day:
             # Une heure de reprise n'est promise au visiteur que si le fournisseur l'a
@@ -530,16 +559,27 @@ def classify_response(response: httpx.Response, model: str, provider: str) -> LL
             announced = _reset_day(response.headers) is not None or wait is not None
             return LLMError(text, status=status, code="quota_day", kind="permanent",
                             retryable=False,
-                            meaning="quota journalier gratuit atteint : le compteur du "
-                                    "fournisseur est glissant, la reprise se fait seule",
-                            model=model, provider=provider,
+                            meaning=f"quota journalier gratuit atteint ({named}) sur le {scope} : "
+                                    "le compteur du fournisseur est glissant, la reprise "
+                                    "se fait seule",
+                            model=model, provider=provider, window=window, scope=scope,
                             retry_after=_reset_day(response.headers) or wait
                                         or _seconds_to_midnight(),
                             resume_announced=announced)
         return LLMError(text, status=status, code="rate_limit", kind="transient",
                         retryable=True,
-                        meaning="debit limite : trop de requetes simultannees",
-                        model=model, provider=provider, retry_after=wait)
+                        meaning=f"limite de debit {window or 'inconnue'} atteinte sur le {scope}"
+                                + (f" : reprise annoncee dans {int(wait)} s" if wait else ""),
+                        model=model, provider=provider, retry_after=wait, window=window,
+                        scope=scope, resume_announced=wait is not None)
+    if status == 404 or any(m in low for m in MODEL_GONE_MARKERS):
+        return LLMError(text, status=status, code="model_missing", kind="permanent",
+                        meaning=f"modele {model} indisponible chez le fournisseur", model=model,
+                        provider=provider)
+    if status == 402 or any(m in low for m in BILLING_MARKERS):
+        return LLMError(text, status=status, code="billing", kind="permanent",
+                        meaning="credits payants du fournisseur epuises", model=model,
+                        provider=provider)
     if status in TRANSIENT_STATUS:
         return LLMError(text, status=status, code="upstream", kind="transient", retryable=True,
                         meaning=f"fournisseur momentanement indisponible (HTTP {status})",
@@ -682,6 +722,16 @@ def complete(request_id: str, kind: str, *, system: str = "", prompt: str = "",
                 if optional and index == 0:
                     raise
                 continue
+            if exc.code == "rate_limit":
+                wait = exc.retry_after
+                named = (f"limite {exc.window or 'inconnue'} atteinte sur le {exc.scope}"
+                         + (f", reprise annoncee dans {int(wait)} s" if wait else ""))
+                log().warning(f"[{request_id}] {kind}: {candidate} refuse par le fournisseur ({named})")
+                if exc.scope == "compte":
+                    # Aucun autre modele du meme compte ne passerait : s'arreter la evite de
+                    # consommer les appels restants pour rien.
+                    raise
+                continue
             if exc.kind != "transient":
                 raise
             log().warning(f"[{request_id}] {kind}: {candidate} epuise ({exc.code}), "
@@ -722,7 +772,11 @@ def _attempt(request_id: str, kind: str, provider: str, model: str, system: str,
                 info["reasoning"] = result["reasoning"]
         except LLMError as exc:
             last_error = exc
-            if not exc.retryable or attempt >= LLM_MAX_ATTEMPTS:
+            # Le fournisseur a demande plus longtemps que ce que nous sommes prets a dormir :
+            # rappeler le meme modele apres 15 s sur un creux de 7 minutes ne fait que perdre
+            # du temps au visiteur. `retryable` reste vrai — la reprise existera, pas ici.
+            beyond_cap = bool(exc.retry_after) and exc.retry_after > LLM_RETRY_WAIT_MAX
+            if not exc.retryable or beyond_cap or attempt >= LLM_MAX_ATTEMPTS:
                 raise
             delay = min(max(exc.retry_after or 1.0, 1.0), LLM_RETRY_WAIT_MAX)
             log().warning(f"[{request_id}] {provider}.{kind} retry dans {delay:.1f}s "
@@ -886,6 +940,8 @@ def classify_llm_error(exc: BaseException) -> Dict[str, Any]:
             # `getattr` et non un acces direct : un objet d'erreur venu d'un autre module
             # (instance d'une autre classe) n'a pas necessairement ce champ.
             "resume_announced": bool(getattr(link, "resume_announced", False)),
+            "window": getattr(link, "window", ""),
+            "scope": getattr(link, "scope", "inconnu"),
         })
         return info
 
@@ -899,23 +955,25 @@ def classify_llm_error(exc: BaseException) -> Dict[str, Any]:
     info["provider_error"] = from_provider
     info["retry_after"] = None
     info["resume_announced"] = False
+    info["window"] = ""
+    info["scope"] = "inconnu"
 
     if status == 401:
         info.update(kind="permanent", code="auth", meaning="cle API invalide ou revoquee")
     elif status == 403:
         info.update(kind="permanent", code="forbidden", meaning="acces refuse au modele")
-    elif status == 404 or any(m in text for m in MODEL_GONE_MARKERS):
-        info.update(kind="permanent", code="model_missing", meaning="modele inexistant chez le fournisseur")
-    elif status == 402 or any(m in text for m in BILLING_MARKERS):
-        info.update(kind="permanent", code="billing", meaning="credits du fournisseur epuises",
-                    retryable=False)
     elif status == 429:
+        # Avant les marqueurs de texte : un refus de debit n'est jamais une panne de credits,
+        # meme quand le message du fournisseur pointe vers sa page de facturation.
         wait = _prose_wait(text)
         day = any(m in text for m in DAY_QUOTA_MARKERS) and _locks_the_day(wait)
         info.update(kind="permanent" if day else "transient",
                     code="quota_day" if day else "rate_limit",
-                    meaning=("quota journalier gratuit atteint" if day else
-                             "debit limite : trop de requetes"),
+                    window=_limit_window(text), scope=_limit_scope(text),
+                    meaning=(f"quota journalier gratuit atteint ({_limit_window(text) or 'fenetre inconnue'})"
+                             if day else
+                             f"limite de debit {_limit_window(text) or 'inconnue'} atteinte "
+                             f"sur le {_limit_scope(text)}"),
                     retryable=not day)
         if day:
             info["retry_after"] = wait or _seconds_to_midnight()
@@ -924,6 +982,11 @@ def classify_llm_error(exc: BaseException) -> Dict[str, Any]:
             info["resume_announced"] = wait is not None
         elif wait is not None:
             info["retry_after"] = wait
+    elif status == 404 or any(m in text for m in MODEL_GONE_MARKERS):
+        info.update(kind="permanent", code="model_missing", meaning="modele inexistant chez le fournisseur")
+    elif status == 402 or any(m in text for m in BILLING_MARKERS):
+        info.update(kind="permanent", code="billing", meaning="credits du fournisseur epuises",
+                    retryable=False)
     elif info["error_type"] in ("APIConnectionError", "APITimeoutError", "ConnectError",
                                 "ReadTimeout", "ConnectTimeout"):
         info.update(kind="transient", code="network", retryable=True,

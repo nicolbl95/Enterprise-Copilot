@@ -111,6 +111,7 @@ def _consume_fault(model):
 # lance en processus enfant ne peut pas regler STUB_FAULT du harnais. Convention reservee
 # aux tests — une cle Groq reelle ne contient aucun de ces marqueurs.
 KEY_FAULTS = {"invalid": "auth", "revoked": "auth", "quota-day": "quota_day",
+              "account-limit": "account_limit",
               "tpd-window": "tpd_window",
               "rate-limit": "rate_limit", "model-missing": "model_missing",
               "upstream": "upstream", "billing": "billing", "network": "network"}
@@ -238,16 +239,35 @@ class Handler(BaseHTTPRequestHandler):
                        {"retry-after": os.environ.get("STUB_RETRY_AFTER", "2"), **QUOTA_HEADERS})
             return
         if fault == "tpd_window":
-            # Copie du refus recu reellement de Groq le 2026-12-25 : « tokens per day (TPD) »
-            # nomme une fenetre glissante (reprise annoncee 4m24s), pas un compteur quotidien.
-            # Un client qui la lit comme un quota du jour verrouille la demonstration jusqu'a
-            # minuit pour un creux de quatre minutes.
-            message = (f"Rate limit reached for model '{model}' in organization org_stub "
-                       "on tokens per day (TPD): Limit 200000, Used 198906, Requested 1706. "
-                       "Please try again in 4m24.383999999s")
-            self._send(429, json.dumps({"error": {"type": "token_capacity_exceeded",
+            # Copie du refus recu reellement de Groq (mesures 2026-12-25 puis 2026-12-26 sur la
+            # Space) : « tokens per day (TPD) » nomme une fenetre glissante — reprise annoncee
+            # 4m24s puis 6m55s — pas un compteur quotidien. Un client qui la lit comme un quota
+            # du jour verrouille la demonstration jusqu'a minuit pour un creux de quatre minutes.
+            # La fin de phrase est gardee telle quelle parce qu'elle contient l'URL de la page de
+            # facturation : c'est ce mot « billing » qui, en production, transformait le creux en
+            # « credits epuises » sans secours. Un fixture plus propre que le fournisseur cache le
+            # defaut au lieu de le tester.
+            message = (f"Rate limit reached for model `{model}` in organization org_stub "
+                       "service tier `on_demand` on tokens per day (TPD): Limit 200000, "
+                       "Used 198906, Requested 1706. Please try again in 4m24.383999999s. "
+                       "Need more tokens? Upgrade to Dev Tier today at "
+                       "https://console.groq.com/settings/billing")
+            self._send(429, json.dumps({"error": {"type": "rate_limit_exceeded",
                                                   "message": message}}).encode("utf-8"),
-                       {"retry-after": "264", **QUOTA_HEADERS})
+                       {"retry-after": "264",
+                        "x-ratelimit-remaining-requests": "4",
+                        "x-ratelimit-reset-requests": "23h2m24s",
+                        "x-ratelimit-reset-tokens": "4m24.384s", **QUOTA_HEADERS})
+            return
+        if fault == "account_limit":
+            # Plafond porte par le compte entier : le fournisseur ne nomme aucun modele. Un
+            # secours sur un autre modele du meme compte ne peut que repayer le meme refus,
+            # donc la chaine doit s'arreter au lieu d'user les appels restants.
+            self._send(429, json.dumps({"error": {
+                "type": "rate_limit_exceeded",
+                "message": "Rate limit reached for your organization across all models: "
+                           "Limit 200000, Used 199940, Requested 900. Please try again in 30s"
+            }}).encode("utf-8"), {"retry-after": "30", **QUOTA_HEADERS})
             return
         if fault == "quota_day":
             self._send(429, json.dumps({"error": {"type": "requests_day",

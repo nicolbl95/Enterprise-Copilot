@@ -1,12 +1,15 @@
-"""Mesure la cause affichee par la Space deployee quand aucune cle n'est configuree.
+"""Mesure la cause affichee par la Space deployee, cle absente comme cle installee.
 
 Capture reelle (aucun texte invente) : un visiteur anonyme pose une question sur l'espace
-public, et on releve la banniere que le conteneur renvoie. Le script la confronte a la cause
-vraie, telle que le code local la qualifie (code « key_missing » distinct du 401 « auth »).
+public, et on releve ce que le conteneur renvoie — banniere de panne ou reponse generee. Le
+script la confronte a la cause vraie (code « key_missing » distinct du 401 « auth », presence
+de la variable lue par leur nom seul) et conserve la reponse entiere pour que l'exactitude
+factuelle et les numeros de page soient verificables hors ligne contre le PDF.
 
 Usage : python evaluation/public_cause.py   (1 question publique, 0 appel payant)
 """
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -40,9 +43,26 @@ def assistant_text(out):
     return text
 
 
+def secret_names():
+    """Noms des variables du conteneur — cette API ne renvoie jamais une valeur.
+
+    Utile seulement en local (le token est celui deja cached par le proprietaire) ; la veille,
+    elle, tourne sans aucun token.
+    """
+    try:
+        from huggingface_hub.utils import get_token
+
+        r = requests.get(f"https://huggingface.co/api/spaces/{SPACE_ID}/secrets",
+                         headers={"Authorization": f"Bearer {get_token()}"}, timeout=30)
+        return sorted(r.json()) if r.status_code == 200 else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def main():
     served = requests.get(f"https://huggingface.co/api/spaces/{SPACE_ID}", timeout=30).json()
     revision = (served.get("runtime") or {}).get("sha")
+    names = secret_names()
 
     client = Client(BASE, verbose=False)
     t0 = time.perf_counter()
@@ -55,12 +75,23 @@ def main():
                                   "que rien n'a ete configure dans le conteneur")
     elif "jamais été configurée" in banner or "never configured" in banner:
         cause, constat = "key_missing", "cause vraie affichee : l'absence de cle est nommee comme telle"
+    elif re.search(r"p\. ?\d+", banner) and "🛑" not in banner:
+        # Le cas qui compte : une reponse reellement generee, appuyee sur une page du PDF.
+        cause, constat = "genere", "reponse generee avec citation de page"
     else:
-        cause, constat = "autre", "la banniere ne distingue pas l'etat de la cle"
+        cause, constat = "autre", "ni banniere de panne, ni reponse citee : la Space n'est pas dans un etat connu"
 
+    reel = ("variable GROQ_API_KEY installee dans le conteneur" if names and "GROQ_API_KEY" in names
+            else "aucune variable GROQ_API_KEY dans le conteneur du Space" if names is not None
+            else "nom des variables du conteneur illisible (aucun token local)")
+    # La reponse complete est conservee telle quelle : verifier l'exactitude factuelle et les
+    # numeros de page contre le PDF exige le texte entier, pas un extrait qui couperait la citation.
     verdict = {"revision_servie": revision, "question": QUESTION, "delai_s": elapsed,
-               "banniere_visiteur": banner[:600], "cause_annoncee": cause,
-               "cause_reelle": "aucune variable GROQ_API_KEY dans le conteneur du Space",
+               "banniere_visiteur": banner[:600], "reponse_complete": banner,
+               "citations": sorted({f"p.{n}" for n in re.findall(r"p\. ?(\d+)", banner)},
+                                   key=lambda s: int(s[2:])),
+               "caracteres": len(banner), "cause_annoncee": cause,
+               "cause_reelle": reel,
                "constat": constat,
                "fuites_detectees": [t for t in ("gsk_", "sk-ant", "Traceback", "Bearer ", "org_01")
                                     if t in banner]}
