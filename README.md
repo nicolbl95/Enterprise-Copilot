@@ -285,8 +285,12 @@ seul réplica). Conséquences assumées :
   **versionné dans le dépôt** (315 KiB). Pipeline prêt en 18,2 s avec l'index du dépôt —
   chargement du modèle d'embedding inclus — contre 24,3 s quand il faut le reconstruire
   (mesures `autonomy.py`).
-* **Modèle d'embedding pré-déclaré** (`models:` du frontmatter) pour qu'il soit déjà
-  présent dans le cache du conteneur après un rebuild d'image.
+* **Modèle d'embedding déclaré, pas préchargé** : la référence officielle définit `models:` du
+  frontmatter comme une **métadonnée** — « *HF model IDs used in the Space* », parsée
+  automatiquement depuis le code si absente — et **non** comme un préchargement de l'image. Le
+  champ qui précharge au build s'appelle `preload_from_hub:` (fichiers écrits dans le cache par
+  défaut `~/.cache/huggingface/hub`) ; il n'est **pas** utilisé ici. Le modèle est donc
+  retéléchargé à chaque démarrage — mesuré, §Limites connues.
 * **Secrets Hugging Face** : `GROQ_API_KEY` (obligatoire), `LANGFUSE_*` (optionnels) dans les
   **Secrets** du Space (Section Settings → Secrets), jamais dans un fichier versionné ni dans le
   navigateur. `ANTHROPIC_API_KEY` n'est lu que si `ENABLE_PAID_FALLBACK=true`.
@@ -549,9 +553,9 @@ des trois services ne le fait**, et je ne présente pas cette disponibilité com
 
 * **Hugging Face — veille** *(documenté)* : sur `cpu-basic`, aucun sommeil personnalisé, la Space
   « *will automatically be paused after 48h of inactivity* » et un visiteur la relance — exactement
-  le comportement accepté. Le `gcTimeout: 172800` de notre frontmatter est confirmé lu par
-  l'API du Hub mais **n'apparaît pas** dans la référence officielle : son effet réel est
-  présumé, pas garanti.
+  le comportement accepté. Côté notre Space, `runtime.gcTimeout = 172800` (48 h) est **lu dans la
+  réponse de l'API du Hub** ; ce champ n'existe **pas** dans la référence du frontmatter, qui ne
+  propose que `startup_duration_timeout` — il n'y a donc pas de levier documenté pour le changer.
 * **Hugging Face — disque** *(documenté)* : « *This disk space is ephemeral … lost if your Space
   restarts or is stopped* ». C'est la raison pour laquelle l'index est versionné dans le dépôt et
   rebâti si absent — mesure déjà en place et mesurée (`test_faults.json`, `test_autonomy.json`).
@@ -585,12 +589,17 @@ des trois services ne le fait**, et je ne présente pas cette disponibilité com
   n'est pas précisé. **Le fonctionnement de la démo ne dépend pas du watchdog** : il ne fait que
   surveiller.
 * **Modèle d'embedding** *(documenté)* : `BAAI/bge-small-en-v1.5` est public, sous licence MIT,
-  activement téléchargé, sans bandeau de retrait. Une option gratuite et sans maintenance existe
-  pour retirer le téléchargement du chemin de démarrage — `preload_from_hub:` (téléchargement
-  **au build** de l'image) avec `HF_HUB_OFFLINE=1`. Elle est **documentée ici mais non appliquée** :
-  elle transformerait une dépendance d'exécution mesurée et réussie en dépendance de build (Hub
-  injoignable au build ⇒ plus aucune image, donc plus de correctif possible), et aucun test ne
-  montre que le téléchargement au démarrage fasse défaut.
+  sans bandeau de retrait, et son identifiant est cité dans la documentation Groq/`sentence-transformers`
+  courante. **Un levier simple, gratuit et sans maintenance existe** pour sortir le téléchargement du
+  chemin de démarrage : une ligne dans le frontmatter — `preload_from_hub: ["BAAI/bge-small-en-v1.5"]`
+  — que la référence applique « *during the build time of your Space* », fichiers écrits « *in the
+  default `huggingface_hub` disk cache `~/.cache/huggingface/hub`* », c'est-à-dire l'endroit que lit
+  `SentenceTransformer` tant que `HF_HOME` n'est pas redéfini (vérifié : le code du dépôt ne le
+  redéfinit pas). **Choix assumé : proposer, ne pas déployer.** Ce champ n'a pas de section
+  « behaviour guarantees » ; le préchargement déplace une dépendance d'exécution **déjà mesurée
+  réussie à chaque démarrage** vers l'étape de build, donc ferait échouer toute reconstruction
+  d'image si le Hub était injoignable ce jour-là, sur une Space publique en ligne. Si un démarrage
+  échoue un jour pour cette raison, la correction tient en une ligne, sans toucher au code.
 
 ### Déployé sur l'espace public — vérifications des 2026-12-25 et 2026-12-26
 
@@ -1024,10 +1033,10 @@ sur GitHub Actions, pas cette tâche.
   complète. Elles consomment le même quota journalier et sont exécutées après remise à zéro ;
   tant qu'elles ne sont pas closes sur la révision déployée, le verdict de cette phase demeure
   **partiel**.
-* **Le poids du modèle d'embedding n'est pas dans l'image — et « pré-déclaré » ne veut pas dire
-  « déjà chargé ».** Le frontmatter versionné déclare `models: [BAAI/bge-small-en-v1.5]`, ce qui
-  préchauffe le cache *des modèles HF* du conteneur ; ce n'est **pas** le cache que lit
-  `sentence-transformers` au démarrage. Ce qui est réellement résolu et mesuré : le snapshot
+* **Le poids du modèle d'embedding n'est pas dans l'image — et « déclaré » ne veut pas dire
+  « déjà chargé ».** Le frontmatter versionné déclare `models: [BAAI/bge-small-en-v1.5]` : la
+  référence officielle décrit ce champ comme une **métadonnée** d'inventaire, sans préchargement.
+  Ce qui est réellement résolu et mesuré au démarrage : le snapshot
   `5c38ec7c405ec4b44b94cc5a9bb96e735b38267a`, **11 fichiers, 128,3 MiB** (134,5 MB, dont
   `model.safetensors` seul à 127,3 MiB) — chiffre relevé dans le cache local, cohérent avec le
   `disk_mb = 134,5` de `metrics/ab_models.json` et avec le temps de chargement de
