@@ -75,7 +75,7 @@ def main():
                                   "que rien n'a ete configure dans le conteneur")
     elif "jamais été configurée" in banner or "never configured" in banner:
         cause, constat = "key_missing", "cause vraie affichee : l'absence de cle est nommee comme telle"
-    elif re.search(r"p\. ?\d+", banner) and "🛑" not in banner:
+    elif re.search(r"p\.\s*\d+", banner) and "🛑" not in banner:
         # Le cas qui compte : une reponse reellement generee, appuyee sur une page du PDF.
         cause, constat = "genere", "reponse generee avec citation de page"
     else:
@@ -88,7 +88,7 @@ def main():
     # numeros de page contre le PDF exige le texte entier, pas un extrait qui couperait la citation.
     verdict = {"revision_servie": revision, "question": QUESTION, "delai_s": elapsed,
                "banniere_visiteur": banner[:600], "reponse_complete": banner,
-               "citations": sorted({f"p.{n}" for n in re.findall(r"p\. ?(\d+)", banner)},
+               "citations": sorted({f"p.{n}" for n in re.findall(r"p\.\s*(\d+)", banner)},
                                    key=lambda s: int(s[2:])),
                "caracteres": len(banner), "cause_annoncee": cause,
                "cause_reelle": reel,

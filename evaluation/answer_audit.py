@@ -142,8 +142,8 @@ def main():
     tail = full[foot:]
     # Deux perimetres distincts, et c'est leur ecart qui mesure la correction demandee : les pages
     # que la reponse s'attribue elle-meme, et celles que l'interface affiche sous « Sources ».
-    inline = sorted({int(n) for n in re.findall(r"p\. ?(\d+)", body)})
-    displayed = sorted({int(n) for n in re.findall(r"p\. ?(\d+)", tail)})
+    inline = sorted({int(n) for n in re.findall(r"p\.\s*(\d+)", body)})
+    displayed = sorted({int(n) for n in re.findall(r"p\.\s*(\d+)", tail)})
     cited = sorted(set(inline) | set(displayed))
     pages = {n: norm(t) for n, t in pdf_pages().items()}
 

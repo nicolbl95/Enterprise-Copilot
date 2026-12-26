@@ -81,19 +81,20 @@ def main():
             add(f"question {label}", False, f"exception: {type(exc).__name__} {str(exc)[:160]}")
             continue
         latencies.append(dt)
-        cited = bool(re.search(r"p\. ?\d+", answer))
+        cited = bool(probe.PAGE_CITE.search(answer))
         leaked = [m for m in probe.INTERNAL_MARKERS if m in answer]
         cause = symptom_of(answer)
         # Une reponse sortie du fallback web n'est plus vérifiée contre le PDF : ce n'est pas
         # une panne du service mais c'est une perte de preuve, et la veille doit la nommer.
         web_used = "Web (DuckDuckGo)" in answer
+        hit = probe.fact_hit(answer, oracle)
         add(f"question {label} -> reponse citee, sans trace interne",
             len(answer) > 60 and cited and not leaked and not cause and not web_used,
             f"{dt:.1f}s cite={cited} source_web={web_used} panne_detectee={cause} fuite={leaked} "
-            f"fait_verifie={bool(re.search(oracle, answer, re.IGNORECASE))} extrait={answer[:220]!r}")
+            f"fait_verifie={hit} extrait={answer[:220]!r}")
         report.setdefault("answers", {})[label] = {"seconds": round(dt, 1), "cited": cited,
                                                    "source_web": web_used,
-                                                   "oracle_hit": bool(re.search(oracle, answer, re.I)),
+                                                   "oracle_hit": hit,
                                                    "symptom": cause, "excerpt": answer[:400]}
 
     try:

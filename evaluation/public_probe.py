@@ -11,6 +11,7 @@ import json
 import re
 import sys
 import time
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -33,18 +34,23 @@ REPO = Path(__file__).resolve().parent.parent
 DRIVING = ("interface/gradio_app.py", "api/routes/chat.py", "agents/orchestrator.py",
            "core/llm.py", "core/vector_store.py", "core/telemetry.py")
 
-# Questions a oracle PDF verifie (evaluation/questions.py) + questions vierges.
+# Questions a oracle PDF verifie (evaluation/questions.py) + questions vierges. Un oracle ne doit
+# exiger ni une formulation mot pour mot ni une langue : le modele peut tres bien rendre le bon fait
+# en francais a une question anglaise. Il est normalise avec `fact_hit` (espace fine, trait d'union
+# insecable, pipes du tableau) — sans cela, six reponses justes passaient pour six faits manques.
 CASES = [
     ("certif FR", "Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?", "fr",
-     r"SOC 2 Type II\s+En cours de certification"),
+     r"SOC[\s|]*2[\s|]*Type[\s|]*II.{0,30}?(?:en\s+cours|in\s+progress)"),
     ("remise 36", "Quelle remise obtient-on avec un engagement de 36 mois ?", "fr",
-     r"36 mois[^\n]{0,80}?28"),
-    ("chiffrement", "Quel algorithme de chiffrement est utilise au repos ?", "fr", r"AES-256"),
+     r"36[\s\u00a0\u202f]*mois.{0,40}?28[\s\u00a0\u202f]*%"),
+    ("chiffrement", "Quel algorithme de chiffrement est utilise au repos ?", "fr",
+     r"AES[\s]*[-\u2010-\u2015]?[\s]*256"),
     ("SLA BC (vierge)", "Quel delai de premiere réponse s'applique au support Business Critical ?", "fr",
-     r"Business Critical[^\n]{0,80}?15\s*min"),
+     r"Business[\s\u00a0\u202f]*Critical.{0,80}?15[\s\u00a0\u202f]*min"),
     ("EN patching", "What is the deadline for applying critical security patches?", "en",
-     r"patchs critiques sous 48h"),
-    ("EN retention (vierge)", "How long are security logs retained?", "en", r"rétention 12 mois"),
+     r"(?:patch\w*|correctif).{0,120}?48[\s\u00a0\u202f]*(?:hours|heures|h\b)"),
+    ("EN retention (vierge)", "How long are security logs retained?", "en",
+     r"(?:log|journal)\w*.{0,120}?12[\s\u00a0\u202f]*(?:months|mois)"),
 ]
 
 INTERNAL_MARKERS = ["Traceback (most recent call last)", "Errno", '".py", line', "sk-ant",
@@ -91,10 +97,33 @@ def symptom_of(text):
     return None
 
 
+# Le generateur ecrit parfois « p. 23 » avec une espace fine insécable (U+202F) et le meme trait
+# d'union insécable dans « AES‑256 ». Un motif qui n'accepte que l'espace ordinaire ne prouve plus
+# ce qu'il croit prouver : la reference en ligne passe inapercue et `cite` ne peut plus etre
+# satisfait que par le pied de page pose par l'interface — donc par notre propre code.
+PAGE_CITE = re.compile(r"p\.\s*(\d+)", re.I)
+
+
 def reprise_annoncee(text):
     """L'heure de reprise que le fournisseur a_communiquee, s'il en a communique une."""
     hit = re.search(r"(?:reprise annoncée vers|resumption around) (\d{2}:\d{2})", text or "")
     return hit.group(1) if hit else None
+
+
+TYPO = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-",
+                      "\u2212": "-", "\u00a0": " ", "\u202f": " ", "\u2009": " ", "\u200a": " ",
+                      "\u2007": " ", "\u2060": "", "\ufeff": ""})
+
+
+def fact_hit(answer, oracle):
+    """Le fait attendu est-il la, quelle que soit la typographie choisie par le modele ?
+
+    Un oracle qui casse sur « AES-256 » ecrit avec un trait d'union insecable, ou sur les pipes
+    d'un tableau markdown, mesure la mise en forme et non l'exactitude — et fait passer six
+    reponses justes pour six reponses fausses.
+    """
+    text = unicodedata.normalize("NFKC", str(answer or "")).translate(TYPO)
+    return bool(re.search(oracle, re.sub(r"\s+", " ", text), re.IGNORECASE))
 
 
 def wake_up(max_wait=420):
@@ -220,6 +249,8 @@ def stop_early(sha, wake_s, latencies, asked, causes, blocked, web_answers, fact
                      "auth_mode": "anonyme, aucun token", "questions_posees": len(asked),
                      "asked": asked, "causes_par_question": causes,
                      "facts_lit_taux": f"{sum(1 for v in facts.values() if v)}/{len(facts)}",
+                     "citations_en_ligne_taux":
+                         f"{sum(1 for v in answers.values() if v.get('citation_en_ligne'))}/{len(answers)}",
                      "reponses_du_web": web_answers, "blocked": blocked,
                      "reponses_publiques": answers,
                      "wake_seconds": round(wake_s, 1),
@@ -325,8 +356,18 @@ def main():
             cause = symptom_of(answer)
             causes[label] = cause
             leaked = [m for m in INTERNAL_MARKERS if m in answer]
-            cited = bool(re.search(r"p\. ?\d+", answer))
-            fact = bool(re.search(oracle, answer, re.IGNORECASE))
+            cited = bool(PAGE_CITE.search(answer))
+            fact = fact_hit(answer, oracle)
+            # Deux perimetres, parce qu'ils ne prouvent pas la meme chose : les pages que le modele
+            # s'attribue lui-meme dans son texte, et celles que l'interface affiche sous « Sources ».
+            # L'ecart entre les deux est exactement la sur-abondance que le correctif devait supprimer.
+            foot = answer.find("\U0001f4c1")
+            body = answer if foot == -1 else answer[:foot]
+            inline = sorted({int(n) for n in PAGE_CITE.findall(body)})
+            shown = sorted({int(n) for n in PAGE_CITE.findall(answer[foot:])}) if foot != -1 else []
+            full_answers[label].update(citations_en_ligne=inline, pages_affichees=shown,
+                                       citation_en_ligne=bool(inline),
+                                       surabondances=sorted(set(shown) - set(inline)))
             # Cas a oracle PDF = question documentee : une reponse appuyee sur le fallback web
             # n'est PAS une preuve de retrieval. Elle est comptee comme echec de ce controle :
             # la citation doit nommer une page du NovaTech.pdf.
@@ -344,7 +385,7 @@ def main():
                    len(answer) > 60 and cited and not leaked and not web_used and not cause,
                    f"{dt:.1f}s cite={cited} source_web={web_used} fait_verifie={fact} "
                    f"langue_ok={in_lang} panne_detectee={cause} reprise={reprise_annoncee(answer)} "
-                   f"fuite={leaked} extrait={answer[:300]!r}")
+                   f"en_ligne={inline} affichees={shown} fuite={leaked} extrait={answer[:300]!r}")
             checkpoint(f"apres {label}")
             if cause in FATAL_CAUSES:
                 # Le fournisseur refuse deja cette cause : les questions suivantes ne feraient
@@ -368,7 +409,7 @@ def main():
         burst = list(pool.map(lambda i: ask(client, "Quelle remise pour 36 mois ?", "fr", f"burst-{i}"),
                               range(3)))
     dt_burst = time.perf_counter() - t0
-    codes = [len(a) > 60 and bool(re.search(r"p\. ?\d+", a)) for _, a, _ in burst]
+    codes = [len(a) > 60 and bool(PAGE_CITE.search(a)) for _, a, _ in burst]
     record("trois visiteurs simultanes obtiennent tous une reponse citee", all(codes),
            f"{sum(codes)}/3 reponses avec source en {dt_burst:.1f}s "
            f"latences={[round(b[0], 1) for b in burst]}")
@@ -399,6 +440,8 @@ def main():
                               "appels_fournisseur": "consommes cote Space, "
                                                     "non mesurables depuis l'exterieur"},
                "facts_lit_taux": f"{sum(1 for v in facts.values() if v)}/{len(facts)}",
+               "citations_en_ligne_taux":
+                   f"{sum(1 for v in full_answers.values() if v.get('citation_en_ligne'))}/{len(full_answers)}",
                "reponses_du_web": web_answers,
                "wake_seconds": round(wake_s, 1),
                "latency_seconds": [round(l, 1) for l in latencies],
