@@ -361,12 +361,11 @@
  ],
  "citation_score": "3/6",
  "provenance": {
-  "git_sha": "722c753",
-  "tree": "arbre modifie",
+  "git_sha": "8e47258",
+  "tree": "propre",
   "drift": [],
-  "utc": "2026-12-26T01:03:00Z",
+  "utc": "2026-12-26T01:04:31Z",
   "python": "3.14.6",
-  "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
   "source_artefact": "evaluation/metrics/public_provider_cause.json"
  },
  "verdict": "exacte mais partielle"
