@@ -1,0 +1,174 @@
+{
+ "results": [
+  {
+   "name": "la revision deployee est lisible sans token",
+   "pass": true,
+   "detail": "sha=1c0f724fdd83e2597366053593f93337a63c1f4e HTTP 200"
+  },
+  {
+   "name": "la Space sert bien le code corrige (contenu de la revision)",
+   "pass": true,
+   "detail": "HTTP 200 30942 caracteres markers={'banniere recalculee au clic de langue': True, 'causes fournisseur traduites (FR/EN)': True, \"verrou d'envoi pilote par la sonde\": True, \"sidebar fidele a l'implantation\": True, 'heure de reprise seulement si annoncee': True}"
+  },
+  {
+   "name": "la Space sert l'abstraction Groq, l'etiquette de source web non verifiee et le correctif d'alignement des citations",
+   "pass": true,
+   "detail": "llm=HTTP 200 (50128 c) orchestrator=HTTP 200 (23121 c) cited_sources=True"
+  },
+  {
+   "name": "la Space publique repond sans token ni session connectee",
+   "pass": true,
+   "detail": "HTTP 200 apres 0.6s de veille/reprise"
+  },
+  {
+   "name": "l'evenement de chat est exposé par l'interface publique",
+   "pass": true,
+   "detail": "endpoints=['/check_readiness', '/check_readiness_1', '/clear_conversation', '/lambda', '/lambda_1', '/lambda_2', '/lambda_3', '/lambda_4', '/lambda_5', '/lambda_6', '/respond', '/respond_1']"
+  },
+  {
+   "name": "les boutons de langue sont atteignables sans authentification",
+   "pass": false,
+   "detail": "switchers={'en': '/lambda_6'}"
+  },
+  {
+   "name": "certif FR: reponse generee avec source paginee, sans trace interne",
+   "pass": true,
+   "detail": "3.4s cite=True source_web=False fait_verifie=False langue_ok=True panne_detectee=None reprise=None fuite=[] extrait='**Certifications already obtained by NovaTech (as of the latest documentation)**  \\n\\n| Certification | Scope / Standard | Date of initial issuance | Renewal / Validity period |\\n|---------------|------------------|--------------------------|---------------------------|\\n| ISO\\u202f27001:2022 | Cloud & SaaS '"
+  },
+  {
+   "name": "remise 36: reponse generee avec source paginee, sans trace interne",
+   "pass": true,
+   "detail": "1.6s cite=True source_web=False fait_verifie=False langue_ok=True panne_detectee=None reprise=None fuite=[] extrait='The discount for a 36‑month multi‑year commitment is **28\\u202f%** (Engagement pluriannuel\\u202f–\\u202f36\\u202fmois\\u202f–\\u202f28\\u202f%)【NovaTech.pdf — p. 12】.\\n\\n---\\n📁 **Sources:** NovaTech.pdf — p. 12\\n\\n👣 **Agent path:** Retrieval vectoriel (Qdrant local) ➔ Génération groq ➔ Évaluation LLM-as-judge\\n\\n📊 **Quality** — Faithfulness: 0.9'"
+  },
+  {
+   "name": "chiffrement: reponse generee avec source paginee, sans trace interne",
+   "pass": true,
+   "detail": "1.6s cite=True source_web=False fait_verifie=False langue_ok=True panne_detectee=None reprise=None fuite=[] extrait='The data‑at‑rest encryption algorithm used by NovaTech is **AES‑256** for all stored data (p.\\u202f16).\\n\\n---\\n📁 **Sources:** NovaTech.pdf — p. 16\\n\\n👣 **Agent path:** Retrieval vectoriel (Qdrant local) ➔ Génération groq ➔ Évaluation LLM-as-judge\\n\\n📊 **Quality** — Faithfulness: 1.0 | Relevance: 1.0 | Complete'"
+  },
+  {
+   "name": "SLA BC (vierge): reponse generee avec source paginee, sans trace interne",
+   "pass": true,
+   "detail": "10.8s cite=True source_web=False fait_verifie=True langue_ok=True panne_detectee=None reprise=None fuite=[] extrait='The first‑response time for the **Business Critical** support level (N4) is **under\\u202f15\\u202fminutes**\\u202f(N4\\u202fBusiness\\u202fCritical\\u202fTickets, telephone, Slack dedicated, 24/7/365)【NovaTech.pdf — p.\\u202f14】.\\n\\n---\\n📁 **Sources:** NovaTech.pdf — p. 14\\n\\n👣 **Agent path:** Retrieval vectoriel (Qdrant local) ➔ Génération gro'"
+  },
+  {
+   "name": "EN patching: reponse generee avec source paginee, sans trace interne",
+   "pass": true,
+   "detail": "14.2s cite=True source_web=False fait_verifie=False langue_ok=True panne_detectee=None reprise=None fuite=[] extrait='The deadline for applying critical security patches is **within 48\\u202fhours** of identification (p.\\u202f16).\\n\\n---\\n📁 **Sources:** NovaTech.pdf — p. 16\\n\\n👣 **Agent path:** Retrieval vectoriel (Qdrant local) ➔ Génération groq ➔ Évaluation LLM-as-judge\\n\\n📊 **Quality** — Faithfulness: 0.9 | Relevance: 0.9 | Compl'"
+  },
+  {
+   "name": "EN retention (vierge): reponse generee avec source paginee, sans trace interne",
+   "pass": true,
+   "detail": "12.7s cite=True source_web=False fait_verifie=False langue_ok=True panne_detectee=None reprise=None fuite=[] extrait='Security logs at NovaTech are retained for **at least 12\\u202fmonths** as a minimum requirement (SIEM centralised collection)【NovaTech.pdf — p.\\u202f16】.  \\n\\nThe detailed retention policy (section\\u202f9.4\\u202f–\\u202fRétention, Archivage et Suppression) specifies:\\n\\n| Data type | Active retention | Cold‑archive retention | L'"
+  },
+  {
+   "name": "aucune question documentee n'est repondue par le fallback web",
+   "pass": true,
+   "detail": "sources web: [] | faits reproduits mot pour mot: 1/6"
+  },
+  {
+   "name": "trois visiteurs simultanes obtiennent tous une reponse citee",
+   "pass": true,
+   "detail": "3/3 reponses avec source en 34.1s latences=[32.1, 34.1, 14.2]"
+  },
+  {
+   "name": "le voyant public nomme la cause sans trace interne",
+   "pass": false,
+   "detail": "fuite=[] extrait='✅ **Pipeline operational** — 69 indexed passages, generator `openai/gpt-oss-120b`.'"
+  }
+ ],
+ "summary": {
+  "space": "nicolbl95/enterprise-knowledge-copilot",
+  "base": "https://nicolbl95-enterprise-knowledge-copilot.hf.space",
+  "deployed_sha": "1c0f724fdd83e2597366053593f93337a63c1f4e",
+  "utc": "2026-12-26T09:35:33Z",
+  "auth_mode": "anonyme, aucun token",
+  "questions_posees": 6,
+  "causes_par_question": {
+   "certif FR": null,
+   "remise 36": null,
+   "chiffrement": null,
+   "SLA BC (vierge)": null,
+   "EN patching": null,
+   "EN retention (vierge)": null
+  },
+  "provenance": {
+   "git_sha": "1302dbb",
+   "tree": "arbre modifie",
+   "drift": [],
+   "utc": "2026-12-26T09:35:33Z",
+   "python": "3.14.6",
+   "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
+   "provider_calls": 0,
+   "mesure": "visiteur anonyme sur l'espace public, aucun token",
+   "appels_fournisseur": "consommes cote Space, non mesurables depuis l'exterieur"
+  },
+  "facts_lit_taux": "1/6",
+  "reponses_du_web": [],
+  "wake_seconds": 0.6,
+  "latency_seconds": [
+   3.4,
+   1.6,
+   1.6,
+   10.8,
+   14.2,
+   12.7
+  ],
+  "median_latency": 10.8,
+  "max_latency": 14.2,
+  "burst_seconds": 34.1,
+  "blocked": [],
+  "reponses_publiques": {
+   "certif FR": {
+    "langue": "fr",
+    "question": "Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?",
+    "delai_s": 3.4,
+    "reponse_complete": "**Certifications already obtained by NovaTech (as of the latest documentation)**  \n\n| Certification | Scope / Standard | Date of initial issuance | Renewal / Validity period |\n|---------------|------------------|--------------------------|---------------------------|\n| ISO 27001:2022 | Cloud & SaaS (all products) | March 2021 | March 2026 (renewal) |\n| ISO 9001:2015 | Delivery & support processes | June 2022 | June 2025 (renewal) |\n| SOC 2 Type I | Security, Availability, Confidentiality | November 2023 | Annual renewal |\n| SecNumCloud (NovaSovereign) | Cloud service – French sovereign cloud | October 2023 | 3‑year validity |\n| HDS (Hébergeur de Données de Santé) – NovaCloud Flex zone santé | Health‑data hosting | January 2024 | 3‑year validity |\n| PCI‑DSS Niveau 3 (Module paiement NovaFlow) | Payment‑card data security | September 2023 | Annual renewal |\n\n*Sources: NovaTech.pdf — p. 23 (certifications table) and NovaTech.pdf — p. 27 (FAQ summary) (both pages list the same set of certifications).*\n\n---\n\n**Certifications that are currently **in progress** (not yet issued)**  \n\n| Certification | Status / Planned date |\n|---------------|-----------------------|\n| SOC 2 Type II | “En cours de certification – prévu Q1 2025” (annual) |\n| (Implicitly) SOC 2 Type II is also referenced as “Type II en cours” in the FAQ section. |\n\n*Source: NovaTech.pdf — p. 23 (SOC 2 Type II listed as “En cours de certification – Prévu Q1 2025”) and NovaTech.pdf — p. 27 (FAQ repeats “Type II en cours”).*\n\n---\n\n**Summary**\n\n- **Obtained certifications:** ISO 27001:2022, ISO 9001:2015, SOC 2 Type I, SecNumCloud, HDS (health‑data zone), PCI‑DSS Niveau 3.  \n- **Certification(s) still pending:** SOC 2 Type II, expected to be achieved in the first quarter of 2025.  \n\nAll certification reports are available under NDA from the account manager, as noted in the FAQ (NovaTech.pdf — p. 27).\n\n---\n📁 **Sources:** NovaTech.pdf — p. 27, NovaTech.pdf — p. 23\n\n👣 **Agent path:** Retrieval vectoriel (Qdrant local) ➔ Génération groq ➔ Évaluation LLM-as-judge\n\n📊 **Quality** — Faithfulness: 0.85 | Relevance: 0.9 | Completeness: 0.8\n\n<span style='opacity:.55;font-size:.85em'>⏱️ 3097 ms · ≈ 4482+810 groq tokens · id 75e4a06eb4</span>"
+   },
+   "remise 36": {
+    "langue": "fr",
+    "question": "Quelle remise obtient-on avec un engagement de 36 mois ?",
+    "delai_s": 1.6,
+    "reponse_complete": "The discount for a 36‑month multi‑year commitment is **28 %** (Engagement pluriannuel – 36 mois – 28 %)【NovaTech.pdf — p. 12】.\n\n---\n📁 **Sources:** NovaTech.pdf — p. 12\n\n👣 **Agent path:** Retrieval vectoriel (Qdrant local) ➔ Génération groq ➔ Évaluation LLM-as-judge\n\n📊 **Quality** — Faithfulness: 0.95 | Relevance: 0.95 | Completeness: 0.95\n\n<span style='opacity:.55;font-size:.85em'>⏱️ 1291 ms · ≈ 3664+197 groq tokens · id de6001e140</span>"
+   },
+   "chiffrement": {
+    "langue": "fr",
+    "question": "Quel algorithme de chiffrement est utilise au repos ?",
+    "delai_s": 1.6,
+    "reponse_complete": "The data‑at‑rest encryption algorithm used by NovaTech is **AES‑256** for all stored data (p. 16).\n\n---\n📁 **Sources:** NovaTech.pdf — p. 16\n\n👣 **Agent path:** Retrieval vectoriel (Qdrant local) ➔ Génération groq ➔ Évaluation LLM-as-judge\n\n📊 **Quality** — Faithfulness: 1.0 | Relevance: 1.0 | Completeness: 1.0\n\n<span style='opacity:.55;font-size:.85em'>⏱️ 1306 ms · ≈ 4143+156 groq tokens · id 7586e0c557</span>"
+   },
+   "SLA BC (vierge)": {
+    "langue": "fr",
+    "question": "Quel delai de premiere réponse s'applique au support Business Critical ?",
+    "delai_s": 10.8,
+    "reponse_complete": "The first‑response time for the **Business Critical** support level (N4) is **under 15 minutes** (N4 Business Critical Tickets, telephone, Slack dedicated, 24/7/365)【NovaTech.pdf — p. 14】.\n\n---\n📁 **Sources:** NovaTech.pdf — p. 14\n\n👣 **Agent path:** Retrieval vectoriel (Qdrant local) ➔ Génération groq ➔ Évaluation LLM-as-judge\n\n📊 **Quality** — Faithfulness: 0.9 | Relevance: 0.9 | Completeness: 0.8\n\n<span style='opacity:.55;font-size:.85em'>⏱️ 10565 ms · ≈ 4646+206 groq tokens · id 3c150e7586</span>"
+   },
+   "EN patching": {
+    "langue": "en",
+    "question": "What is the deadline for applying critical security patches?",
+    "delai_s": 14.2,
+    "reponse_complete": "The deadline for applying critical security patches is **within 48 hours** of identification (p. 16).\n\n---\n📁 **Sources:** NovaTech.pdf — p. 16\n\n👣 **Agent path:** Retrieval vectoriel (Qdrant local) ➔ Génération groq ➔ Évaluation LLM-as-judge\n\n📊 **Quality** — Faithfulness: 0.9 | Relevance: 0.9 | Completeness: 0.8\n\n<span style='opacity:.55;font-size:.85em'>⏱️ 13911 ms · ≈ 2560+130 groq tokens · id 2e42b4bd47</span>"
+   },
+   "EN retention (vierge)": {
+    "langue": "en",
+    "question": "How long are security logs retained?",
+    "delai_s": 12.7,
+    "reponse_complete": "Security logs at NovaTech are retained for **at least 12 months** as a minimum requirement (SIEM centralised collection)【NovaTech.pdf — p. 16】.  \n\nThe detailed retention policy (section 9.4 – Rétention, Archivage et Suppression) specifies:\n\n| Data type | Active retention | Cold‑archive retention | Legal / final deletion |\n|-----------|------------------|------------------------|------------------------|\n| **Security logs** | 12 months | 36 months | 5 years (legal requirement) |\n\nThus, security logs are kept actively for 12 months, moved to cold‑archive for a further 36 months, and ultimately retained for up to 5 years to satisfy legal obligations【NovaTech.pdf — p. 22】.\n\n---\n📁 **Sources:** NovaTech.pdf — p. 16, NovaTech.pdf — p. 22\n\n👣 **Agent path:** Retrieval vectoriel (Qdrant local) ➔ Génération groq ➔ Évaluation LLM-as-judge\n\n📊 **Quality** — Faithfulness: 0.9 | Relevance: 0.9 | Completeness: 0.8\n\n<span style='opacity:.55;font-size:.85em'>⏱️ 12464 ms · ≈ 4233+370 groq tokens · id 23cbbb050c</span>"
+   }
+  },
+  "asked": [
+   "certif FR",
+   "remise 36",
+   "chiffrement",
+   "SLA BC (vierge)",
+   "EN patching",
+   "EN retention (vierge)"
+  ],
+  "language_switchers": {
+   "en": "/lambda_6"
+  },
+  "public_banner": "✅ **Pipeline operational** — 69 indexed passages, generator `openai/gpt-oss-120b`.",
+  "authenticates": false,
+  "passed": 13,
+  "total": 15
+ }
+}

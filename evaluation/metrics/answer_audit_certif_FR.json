@@ -1,0 +1,335 @@
+{
+ "mesure": "réponse capturée sur l'espace public anonyme, confrontée champ par champ au texte extrait du NovaTech.pdf par pypdf — 0 appel fournisseur",
+ "revision_servie": "1c0f724fdd83e2597366053593f93337a63c1f4e",
+ "delai_s": 2.3,
+ "question": "Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?",
+ "page_du_tableau": 23,
+ "fidelite": [
+  {
+   "certification": "ISO/IEC 27001:2022",
+   "repris": true,
+   "pages_pdf": [
+    23
+   ],
+   "page_citee": true,
+   "champs_pdf": [
+    "Mars 2021",
+    "Mars 2026"
+   ],
+   "champs_repris": [
+    "Mars 2021",
+    "Mars 2026"
+   ],
+   "champs_absents": [],
+   "champs_deplaces": [],
+   "champs_inventes": [],
+   "mots_perimetre_absents": [],
+   "exact": true
+  },
+  {
+   "certification": "ISO 9001:2015",
+   "repris": true,
+   "pages_pdf": [
+    23
+   ],
+   "page_citee": true,
+   "champs_pdf": [
+    "Juin 2022",
+    "Juin 2025"
+   ],
+   "champs_repris": [
+    "Juin 2022",
+    "Juin 2025"
+   ],
+   "champs_absents": [],
+   "champs_deplaces": [],
+   "champs_inventes": [],
+   "mots_perimetre_absents": [],
+   "exact": true
+  },
+  {
+   "certification": "SOC 2 Type I",
+   "repris": true,
+   "pages_pdf": [
+    23
+   ],
+   "page_citee": true,
+   "champs_pdf": [
+    "Annuel",
+    "Novembre 2023"
+   ],
+   "champs_repris": [
+    "Annuel",
+    "Novembre 2023"
+   ],
+   "champs_absents": [],
+   "champs_deplaces": [],
+   "champs_inventes": [],
+   "mots_perimetre_absents": [],
+   "exact": true
+  },
+  {
+   "certification": "SOC 2 Type II",
+   "repris": true,
+   "pages_pdf": [
+    23
+   ],
+   "page_citee": true,
+   "champs_pdf": [
+    "Annuel",
+    "En Cours De Certification",
+    "Prévu Q1 2025"
+   ],
+   "champs_repris": [
+    "Annuel",
+    "En Cours De Certification",
+    "Prévu Q1 2025"
+   ],
+   "champs_absents": [],
+   "champs_deplaces": [],
+   "champs_inventes": [],
+   "mots_perimetre_absents": [],
+   "exact": true
+  },
+  {
+   "certification": "SecNumCloud",
+   "repris": true,
+   "pages_pdf": [
+    23
+   ],
+   "page_citee": true,
+   "champs_pdf": [
+    "3 Ans",
+    "Octobre 2023"
+   ],
+   "champs_repris": [
+    "3 Ans",
+    "Octobre 2023"
+   ],
+   "champs_absents": [],
+   "champs_deplaces": [],
+   "champs_inventes": [],
+   "mots_perimetre_absents": [],
+   "exact": true
+  },
+  {
+   "certification": "HDS (Hébergeur",
+   "repris": true,
+   "pages_pdf": [
+    23
+   ],
+   "page_citee": true,
+   "champs_pdf": [
+    "3 Ans",
+    "Janvier 2024"
+   ],
+   "champs_repris": [
+    "3 Ans",
+    "Janvier 2024"
+   ],
+   "champs_absents": [],
+   "champs_deplaces": [],
+   "champs_inventes": [],
+   "mots_perimetre_absents": [],
+   "exact": true
+  },
+  {
+   "certification": "PCI-DSS Niveau 3",
+   "repris": true,
+   "pages_pdf": [
+    23
+   ],
+   "page_citee": true,
+   "champs_pdf": [
+    "Annuel",
+    "Septembre 2023"
+   ],
+   "champs_repris": [
+    "Annuel",
+    "Septembre 2023"
+   ],
+   "champs_absents": [],
+   "champs_deplaces": [],
+   "champs_inventes": [],
+   "mots_perimetre_absents": [],
+   "exact": true
+  },
+  {
+   "certification": "DORA (Digital",
+   "repris": false,
+   "pages_pdf": [
+    23
+   ],
+   "page_citee": true,
+   "champs_pdf": [
+    "Conformité Prévue T3 2025"
+   ],
+   "champs_repris": [],
+   "champs_absents": [
+    "Conformité Prévue T3 2025"
+   ],
+   "champs_deplaces": [],
+   "champs_inventes": [],
+   "mots_perimetre_absents": [
+    "conformite",
+    "continu",
+    "digital",
+    "operational",
+    "resilience"
+   ],
+   "exact": false
+  }
+ ],
+ "fidelite_score": "7/7",
+ "lignes_non_reprises": [
+  "DORA (Digital"
+ ],
+ "completude": [
+  {
+   "certification": "ISO/IEC 27001:2022",
+   "dans_la_reponse": true,
+   "page_pdf": [
+    16,
+    23
+   ]
+  },
+  {
+   "certification": "ISO 9001:2015",
+   "dans_la_reponse": true,
+   "page_pdf": [
+    23,
+    27
+   ]
+  },
+  {
+   "certification": "SOC 2 Type I",
+   "dans_la_reponse": true,
+   "page_pdf": [
+    11,
+    23,
+    27
+   ]
+  },
+  {
+   "certification": "SOC 2 Type II",
+   "dans_la_reponse": true,
+   "page_pdf": [
+    11,
+    23
+   ]
+  },
+  {
+   "certification": "SecNumCloud",
+   "dans_la_reponse": true,
+   "page_pdf": [
+    10,
+    12,
+    23,
+    27,
+    29
+   ]
+  },
+  {
+   "certification": "HDS (Hébergeur",
+   "dans_la_reponse": true,
+   "page_pdf": [
+    23,
+    27,
+    28
+   ]
+  },
+  {
+   "certification": "PCI-DSS Niveau 3",
+   "dans_la_reponse": true,
+   "page_pdf": [
+    23,
+    27
+   ]
+  },
+  {
+   "certification": "DORA (Digital",
+   "dans_la_reponse": false,
+   "page_pdf": [
+    23,
+    28
+   ]
+  }
+ ],
+ "completude_score": "7/8",
+ "faits_omis": [
+  "DORA (Digital"
+ ],
+ "affirmations_hors_tableau": [
+  {
+   "affirmation": "attestations disponibles sous NDA",
+   "dans_la_reponse": true,
+   "pages_pdf": [
+    27
+   ],
+   "justifiee": true
+  },
+  {
+   "affirmation": "délivrance par l'account manager",
+   "dans_la_reponse": true,
+   "pages_pdf": [
+    27
+   ],
+   "justifiee": true
+  }
+ ],
+ "dates_enoncees": {
+  "Q1 2025": [
+   11,
+   23
+  ]
+ },
+ "dates_inventees": [],
+ "pages_utiles": [
+  {
+   "page": 23,
+   "lignes_portees": [
+    "ISO/IEC 27001:2022",
+    "ISO 9001:2015",
+    "SOC 2 Type I",
+    "SOC 2 Type II",
+    "SecNumCloud",
+    "HDS (Hébergeur",
+    "PCI-DSS Niveau 3",
+    "DORA (Digital"
+   ],
+   "attestation_nda": false
+  },
+  {
+   "page": 27,
+   "lignes_portees": [
+    "ISO 9001:2015",
+    "SOC 2 Type I",
+    "SecNumCloud",
+    "HDS (Hébergeur",
+    "PCI-DSS Niveau 3"
+   ],
+   "attestation_nda": true
+  }
+ ],
+ "citation_score": "2/2",
+ "citations_inline": [
+  23,
+  27
+ ],
+ "citations_affichees": [
+  23,
+  27
+ ],
+ "citations_alignees": true,
+ "citations_surabondantes": [],
+ "provenance": {
+  "git_sha": "1302dbb",
+  "tree": "arbre modifie",
+  "drift": [],
+  "utc": "2026-12-26T09:40:27Z",
+  "python": "3.14.6",
+  "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
+  "source_artefact": "evaluation/metrics/public_validation_phase-finale2_1c0f724.json"
+ },
+ "verdict": "exacte mais partielle"
+}

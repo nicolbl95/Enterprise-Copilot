@@ -95,18 +95,41 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--observation", type=int, default=-1,
                     help="index dans public_provider_cause.json (-1 = la plus recente)")
-    ap.add_argument("--out", default=str(METRICS / "answer_audit.json"))
+    ap.add_argument("--public", default=None,
+                    help="artifact de public_probe.py : audite une reponse integralement capturee "
+                         "pendant la campagne publique, sans rappel du fournisseur")
+    ap.add_argument("--case", default="certif FR",
+                    help="cle de summary.reponses_publiques avec --public")
+    ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
-    art = json.loads((METRICS / "public_provider_cause.json").read_text(encoding="utf-8"))
-    obs = art["observations"][args.observation]
+    if args.public:
+        art = json.loads(Path(args.public).read_text(encoding="utf-8"))
+        rec = art["summary"]["reponses_publiques"][args.case]
+        obs = {"reponse_complete": rec["reponse_complete"], "delai_s": rec["delai_s"],
+               "question": rec["question"],
+               "revision_servie": art["summary"].get("deployed_sha")}
+        source_artefact = str(args.public)
+        default_name = f"answer_audit_{args.case.replace(' ', '_').replace('(', '').replace(')', '')}.json"
+    else:
+        art = json.loads((METRICS / "public_provider_cause.json").read_text(encoding="utf-8"))
+        obs = art["observations"][args.observation]
+        source_artefact = "evaluation/metrics/public_provider_cause.json"
+        default_name = "answer_audit.json"
+    args.out = args.out or str(METRICS / default_name)
     full = norm(obs["reponse_complete"])
-    parts = re.split(r"📁\s*Sources|Sources\s*:", full)
-    body = parts[0].strip()
+    # Le pied de page de l'interface est le seul a commencer par l'emoji dossier. Une reponse peut
+    # tres bien ecrire « Sources : » en ligne — c'est du texte du modele, pas le pied de page.
+    # Couper au premier « Sources : » tronquait la reponse et faussait la completude mesuree.
+    foot = full.find("📁")
+    if foot == -1:
+        foot = full.rfind("Sources :")
+    body = full[:foot].strip()
+    tail = full[foot:]
     # Deux perimetres distincts, et c'est leur ecart qui mesure la correction demandee : les pages
     # que la reponse s'attribue elle-meme, et celles que l'interface affiche sous « Sources ».
     inline = sorted({int(n) for n in re.findall(r"p\. ?(\d+)", body)})
-    displayed = sorted({int(n) for n in re.findall(r"p\. ?(\d+)", "".join(parts[1:]))})
+    displayed = sorted({int(n) for n in re.findall(r"p\. ?(\d+)", tail)})
     cited = sorted(set(inline) | set(displayed))
     pages = {n: norm(t) for n, t in pdf_pages().items()}
 
@@ -202,7 +225,7 @@ def main():
         "provenance": snapshot(REPO, driving=("evaluation/public_cause.py",
                                               "evaluation/questions.py",
                                               "interface/assets/NovaTech.pdf"),
-                               source_artefact="evaluation/metrics/public_provider_cause.json"),
+                               source_artefact=source_artefact),
     }
     out["verdict"] = ("exacte mais partielle" if invented_dates == [] and n_exact == len(asserted)
                       and n_full < len(ROW_MARKERS) else
