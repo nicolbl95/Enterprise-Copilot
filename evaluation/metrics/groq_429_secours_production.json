@@ -1,0 +1,133 @@
+{
+ "mesure": "journaux reels du conteneur de la Space (API logs du Hub, session deja connectee du proprietaire), requete anonyme 4dd2b29404 — 0 appel ajoute par cette verification",
+ "revision_servie": "04bdc2d0f4525d2730bbdbdc944ed933bf9fed44",
+ "instant": "2026-12-26T01:06:56Z",
+ "question": "Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?",
+ "constat": "le juge a recu un 429 REEL du fournisseur sur le modele leger ; la correction de classification le lit comme une limite de debit provisoire portee par le modele, et l'evaluation repart sur le modele lourd, qui rend un score",
+ "429_recu": "[backend] 2026-12-26 02:06:56,909 | ERROR   | [4dd2b29404] step_fail step=groq.evaluate service=groq duration_ms=44.3 http_status=429 error_type=LLMError error=groq quota : requests rate_limit_exceeded Rate limit reached for model `openai/gpt-oss-20b` in organization `org_redige` service tier `on_demand` on requests per day (RPD): Limit 1 chain=LLMError: groq quota : requests rate_limit_exceeded Rate limit reached for model `openai/gpt-oss-20b` in organization `org_redige` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need more tokens? Upgrade to Dev Tier today at https://",
+ "cause_retenue": "[backend] 2026-12-26 02:06:56,909 | WARNING | [4dd2b29404] evaluate: openai/gpt-oss-20b refuse par le fournisseur (limite RPD atteinte sur le modele, reprise annoncee dans 864 s)",
+ "tentatives_evaluateur": [
+  "[backend] 2026-12-26 02:06:56,865 | INFO    | [4dd2b29404] step_start step=groq.evaluate service=groq model=openai/gpt-oss-20b attempt=1",
+  "[backend] 2026-12-26 02:06:56,910 | INFO    | [4dd2b29404] step_start step=groq.evaluate service=groq model=openai/gpt-oss-120b attempt=1"
+ ],
+ "evaluation_rendue": "[backend] 2026-12-26 02:06:57,420 | INFO    | [4dd2b29404] step_ok step=groq.evaluate service=groq duration_ms=510.7 latency_ms=510.7 finish=stop tokens_in=1010 tokens_out=204 reasoning=167",
+ "bilan_tokens": "[backend] 2026-12-26 02:06:57,421 | INFO    | [4dd2b29404] tokens in=4177 out=676 calls=['evaluate', 'generate', 'router']",
+ "verifie_visiteur": {
+  "bandeau": "Évaluation LLM-as-judge",
+  "scores": "Fidélité: 0.4 | Pertinence: 0.9 | Complétude: 0.8",
+  "delai_s": 1.75,
+  "fuites_detectees": []
+ },
+ "aucun_appel_anthropic": true,
+ "lignes_conservees": [
+  {
+   "ts": "2026-12-26T01:06:55.939Z",
+   "etape": "-",
+   "ligne": "[backend] 2026-12-26 02:06:55,939 | INFO    | [4dd2b29404] chat session=4b9cf22c-964e-4e28-8990-6994726c4bdb lang=fr question_chars=80 history=0"
+  },
+  {
+   "ts": "2026-12-26T01:06:55.939Z",
+   "etape": "request",
+   "ligne": "[backend] 2026-12-26 02:06:55,939 | INFO    | [4dd2b29404] step_start step=request service=copilot session=4b9cf22c-964e-4e28-8990-6994726c4bdb language=fr"
+  },
+  {
+   "ts": "2026-12-26T01:06:55.950Z",
+   "etape": "graph.invoke",
+   "ligne": "[backend] 2026-12-26 02:06:55,949 | INFO    | [4dd2b29404] step_start step=graph.invoke service=langgraph session=4b9cf22c-964e-4e28-8990-6994726c4bdb language=fr"
+  },
+  {
+   "ts": "2026-12-26T01:06:55.951Z",
+   "etape": "retrieve",
+   "ligne": "[backend] 2026-12-26 02:06:55,951 | INFO    | [4dd2b29404] step_start step=retrieve service=qdrant_embedded collection=novatech_docs top_k=8"
+  },
+  {
+   "ts": "2026-12-26T01:06:55.989Z",
+   "etape": "retrieve",
+   "ligne": "[backend] 2026-12-26 02:06:55,989 | INFO    | [4dd2b29404] step_ok step=retrieve service=qdrant_embedded duration_ms=38.0"
+  },
+  {
+   "ts": "2026-12-26T01:06:55.990Z",
+   "etape": "groq.router",
+   "ligne": "[backend] 2026-12-26 02:06:55,990 | INFO    | [4dd2b29404] step_start step=groq.router service=groq model=openai/gpt-oss-20b attempt=1"
+  },
+  {
+   "ts": "2026-12-26T01:06:56.255Z",
+   "etape": "groq.router",
+   "ligne": "[backend] 2026-12-26 02:06:56,254 | INFO    | [4dd2b29404] step_ok step=groq.router service=groq duration_ms=264.5 latency_ms=264.5 finish=stop tokens_in=1544 tokens_out=56 reasoning=45"
+  },
+  {
+   "ts": "2026-12-26T01:06:56.255Z",
+   "etape": "-",
+   "ligne": "[backend] 2026-12-26 02:06:56,255 | INFO    | [4dd2b29404] routeur: 'OUI' -> generate"
+  },
+  {
+   "ts": "2026-12-26T01:06:56.256Z",
+   "etape": "generate",
+   "ligne": "[backend] 2026-12-26 02:06:56,256 | INFO    | [4dd2b29404] step_start step=generate service=groq model=openai/gpt-oss-120b"
+  },
+  {
+   "ts": "2026-12-26T01:06:56.256Z",
+   "etape": "groq.generate",
+   "ligne": "[backend] 2026-12-26 02:06:56,256 | INFO    | [4dd2b29404] step_start step=groq.generate service=groq model=openai/gpt-oss-120b attempt=1"
+  },
+  {
+   "ts": "2026-12-26T01:06:56.864Z",
+   "etape": "groq.generate",
+   "ligne": "[backend] 2026-12-26 02:06:56,864 | INFO    | [4dd2b29404] step_ok step=groq.generate service=groq duration_ms=607.7 latency_ms=607.7 finish=stop tokens_in=1623 tokens_out=416 reasoning=100"
+  },
+  {
+   "ts": "2026-12-26T01:06:56.864Z",
+   "etape": "generate",
+   "ligne": "[backend] 2026-12-26 02:06:56,864 | INFO    | [4dd2b29404] step_ok step=generate service=groq duration_ms=608.1 answer_chars=1065"
+  },
+  {
+   "ts": "2026-12-26T01:06:56.865Z",
+   "etape": "groq.evaluate",
+   "ligne": "[backend] 2026-12-26 02:06:56,865 | INFO    | [4dd2b29404] step_start step=groq.evaluate service=groq model=openai/gpt-oss-20b attempt=1"
+  },
+  {
+   "ts": "2026-12-26T01:06:56.910Z",
+   "etape": "groq.evaluate",
+   "ligne": "[backend] 2026-12-26 02:06:56,909 | ERROR   | [4dd2b29404] step_fail step=groq.evaluate service=groq duration_ms=44.3 http_status=429 error_type=LLMError error=groq quota : requests rate_limit_exceeded Rate limit reached for model `openai/gpt-oss-20b` in organization `org_redige` service tier `on_demand` on requests per day (RPD): Limit 1 chain=LLMError: groq quota : requests rate_limit_exceeded Rate limit reached for model `openai/gpt-oss-20b` in organization `org_redige` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need more tokens? Upgrade to Dev Tier today at https://"
+  },
+  {
+   "ts": "2026-12-26T01:06:56.910Z",
+   "etape": "-",
+   "ligne": "[backend] 2026-12-26 02:06:56,909 | WARNING | [4dd2b29404] evaluate: openai/gpt-oss-20b refuse par le fournisseur (limite RPD atteinte sur le modele, reprise annoncee dans 864 s)"
+  },
+  {
+   "ts": "2026-12-26T01:06:56.910Z",
+   "etape": "groq.evaluate",
+   "ligne": "[backend] 2026-12-26 02:06:56,910 | INFO    | [4dd2b29404] step_start step=groq.evaluate service=groq model=openai/gpt-oss-120b attempt=1"
+  },
+  {
+   "ts": "2026-12-26T01:06:57.420Z",
+   "etape": "groq.evaluate",
+   "ligne": "[backend] 2026-12-26 02:06:57,420 | INFO    | [4dd2b29404] step_ok step=groq.evaluate service=groq duration_ms=510.7 latency_ms=510.7 finish=stop tokens_in=1010 tokens_out=204 reasoning=167"
+  },
+  {
+   "ts": "2026-12-26T01:06:57.421Z",
+   "etape": "graph.invoke",
+   "ligne": "[backend] 2026-12-26 02:06:57,421 | INFO    | [4dd2b29404] step_ok step=graph.invoke service=langgraph duration_ms=1471.5 answer_chars=1065 sources=6"
+  },
+  {
+   "ts": "2026-12-26T01:06:57.421Z",
+   "etape": "-",
+   "ligne": "[backend] 2026-12-26 02:06:57,421 | INFO    | [4dd2b29404] tokens in=4177 out=676 calls=['evaluate', 'generate', 'router']"
+  },
+  {
+   "ts": "2026-12-26T01:06:57.422Z",
+   "etape": "request",
+   "ligne": "[backend] 2026-12-26 02:06:57,422 | INFO    | [4dd2b29404] step_ok step=request service=copilot duration_ms=1482.9"
+  }
+ ],
+ "provenance": {
+  "git_sha": "a4884c8",
+  "tree": "propre",
+  "drift": [],
+  "utc": "2026-12-26T01:06:57Z",
+  "python": "3.14.6",
+  "provider_calls": 0,
+  "mesure": "boutique publique Gradio, visiteur anonyme, aucun token"
+ }
+}

@@ -1,11 +1,10 @@
 {
   "provenance": {
-    "git_sha": "c8f5ed9",
-    "tree": "arbre modifie",
+    "git_sha": "a4884c8",
+    "tree": "propre",
     "drift": [],
-    "utc": "2026-12-26T00:20:38Z",
+    "utc": "2026-12-26T01:06:57Z",
     "python": "3.14.6",
-    "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
     "provider_calls": 0,
     "mesure": "boutique publique Gradio, visiteur anonyme, aucun token"
   },
@@ -65,6 +64,26 @@
         "p.27"
       ],
       "caracteres": 1485,
+      "cause_annoncee": "genere",
+      "cause_reelle": "variable GROQ_API_KEY installee dans le conteneur",
+      "constat": "reponse generee avec citation de page",
+      "fuites_detectees": []
+    },
+    {
+      "revision_servie": "04bdc2d0f4525d2730bbdbdc944ed933bf9fed44",
+      "question": "Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?",
+      "delai_s": 1.75,
+      "banniere_visiteur": "**Certifications déjà obtenues par NovaTech Industries**\n\n| Certification | Périmètre | Date d’obtention | Date de renouvellement |\n|---------------|-----------|------------------|------------------------|\n| ISO / IEC 27001:2022 | Cloud & SaaS (tous produits) | Mars 2021 | Mars 2026 |\n| ISO 9001:2015 | Processus delivery & support | Juin 2022 | Juin 2025 |\n| SOC 2 Type I | Sécurité, Disponibilité, Confidentialité | Novembre 2023 | Annuel |\n| SecNumCloud (NovaSovereign) | NovaSovereign uniquement | Octobre 2023 | Tous les 3 ans |\n| HDS (Hébergeur de Données de Santé) | NovaCloud Flex – zone san",
+      "reponse_complete": "**Certifications déjà obtenues par NovaTech Industries**\n\n| Certification | Périmètre | Date d’obtention | Date de renouvellement |\n|---------------|-----------|------------------|------------------------|\n| ISO / IEC 27001:2022 | Cloud & SaaS (tous produits) | Mars 2021 | Mars 2026 |\n| ISO 9001:2015 | Processus delivery & support | Juin 2022 | Juin 2025 |\n| SOC 2 Type I | Sécurité, Disponibilité, Confidentialité | Novembre 2023 | Annuel |\n| SecNumCloud (NovaSovereign) | NovaSovereign uniquement | Octobre 2023 | Tous les 3 ans |\n| HDS (Hébergeur de Données de Santé) | NovaCloud Flex – zone santé | Janvier 2024 | Tous les 3 ans |\n| PCI‑DSS Niveau 3 (module paiement NovaFlow) | – | Septembre 2023 | Annuel |\n\n**Certifications en cours de réalisation**\n\n| Certification | Statut | Prévision de finalisation |\n|---------------|--------|---------------------------|\n| SOC 2 Type II | En cours de certification | Prévu **Q1 2025** (renouvellement annuel) |\n\nToutes les attestations de ces certifications sont disponibles sous NDA auprès de votre account manager.\n\n---\n📁 **Sources :** NovaTech.pdf — p. 27, NovaTech.pdf — p. 6, NovaTech.pdf — p. 23, NovaTech.pdf — p. 8, NovaTech.pdf — p. 2, NovaTech.pdf — p. 11\n\n👣 **Parcours des agents :** Retrieval vectoriel (Qdrant local) ➔ Génération groq ➔ Évaluation LLM-as-judge\n\n📊 **Qualité** — Fidélité: 0.4 | Pertinence: 0.9 | Complétude: 0.8\n\n<span style='opacity:.55;font-size:.85em'>⏱️ 1483 ms · ≈ 4177+676 tokens groq · id 4dd2b29404</span>",
+      "citations": [
+        "p.2",
+        "p.6",
+        "p.8",
+        "p.11",
+        "p.23",
+        "p.27"
+      ],
+      "caracteres": 1491,
       "cause_annoncee": "genere",
       "cause_reelle": "variable GROQ_API_KEY installee dans le conteneur",
       "constat": "reponse generee avec citation de page",

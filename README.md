@@ -494,7 +494,7 @@ Anthropic reste **importable mais désactivé** : `ENABLE_PAID_FALLBACK=false` p
 modèle Anthropic dans les chaînes de secours, aucune dépendance de readiness. `agents/evaluator.py`
 est un script de phase 0 qu'aucune route n'appelle.
 
-### Déployé sur l'espace public — vérifications du 2026-12-25
+### Déployé sur l'espace public — vérifications des 2026-12-25 et 2026-12-26
 
 * **Identité d'arbre prouvée par hash** : `origin/main` = `882e428` (GitHub), `main` du Space =
   `99e0ad0`, un commit de synchronisation ajouté **par-dessus** `c325998` — aucun force push,
@@ -523,6 +523,27 @@ est un script de phase 0 qu'aucune route n'appelle.
   de parcours affichait en revanche « **Évaluation indisponible** » : le 429 TPD du juge était lu
   comme une panne de crédits, donc définitive, donc sans modèle de secours. Corrigé et rejeté au
   niveau des contrôles ci-dessous.
+* **Le secours de l'évaluateur tombé juste en production (`04bdc2d`, 2026-12-26 01:06:56 UTC)** :
+  un juge réel a refusé pour une vraie raison. Les journaux du conteneur (versionnés par
+  `metrics/groq_429_secours_production.json`) :
+
+  ```
+  step_start step=groq.evaluate service=groq model=openai/gpt-oss-20b attempt=1
+  ERROR  step_fail step=groq.evaluate http_status=429 error=groq quota : requests
+         rate_limit_exceeded Rate limit reached for model `openai/gpt-oss-20b` … (org redigee)
+  WARNING evaluate: openai/gpt-oss-20b refuse par le fournisseur
+          (limite RPD atteinte sur le modele, reprise annoncee dans 864 s)
+  step_start step=groq.evaluate service=groq model=openai/gpt-oss-120b attempt=1
+  step_ok  step=groq.evaluate duration_ms=510.7 tokens_in=1010 tokens_out=204
+  tokens in=4177 out=676 calls=['evaluate', 'generate', 'router']
+  ```
+
+  La réponse publique s'est terminée par « **Évaluation LLM-as-judge** — Fidélité 0,4 ·
+  Pertinence 0,9 · Complétude 0,8 » en **1,75 s** au lieu du bandeau « Évaluation indisponible » :
+  la fenêtre (`RPD`), la portée (`modèle`) et la reprise annoncée (864 s) sont lues sur le refus,
+  le juge repart sur le modèle dont le compteur est libre, et la réponse principale n'a jamais été
+  bloquée par la panne d'un appel de second rang. **0 occurrence d'`anthropic`** dans les journaux
+  du conteneur, et l'identifiant d'organisation arrive déjà redigé (`org_redige`) du fournisseur.
 
 ### Exactitude factuelle de la réponse publique (hors ligne, 0 appel)
 
@@ -538,6 +559,10 @@ avant comparaison.
 | **Dates inventées** | **0** | les 9 dates et trimestres énoncés existent tous dans le document (p. 23 pour le tableau, p. 11 et 27 pour les rappels) |
 | **Complétude** | **7/8** | **DORA (Conformité prévue T3 2025)** figure dans le tableau et disparaît de la réponse : exacte mais partielle |
 | **Pages citées utiles** | **3/6** | seules p. 23, p. 27 et p. 11 portent un fait repris ; p. 2, p. 6 et p. 8 sont des voisines de retrieval, citées sans porter la réponse |
+
+Le même audit, rejoué sur deux réponses publiques distinctes (`d22ff8e` puis `04bdc2d`, chacune
+réellement générée par le conteneur), rend **les mêmes chiffres** : la réponse est stable, et son
+omission l'est aussi.
 
 ### Quotas gratuits mesurés (2026-12-25, appels réels)
 
@@ -665,7 +690,8 @@ dans le conteneur, et la preuve que le circuit de veille fonctionne sans secret 
   seuil.
 * **La réponse publique est exacte mais partielle** : sur la question des certifications, le
   tableau 10.2 du PDF compte 8 lignes, la réponse en reprend 7 — **DORA (Conformité prévue
-  T3 2025)** est absent (`metrics/answer_audit.json`, mesuré sur la révision `d22ff8e`). Rien de
+  T3 2025)** est absent (`metrics/answer_audit.json`, mesuré sur les révisions `d22ff8e` puis
+  `04bdc2d`). Rien de
   ce qui est affirmé n'est faux : l'omission vient du retrieval, pas de la génération.
 * **3 pages citées sur 6 portent réellement un fait** : `p. 2`, `p. 6` et `p. 8` accompagnent
   `p. 23` (le tableau) sans rien lui apporter. Une liste de sources honnête mais bruitée — le
