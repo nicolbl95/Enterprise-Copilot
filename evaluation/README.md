@@ -53,7 +53,10 @@ venv/Scripts/python.exe evaluation/ready_probe.py        # 0 question posée : l
 ```
 
 `groq_benchmark.py` et `watchdog.py` sont les deux seuls harnais, avec `public_probe.py`, à
-consommer ou à toucher le fournisseur **réel**. Le quota gratuit est de 100 requêtes par jour
+consommer ou à toucher le fournisseur **réel**. `ready_probe.py` aussi sonde l'espace public, mais
+**sans jamais poser de question** : son artefact porte `questions posées: 0` et
+`provider_calls: 0`, ce qui est la seule façon de vérifier un voyant de production sans entamer le
+quota réservé à la validation finale. Le quota gratuit est de 100 requêtes par jour
 et **par modèle**, avec des remises à zéro glissantes (mesuré le 2026-12-25) : une campagne de
 mesure se planifie donc, et s'arrête quand le fournisseur dit non — jamais en réessayant plus
 fort.
