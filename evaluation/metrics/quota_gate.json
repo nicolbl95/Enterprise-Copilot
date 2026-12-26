@@ -1,0 +1,33 @@
+{
+ "mesure": "quota gratuit relu par les en-tetes x-ratelimit-* du fournisseur — un appel minimal par modele, aucun secret ecrit",
+ "utc": "2026-12-26T14:20:00Z",
+ "origine": "reponse HTTP reelle de https://api.groq.com/openai/v1/chat/completions (max_tokens=1)",
+ "modeles": {
+  "openai/gpt-oss-120b": {
+   "role": "generation",
+   "http": 200,
+   "requetes_restantes": 10,
+   "requetes_plafond": 100,
+   "tokens_restants": 7927,
+   "tokens_plafond": 8000,
+   "reprise_requetes": "21h36m0s",
+   "reprise_tokens": "547ms"
+  },
+  "openai/gpt-oss-20b": {
+   "role": "routeur, evaluateur et secours de generation",
+   "http": 429,
+   "requetes_restantes": 0,
+   "requetes_plafond": 100,
+   "reprise_requetes": "24h0m0s",
+   "phrase_du_fournisseur": "Rate limit reached for model `openai/gpt-oss-20b` … on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s."
+  }
+ },
+ "conflit_de_mesure_consigne": "l'en-tete annonce 24 h, la phrase du corps 14 min 24 s : les deux releves tels quels, aucun n'est choisi a la place de l'autre. La campagne 4 attendra qu'une requete reussissante prouve la reprise.",
+ "consequence": {
+  "campagne_4_secours_generation": "reportee — le secours est justement openai/gpt-oss-20b a 0 requete : injecter la panne maintenant ne mesurerait que l'épuisement du quota",
+  "campagne_5_benchmark": "reportee — 39 requetes sur 20b au budget prevu",
+  "campagne_6_grille_routeur": "reportee — 23 requetes sur 20b au budget prevu",
+  "demonstration_publique": "fonctionnelle malgre le modele leger epuise : voir degraded_light_model.json"
+ },
+ "appels_fournisseur_consommes_par_ce_releve": 1
+}

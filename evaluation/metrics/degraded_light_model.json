@@ -1,0 +1,19 @@
+{
+ "mesure": "question anonyme reelle pendant l'epuisement du modele leger (gpt-oss-20b a 0 requete)",
+ "utc": "2026-12-26T15:21:42Z",
+ "voyant": "✅ **Pipeline opérationnel** — 69 passages indexés, générateur `openai/gpt-oss-120b`.",
+ "question": "Quel est le capital de NovaTech et son effectif ?",
+ "delai_s": 2.5,
+ "caracteres": 1183,
+ "citations_en_ligne": [
+  7,
+  8
+ ],
+ "pages_affichees": [
+  7,
+  8
+ ],
+ "symptome_panne": null,
+ "trace_interne": [],
+ "reponse_complete": "**Capital social**  \n- Le capital social de NovaTech Industries SAS s’élève à **2 400 000 €** (p. 8) — [NovaTech.pdf — p. 8].\n\n**Effectif**  \n- Le tableau des implantations géographiques indique les effectifs suivants :  \n\n| Site (rôle) | Effectif |\n|-------------|----------|\n| Paris (HQ) – Siège social | 312 |\n| Lyon – Centre R&D | 145 |\n| Bordeaux – Centre de services | 98 |\n| Madrid – Filiale Ibérique | 67 |\n| Bruxelles – Filiale Benelux | 54 |\n| Amsterdam – Hub Data | 41 |\n| Varsovie – (pas de chiffre indiqué) | — |\n\n- Le total des effectifs explicitement mentionnés s’élève à **717 salariés** (312 + 145 + 98 + 67 + 54 + 41) (p. 7) — [NovaTech.pdf — p. 7].\n\n> **Remarque** : le nombre d’employés de l’implantation de Varsovie n’est pas précisé dans le document fourni ; l’effectif total pourrait donc être légèrement supérieur à 717.\n\n---\n📁 **Sources :** NovaTech.pdf — p. 8, NovaTech.pdf — p. 7\n\n👣 **Parcours des agents :** Retrieval vectoriel (Qdrant local) ➔ Génération groq ➔ Évaluation LLM-as-judge\n\n📊 **Qualité** — Fidélité: 0.2 | Pertinence: 0.7 | Complétude: 0.4\n\n<span style='opacity:.55;font-size:.85em'>⏱️ 2261 ms · ≈ 4586+562 tokens groq · id 3ccdf6c4f8</span>"
+}
