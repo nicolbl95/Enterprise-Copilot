@@ -817,6 +817,24 @@ service payant n'a été branché pour la veille ; GitHub se contente d'un e-mai
 propriétaire (Watch > Actions) quand un run passe rouge — le run `51850554584` a bien produit ce
 déclencheur, mais seule la boîte du propriétaire peut confirmer qu'elle a reçu le message.
 
+**Relevé du 2026-12-26 (0 appel fournisseur)** : l'API Actions rend `state: active` pour « Veille
+hebdomadaire de la démonstration » (`demo-watch.yml`, `updated_at` 2026-12-25T14:44:28-06:00), le
+dépôt est `public`, `archived: false`, et l'historique ne compte qu'un run — `51850554584`. Le
+prochain déclenchement planifié est **2026-12-28T06:30Z** : le cron `30 6 * * 1` s'interprète en
+UTC. Sur la condition de désactivation : GitHub coupe les workflows planifiés d'un dépôt public
+après **60 jours sans activité** ; `pushed_at` vaut **2026-12-26T06:05:44Z**, donc ce délai court
+depuis aujourd'hui et n'expirerait, sans aucun push ni PR, que vers le **2027-02-24**. Règle
+**documentée et relisible** (`state`), pas encore **observée** depuis ce dépôt — et elle ne sera pas
+contournée par de faux commits : si la veille s'éteint faute d'activité, ce sera écrit dans les
+limites.
+
+**Interaction assumée entre veille et campagnes** : chaque run de veille consomme **6 requêtes
+gratuites** sur les mêmes fenêtres glissantes que les six campagnes (budget ~92 des 100 requêtes de
+`openai/gpt-oss-20b`). Un run planifié au lendemain d'une journée pleine de campagnes peut donc
+passer rouge sur `requests per day` sans que la démonstration soit cassée — le run nommera la cause
+(`quota`, avec l'heure de reprise du fournisseur) et se lit comme ce qu'il est : une limite de
+débit, pas une régression.
+
 ### Automatisation locale : les cinq questions, réponses mesurées (2026-12-26)
 
 La chaîne différée est portée par **une automatisation Qoder locale** (pas un `schtasks` Windows,
