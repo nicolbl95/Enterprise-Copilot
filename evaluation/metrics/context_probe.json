@@ -1,0 +1,145 @@
+{
+ "question": "Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?",
+ "top_k": 8,
+ "passages": [
+  {
+   "rang": 1,
+   "page": 27,
+   "fichier": "NovaTech.pdf",
+   "score": 0.6997,
+   "longueur": 703,
+   "marqueurs": [
+    "ISO 9001",
+    "ISO 27001",
+    "SOC 2",
+    "SecNumCloud",
+    "HDS",
+    "PCI-DSS"
+   ]
+  },
+  {
+   "rang": 2,
+   "page": 6,
+   "fichier": "NovaTech.pdf",
+   "score": 0.689,
+   "longueur": 722,
+   "marqueurs": []
+  },
+  {
+   "rang": 3,
+   "page": 23,
+   "fichier": "NovaTech.pdf",
+   "score": 0.703,
+   "longueur": 745,
+   "marqueurs": [
+    "DORA",
+    "ISO 9001",
+    "SOC 2",
+    "SecNumCloud",
+    "HDS",
+    "PCI-DSS"
+   ]
+  },
+  {
+   "rang": 4,
+   "page": 27,
+   "fichier": "NovaTech.pdf",
+   "score": 0.6853,
+   "longueur": 192,
+   "marqueurs": [
+    "SecNumCloud",
+    "HDS",
+    "PCI-DSS"
+   ]
+  },
+  {
+   "rang": 5,
+   "page": 8,
+   "fichier": "NovaTech.pdf",
+   "score": 0.6747,
+   "longueur": 619,
+   "marqueurs": []
+  },
+  {
+   "rang": 6,
+   "page": 27,
+   "fichier": "NovaTech.pdf",
+   "score": 0.6789,
+   "longueur": 718,
+   "marqueurs": [
+    "ISO 27001"
+   ]
+  },
+  {
+   "rang": 7,
+   "page": 2,
+   "fichier": "NovaTech.pdf",
+   "score": 0.7144,
+   "longueur": 525,
+   "marqueurs": []
+  },
+  {
+   "rang": 8,
+   "page": 11,
+   "fichier": "NovaTech.pdf",
+   "score": 0.6762,
+   "longueur": 557,
+   "marqueurs": [
+    "SOC 2"
+   ]
+  }
+ ],
+ "marqueurs": [
+  "DORA",
+  "ISO 9001",
+  "ISO 27001",
+  "SOC 2",
+  "SecNumCloud",
+  "HDS",
+  "PCI-DSS"
+ ],
+ "faits_portes_par_le_contexte": {
+  "DORA": [
+   3
+  ],
+  "ISO 9001": [
+   1,
+   3
+  ],
+  "ISO 27001": [
+   1,
+   6
+  ],
+  "SOC 2": [
+   1,
+   3,
+   8
+  ],
+  "SecNumCloud": [
+   1,
+   3,
+   4
+  ],
+  "HDS": [
+   1,
+   3,
+   4
+  ],
+  "PCI-DSS": [
+   1,
+   3,
+   4
+  ]
+ },
+ "faits_absents_du_contexte": [],
+ "conclusion": "le fait absent de la reponse etait bien presente au generateur : omission imputable a la generation",
+ "provenance": {
+  "git_sha": "112be6a",
+  "tree": "arbre modifie",
+  "drift": [],
+  "utc": "2026-12-26T06:04:03Z",
+  "python": "3.14.6",
+  "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
+  "provider_calls": 0
+ }
+}

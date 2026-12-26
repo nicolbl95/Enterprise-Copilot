@@ -630,18 +630,32 @@ l'architecture :
   page affirmée **absente** des passages retenus → aucune étiquette retirée **et** anomalie
   journalisée ; ordre d'origine conservé.
 
-Mesuré **en local, bouchon de test** (`harness.py`, 4 contrôles nouveaux, **44/44** dont
-`bout en bout : 2 pages affirmees sur 8 recuperees -> 2 citations affichees`, nom recopié depuis
-`evaluation/metrics/test_faults.json`) et `ui_gate.py`
-**19/19** inchangé. L'audit hors ligne est rendu sensible à cet écart : il sépare désormais
-`citations_inline` — les pages que la réponse s'attribue —, `citations_affichees` — celles que
-l'interface montre — et `citations_surabondantes` — l'écart des unes aux autres.
+L'attribution est **mesurée, pas supposée** : `evaluation/context_probe.py` rejoue la question
+publique capturée contre l'index local (0 appel fournisseur) et rend
+`metrics/context_probe.json` — les 7 faits attendus sont **tous** dans les 8 passages présentés au
+générateur, DORA au **rang 3** sur `NovaTech.pdf — p. 23` (score 0,7030). L'omission de DORA et les
+citations surabondantes viennent donc du **traitement après récupération**, exactement la zone que
+couvrent les deux corrections ci-dessus ; le retrieval, le scoring et l'architecture restent
+inchangés, comme demandé.
+
+Mesuré **en local, bouchon de test** (`harness.py`, 4 contrôles nouveaux, **44/44** — dont le nom
+exact de l'artefact `bout en bout : 2 pages affirmees sur 8 recuperees -> 2 citations affichees`) et
+`ui_gate.py` **19/19** inchangé. L'audit hors ligne est rendu sensible à cet écart : il sépare
+désormais `citations_inline` — les pages que la réponse s'attribue —, `citations_affichees` — celles
+que l'interface montre — et `citations_surabondantes` — l'écart des unes aux autres.
+
+Le correctif est **servi** : GitHub `112be6a`, Space `4528118`, même arbre
+`ec47c3cb678c09aae77db07cec1d42f119b31197`, build → servi en 51 s (05:58:57Z `RUNNING_APP_STARTING`,
+05:59:48Z `RUNNING`), et la sonde publique sur cette révision rend « PRET » avec 2/2 voyants
+opérationnels, 69 passages, générateur `openai/gpt-oss-120b`, **0 question posée et 0 appel
+fournisseur** (`metrics/public_ready.json`).
 
 **Ce qui reste à prouver en production**, à la fenêtre de quota : qu'une réponse publique réelle
 (1) référence ses pages en ligne, (2) affiche des citations alignées et donc un score « pages
 utiles » supérieur à 3/6, et (3) reprend la ligne DORA pour passer de complétude 7/8 à 8/8. Ces
 trois chiffres ne sont **pas** acquis par le test local : le bouchon ne génère pas le texte du
-modèle.
+modèle. La mesure est programmée (campagne 7 de l'automatisation, via `evaluation/answer_audit.py`
+sur la dernière observation publique).
 
 ### Quotas gratuits mesurés (2026-12-25, appels réels)
 
@@ -768,14 +782,102 @@ génération, ce qui ne peut pas arriver avant la remise à zéro des fenêtres 
 mesurées le 2026-12-26 (`openai/gpt-oss-20b` : 4 requêtes restantes, reprise ~00:27Z le 27 ;
 `openai/gpt-oss-120b` : 12 restantes, reprise ~21:32Z le 26). Chaque run de veille consomme
 **6 requêtes gratuites** (2 questions × routeur + générateur + juge), et les brûler avant
-l'heure priverait la validation publique finale de sa réserve. Le rejeu est donc programmé
-une fois, localement, au **2026-12-27T01:30Z**, enchaîné aux quatre campagnes différées
-(campagne publique 14 contrôles → veille → benchmark 120b/20b → grille du routeur).
+l'heure priverait la validation publique finale de sa réserve. Le rejeu est donc porté par une
+automatisation locale ancrée sur **2026-12-27T01:30Z** — la première exécution — puis toutes les
+6 h jusqu'au 2026-12-29T12:00Z (10 tentatives), enchaînée aux six campagnes dans l'ordre du brief :
+validation publique 14 contrôles → redémarrage → veille → secours de génération → benchmark
+120b/20b → grille du routeur, plus le contrôle d'effet du correctif de citations
+(`answer_audit.py` + `context_probe.py`). **Aucun budget n'est engagé d'avance** : la première
+étape de chaque tentative relit les quota restants et s'arrête sans appel si la fenêtre est
+insuffisante (voir §Automatisation locale).
+
+Budget **par modèle**, calculé depuis l'usage réellement comptabilisé (`metrics/groq_smoke.json` :
+3 questions = 6 requêtes / 6 897 tokens sur `openai/gpt-oss-20b`, 3 requêtes / 3 691 tokens sur
+`openai/gpt-oss-120b`) :
+
+| Campagne | req 120b | req 20b | tokens 120b | tokens 20b |
+|---|---|---|---|---|
+| 1. publique anonyme (9 questions : 6 cas + burst 3) | 9 | 18 | ~17 100 | ~20 700 |
+| 2. redémarrage + revalidation (2 questions) | 2 | 4 | ~3 800 | ~9 200 |
+| 3. watchdog GitHub Actions (2 questions) | 2 | 4 | ~3 800 | ~9 200 |
+| 4. secours de génération (2 questions) | 0–1 | 4 | 0 | ~9 200 |
+| 5. benchmark comparatif (78 appels : 26 routing ×2, 7 générations ×2, 4 absences ×2, 2 juges ×2) | 39 | 39 | ~60 000 | ~60 000 |
+| 6. grille du routeur (23 questions, routeur seul) | 0 | 23 | 0 | ~37 300 |
+| **total planifié** | **~52** | **~92** | **~85 000** | **~145 000** |
+
+Le plafond mesuré est de 100 requêtes et 200 000 tokens **par modèle** et par jour glissant : la
+campagne passe sous la fenêtre du modèle lourd, mais consomme ~92 des 100 requêtes du modèle léger.
+D'où la règle de fractionnement : les campagnes 1 à 4 (30 requêtes sur 20b) priment sur 5 et 6, une
+tentative qui n'a pas la place s'arrête sur `metrics/quota_gate.json` et la suivante reprend là où
+l'artefact s'est arrêté — aucune mesure validée n'est refaite, aucun appel n'est brûlé en
+« réessayage ».
 
 Point tenu honnêtement **non vérifiable** ici : la réception effective de la notification. Aucun
 service payant n'a été branché pour la veille ; GitHub se contente d'un e-mail natif au
 propriétaire (Watch > Actions) quand un run passe rouge — le run `51850554584` a bien produit ce
 déclencheur, mais seule la boîte du propriétaire peut confirmer qu'elle a reçu le message.
+
+### Automatisation locale : les cinq questions, réponses mesurées (2026-12-26)
+
+La chaîne différée est portée par **une automatisation Qoder locale** (pas un `schtasks` Windows,
+pas un service) : la tâche `c6b72dbc-9251-4ca4-aa28-7b199844f21a`, « Campagnes Groq différées
+(fenêtre de quota) », révision 3. Relevé renvoyé par l'outil de planification lui-même :
+
+| Champ | Valeur relevée |
+|---|---|
+| activée | `enabled: true`, `pauseReason: null` |
+| rythme | `kind: every`, `everyMs: 21600000` (6 h), `anchorAt: 2026-12-27T01:30:00Z` |
+| prochaine exécution | `nextRunAt` = **2026-12-27T01:30:00Z** (heure UTC décodée de l'epoch) |
+| fin | `expiresAt` = **2026-12-29T12:00:00Z**, soit **10 tentatives** au maximum |
+| périmètre | `cwd` = le dépôt réel `Second Project Enterprise-Copilot` (scope répertoire) |
+| modèle / autorisation | modèle enregistré `efficient`, `permissionMode: bypassPermissions`, `outputMode: independent`, `deleteAfterRun: false` |
+| historique | `lastRunAt: null`, `lastRunStatus: null`, `consecutiveFailures: 0` |
+
+**1. L'ordinateur doit-il rester allumé ?** Oui. Le planificateur est un processus de
+l'application (relevé : `Qoder` PID 5636, démarré le 2026-12-25 09:18:54, 14 processus
+`Qoder.exe`, session Console) ; il n'existe aucune tâche système hors de l'application. Et le poste
+s'endort tout seul : plan d'alimentation « Haute performance » (`8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c`),
+« Veille après » = `0x00003840` = **14 400 s = 4 h sur secteur** (`0x00001c20` = 2 h sur batterie),
+« Éteindre l'affichage après » = 45 min / 30 min. Une exécution à 01:30 UTC n'a donc lieu que si le
+poste n'a pas dormi depuis 4 h — poser la machine sur « veille désactivée » pendant la fenêtre, ou
+lancer les campagnes à la main, reste du ressort du propriétaire.
+
+**2. Fonctionne-t-elle Windows verrouillé ?** Oui, par conception du verrouillage : `Win+L`
+protège le bureau, ne suspend pas les processus et n'exécute aucune veille (le plan ne comporte pas
+de règle « veille au verrouillage », seuls `STANDBYIDLE` et `VIDEOIDLE` existent). **Cette réponse
+n'est pas encore appuyée par une exécution réelle** (`lastRunAt: null`).
+
+**3. Peut-elle réveiller un ordinateur en veille ?** **Non — et c'est une mesure, pas une
+déduction.** `powercfg /a` : ne sont disponibles que « Veille (Mode faible consommation S0)
+Connecté au réseau », « Mettre en veille prolongée » et « Démarrage rapide » ; S1, S2, S3 et la
+veille hybride sont indisponibles. Surtout, le paramètre « Autoriser les minuteurs de sortie de
+veille » (`RTCWAKE`) vaut **index `0x00000000` = « Désactiver » sur courant alternatif comme sur
+courant continu** : aucune minuterie ne peut sortir la machine de veille, ce qui rend la question du
+réveil sans objet tant que ce réglage n'est pas changé (je ne le change pas, il relève du
+propriétaire). Deux points restent **non vérifiables sans élévation**, et je ne l'ai pas demandée :
+`powercfg /waketimers` et `powercfg /requests` répondent « Cette commande nécessite des privilèges
+d'administrateur » ; `powercfg /lastwake` rend « historique des sorties de veille — 1 » avec
+« sources de sortie de veille — 0 », ce qui ne prouve rien.
+
+**4. Reprend-elle automatiquement après une interruption ?** Oui, par trois mécanismes écrits dans
+la tâche elle-même, pas par espérance : (a) le rythme `every` 6 h jusqu'à `expiresAt` — une fenêtre
+de quota insuffisante ne consomme rien, l'étape 0 écrit `quota_gate.json` et s'arrête, la tentative
+suivante reprend ; (b) la **règle d'idempotence** : une campagne est close si son artefact existe
+et que son `provenance.git_sha` porte l'arbre courant, donc une exécution ne refait jamais une
+mesure validée ; (c) `deleteAfterRun: false` — la définition survit à chaque run. Limite assumée :
+si l'application est **fermée** à l'heure du déclenchement, la tentative est perdue (le
+planificateur n'est pas un service Windows) et la suivante a lieu 6 h plus tard.
+
+**5. Où seront enregistrés les résultats ?** Trois endroits, tous vérifiables après coup : les
+artefacts versionnés `evaluation/metrics/*.json` (et `logs/`), commités puis poussés sur GitHub avec
+resynchronisation de la Space ; la section correspondante du présent README, mise à jour avec les
+chiffres réels ; et, pour chaque exécution, **une conversation propre** dans l'onglet Automations de
+Qoder (`outputMode: independent`) — c'est là que la preuve d'exécution, et non de planification, se
+lit.
+
+Rappel du brief, tenu : **la planification n'est pas une preuve d'exécution.** À cette heure, la
+seule preuve d'exécution réelle de la chaîne différée est le run manuel `51850554584` du watchdog
+sur GitHub Actions, pas cette tâche.
 
 ---
 
@@ -790,11 +892,19 @@ déclencheur, mais seule la boîte du propriétaire peut confirmer qu'elle a re�
 * **La réponse publique est exacte mais partielle** : sur la question des certifications, le
   tableau 10.2 du PDF compte 8 lignes, la réponse en reprend 7 — **DORA (Conformité prévue
   T3 2025)** est absent (`metrics/answer_audit.json`, mesuré sur les révisions `d22ff8e` puis
-  `04bdc2d`). Rien de
-  ce qui est affirmé n'est faux : l'omission vient du retrieval, pas de la génération.
+  `04bdc2d`). Rien de ce qui est affirmé n'est faux. **Attribution corrigée le 2026-12-26** :
+  la ligne DORA était bien présentée au générateur — reproduction hors ligne de la recherche sur
+  la question capturée, 8 passages rendus, `NovaTech.pdf — p. 23` en **rang 3** (score 0,7030)
+  avec le fragment « … PCI-DSS Niveau 3 … DORA (Digital » ; **0 appel fournisseur**. L'omission est
+  donc une **perte à la génération**, pas une défaillance de retrieval, et c'est ce que corrige la
+  règle « reprend toutes les lignes de l'énumération, y compris « en cours » / « planifié » ».
 * **3 pages citées sur 6 portent réellement un fait** : `p. 2`, `p. 6` et `p. 8` accompagnent
   `p. 23` (le tableau) sans rien lui apporter. Une liste de sources honnête mais bruitée — le
-  seuil de score cosine ne sépare pas le pertinent de l'étranger (voir §Pertinence).
+  seuil de score cosine ne sépare pas le pertinent de l'étranger (voir §Pertinence). L'écart est
+  plus net depuis l'audit du 2026-12-26 : la réponse publique ne portait **aucune** référence de
+  page en ligne (`citations_inline: []`) et les 6 pages affichées étaient intégralement le jeu
+  récupéré ; le filtre `cited_sources` corrige l'affichage, son effet chiffré reste à mesurer sur
+  une réponse réelle à la fenêtre de quota.
 * **Les scores qualité sont des estimations LLM**, pas des mesures objectives.
 * **Pas de mémoire persistante** : la conversation vit dans l'historique transmis entre
   Gradio, FastAPI et LangGraph ; après mise en veille du Space, les sessions sont perdues.

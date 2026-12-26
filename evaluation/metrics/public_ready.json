@@ -4,7 +4,7 @@
  "auth_mode": "anonyme, aucun token",
  "verdict": "PRET",
  "controles": {
-  "revision servie == revision GitHub attendue": "0d442364994123bb5b9778c4257b0e302760c3c5",
+  "revision servie == revision GitHub attendue": "45281184716d47f6159213cf490bc2998eb259a1",
   "etape du conteneur": "RUNNING",
   "etape du domaine public": "READY",
   "page publique HTTP": 200,
@@ -18,7 +18,7 @@
  "voyants": [
   {
    "endpoint": "/check_readiness",
-   "s": 0.53,
+   "s": 0.54,
    "banniere": "✅ **Pipeline opérationnel** — 69 passages indexés, générateur `openai/gpt-oss-120b`.",
    "operationnel": true,
    "index annonces": 69,
@@ -26,7 +26,7 @@
   },
   {
    "endpoint": "/check_readiness_1",
-   "s": 0.47,
+   "s": 0.48,
    "banniere": "✅ **Pipeline opérationnel** — 69 passages indexés, générateur `openai/gpt-oss-120b`.",
    "operationnel": true,
    "index annonces": 69,
@@ -34,10 +34,10 @@
   }
  ],
  "provenance": {
-  "git_sha": "6f4e3dc",
+  "git_sha": "112be6a",
   "tree": "propre",
   "drift": [],
-  "utc": "2026-12-26T01:31:32Z",
+  "utc": "2026-12-26T05:59:58Z",
   "python": "3.14.6",
   "provider_calls": 0
  }
