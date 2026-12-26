@@ -174,27 +174,38 @@ def production(revision):
                     continue
                 msg = (it.get("data") or it.get("line") or "").replace("\r", " ").strip()
                 if msg:
-                    lignes.append(msg)
+                    lignes.append((str(it.get("timestamp") or ""), msg))
     except Exception as exc:  # noqa: BLE001 - un flux coupe apres la bascule reste une preuve lisible
         flux_interrompu = True
         obs["arret_du_flux"] = type(exc).__name__
     if not lignes:
         return dict(obs, disponible=False, erreur="journaux: aucune ligne recue")
-    # Fenetre = du dernier « Application Startup » au plus recent, pour ne pas compter un boot obsolete.
-    tete = next((i for i, l in enumerate(lignes) if "Application Startup" in l), 0)
+
+    # « direction=backward » ne dit pas l'ordre de livraison : il est etabli par les horodatages.
+    tampons = [s for s, _ in lignes if s]
+    ordre = ("croissant" if tampons == sorted(tampons) else
+             "decroissant" if tampons == sorted(tampons, reverse=True) else "mixte")
+    if ordre == "decroissant":
+        lignes.reverse()
+    # Fenetre = de la derniere banniere « Application Startup » a la fin du flux.
+    tete = max((i for i, (_, l) in enumerate(lignes) if "Application Startup" in l), default=0)
     recent = lignes[tete:]
-    texte = "\n".join(reversed(recent))
-    demarre = [l for l in reversed(recent) if "Application Startup" in l]
+    texte = "\n".join(m for _, m in recent)
+    demarre = [m for _, m in recent if "Application Startup" in m]
     obs.update({
         "disponible": True,
+        "ordre_des_horodatages": ordre,
         "dernier_demarrage_repere": demarre[0][:80] if demarre else None,
+        "fenetre": [recent[0][0], recent[-1][0]],
         "lignes_depuis_ce_demarrage": len(recent),
         "poids_128_MiB_retires_du_reseau": "model.safetensors" not in texte,
+        "chargement_local_des_poids": "Loading weights: 100%" in texte,
         "fichiers_avec_barre_de_progression": sorted(
             {m.group(1) for m in re.finditer(r"([\w.\-/]+):\s+100%\|", texte)}),
         "duree_prepare_vector_store_ms": (re.findall(
-            r'step=prepare\.vector_store[^"]*duration_ms=([\d.]+)', texte) or [None])[-1],
-        "passages_indexes": (re.findall(r"points=(\d+)", texte) or [None])[-1],
+            r'step=prepare\.vector_store[^\n"]*duration_ms=([\d.]+)', texte) or [None])[0],
+        "duree_pipeline_s": (re.findall(r"pipeline operationnel en ([\d.]+)s", texte) or [None])[0],
+        "passages_indexes": (re.findall(r"points=(\d+)", texte) or [None])[0],
         "tracebacks_ignores": len(re.findall(r"Traceback \(most recent call last\)", texte)),
     })
     obs["revision_servie_porte_le_preload"] = bool(rt.get("sha"))
