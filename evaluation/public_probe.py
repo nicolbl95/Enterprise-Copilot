@@ -147,11 +147,21 @@ def ask(client, question, language, session_id):
 
 
 def find_language_switch(client, api_names):
-    """Retrouve le endpoint du bouton EN : seul un clic sur ce bouton traduit l'interface.
+    """Retrouve le endpoint de chaque bouton de langue : seul un clic sur ce bouton traduit l'interface.
 
     Les evenements lambda n'ont pas de nom stable (leur index suit l'ordre de construction),
     donc on les appelle et on lit leur sortie plutot que de deviner un nom.
+
+    Les Marqueurs ci-dessous sont des chaines verrouillees dans TEXTS (interface/gradio_app.py),
+    prises dans la sortie des boutons : le titre des exemples, le libelle du voyant et le bouton
+    d'effacement. La version precedente ne reconnaitre le francais qu'a « Démonstration
+    indisponible » — donc uniquement pendant une panne : avec un voyant vert, la campagne
+    partait en anglais sans le dire. Aucun des deux motifs ne doit dependre de l'etat du service.
     """
+    fr_mark = re.compile(r"Envoyer|Questions d[’']exemple|Pipeline opérationnel"
+                         r"|Démonstration indisponible|Effacer toute la conversation")
+    en_mark = re.compile(r"\bSend\b|Example questions|Pipeline operational"
+                         r"|Demo unavailable|Clear entire conversation|Ask your question", re.IGNORECASE)
     found = {}
     for name in [n for n in api_names if n.startswith("/lambda")]:
         try:
@@ -159,9 +169,11 @@ def find_language_switch(client, api_names):
         except Exception:  # noqa: BLE001
             continue
         flat = " | ".join(_text(o) for o in (out if isinstance(out, (list, tuple)) else [out]))
-        if re.search(r"\bSend\b|Your question|Demo unavailable|Ask ", flat, re.IGNORECASE):
+        # Un seul bouton par langue attendue : le dernier matching gagne, les lambda des
+        # boutons d'exemple renvoient la langue courante et ne sont pas des candidats stables.
+        if en_mark.search(flat):
             found["en"] = name
-        elif re.search(r"Envoyer|Votre question|Démonstration indisponible", flat):
+        elif fr_mark.search(flat):
             found["fr"] = name
         if {"en", "fr"} <= set(found):
             break
@@ -198,7 +210,8 @@ def deployed_source(path):
         return "", f"{type(exc).__name__}: {str(exc)[:80]}"
 
 
-def stop_early(sha, wake_s, latencies, asked, causes, blocked, web_answers, facts, switchers):
+def stop_early(sha, wake_s, latencies, asked, causes, blocked, web_answers, facts, switchers,
+               answers):
     """La campagne est coupee par une panne du fournisseur : le rapport dit ou elle s'est arrete,
     avec la meme provenance qu'une campagne complete — un artefact muet ne prouverait rien."""
     OUT.write_text(json.dumps(
@@ -208,6 +221,7 @@ def stop_early(sha, wake_s, latencies, asked, causes, blocked, web_answers, fact
                      "asked": asked, "causes_par_question": causes,
                      "facts_lit_taux": f"{sum(1 for v in facts.values() if v)}/{len(facts)}",
                      "reponses_du_web": web_answers, "blocked": blocked,
+                     "reponses_publiques": answers,
                      "wake_seconds": round(wake_s, 1),
                      "latency_seconds": [round(l, 1) for l in latencies],
                      "language_switchers": switchers,
@@ -240,10 +254,14 @@ def main():
     # presence et son contenu sont la preuve que la Space tourne sur Groq, pas sur Claude.
     llm_src, llm_code = deployed_source("core/llm.py")
     orch_src, orch_code = deployed_source("agents/orchestrator.py")
-    record("la Space sert l'abstraction Groq et l'etiquette de source web non verifiee",
+    record("la Space sert l'abstraction Groq, l'etiquette de source web non verifiee et le "
+           "correctif d'alignement des citations",
            llm_code == 200 and 'GROQ_GENERATION_MODEL = os.getenv("GROQ_GENERATION_MODEL", "openai/gpt-oss-120b")' in llm_src
-           and orch_code == 200 and "non vérifié dans le PDF" in orch_src,
-           f"llm=HTTP {llm_code} ({len(llm_src)} c) orchestrator=HTTP {orch_code} ({len(orch_src)} c)")
+           and orch_code == 200 and "non vérifié dans le PDF" in orch_src
+           and "def cited_sources(" in orch_src
+           and 'displayed = cited_sources(' in orch_src,
+           f"llm=HTTP {llm_code} ({len(llm_src)} c) orchestrator=HTTP {orch_code} ({len(orch_src)} c) "
+           f"cited_sources={'def cited_sources(' in orch_src}")
 
     wake_s, wake_state = wake_up()
     record("la Space publique repond sans token ni session connectee",
@@ -268,6 +286,9 @@ def main():
     blocked = []
     asked = []
     causes = {}
+    # Les reponses integrales sont conservees pour que l'audit des citations (answer_audit.py)
+    # puisse etre rejoue hors ligne sur la campagne publique, sans rappeler le fournisseur.
+    full_answers = {}
 
     def checkpoint(where):
         """Le rapport existe avant la fin de la campagne : une campagne interrompue doit rester
@@ -275,7 +296,8 @@ def main():
         OUT.write_text(json.dumps(
             {"interruptee_a": where, "deployed_sha": sha, "auth_mode": "anonyme, aucun token",
              "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-             "asked": list(asked), "causes": dict(causes), "results": results},
+             "asked": list(asked), "causes": dict(causes), "results": results,
+             "reponses_publiques": full_answers},
             ensure_ascii=False, indent=1), encoding="utf-8")
 
     # Le fait verifie n'est pas une condition de reussite : l'oracle est ecrit dans la
@@ -296,6 +318,8 @@ def main():
                 continue
             asked.append(label)
             latencies.append(dt)
+            full_answers[label] = {"langue": lang, "question": question, "delai_s": round(dt, 1),
+                                   "reponse_complete": answer}
             cause = symptom_of(answer)
             causes[label] = cause
             leaked = [m for m in INTERNAL_MARKERS if m in answer]
@@ -327,7 +351,7 @@ def main():
                        f"cause fatale « {cause} » a {label} : {len(asked)} question(s) posee(s), "
                        f"causes={causes}")
                 return stop_early(sha, wake_s, latencies, asked, causes, blocked, web_answers,
-                                  facts, switchers)
+                                  facts, switchers, full_answers)
 
     if blocked:
         record("fournisseur LLM disponible sur la Space", False,
@@ -354,8 +378,14 @@ def main():
     except Exception as exc:  # noqa: BLE001
         banner = f"EXCEPTION {type(exc).__name__}: {str(exc)[:120]}"
     banner_leak = [m for m in INTERNAL_MARKERS if m in banner]
-    record("le voyant public nomme la cause sans trace interne",
-           bool(banner) and not banner_leak and ("🛑" in banner or "⏳" in banner),
+    # Le voyant a deux etats valides : la panne (il doit alors nommer la CAUSE) et la sante
+    # (il doit alors dire ce qui est pret). Exiger « 🛑 » rendait ce controle faux des que la
+    # demonstration fonctionnait — verrou ecris en phase 1 pendant l'epuisement des credits.
+    healthy = "✅" in banner and re.search(r"Pipeline op|passages index", banner, re.I)
+    outage = "🛑" in banner or "⏳" in banner
+    record("le voyant public nomme l'etat (cause ou sante) sans trace interne",
+           bool(banner) and not banner_leak and bool(healthy or outage),
+           f"etat={'vert' if healthy else ('panne' if outage else 'illisible')} "
            f"fuite={banner_leak} extrait={banner[:260]!r}")
 
     summary = {"space": SPACE_ID, "base": BASE, "deployed_sha": sha,
@@ -373,6 +403,7 @@ def main():
                "median_latency": round(sorted(latencies)[len(latencies) // 2], 1) if latencies else None,
                "max_latency": round(max(latencies), 1) if latencies else None,
                "burst_seconds": round(dt_burst, 1), "blocked": blocked,
+               "reponses_publiques": full_answers,
                "asked": asked, "language_switchers": switchers, "public_banner": banner[:300],
                "authenticates": False, "passed": sum(1 for r in results if r["pass"]),
                "total": len(results)}

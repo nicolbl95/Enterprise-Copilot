@@ -84,11 +84,15 @@ def main():
         cited = bool(re.search(r"p\. ?\d+", answer))
         leaked = [m for m in probe.INTERNAL_MARKERS if m in answer]
         cause = symptom_of(answer)
+        # Une reponse sortie du fallback web n'est plus vérifiée contre le PDF : ce n'est pas
+        # une panne du service mais c'est une perte de preuve, et la veille doit la nommer.
+        web_used = "Web (DuckDuckGo)" in answer
         add(f"question {label} -> reponse citee, sans trace interne",
-            len(answer) > 60 and cited and not leaked and not cause,
-            f"{dt:.1f}s cite={cited} panne_detectee={cause} fuite={leaked} "
+            len(answer) > 60 and cited and not leaked and not cause and not web_used,
+            f"{dt:.1f}s cite={cited} source_web={web_used} panne_detectee={cause} fuite={leaked} "
             f"fait_verifie={bool(re.search(oracle, answer, re.IGNORECASE))} extrait={answer[:220]!r}")
         report.setdefault("answers", {})[label] = {"seconds": round(dt, 1), "cited": cited,
+                                                   "source_web": web_used,
                                                    "oracle_hit": bool(re.search(oracle, answer, re.I)),
                                                    "symptom": cause, "excerpt": answer[:400]}
 
@@ -98,8 +102,12 @@ def main():
     except Exception as exc:  # noqa: BLE001
         banner = f"EXCEPTION {type(exc).__name__}: {str(exc)[:120]}"
     report["public_banner"] = banner[:300]
-    add("voyant public sans trace interne", bool(banner)
-        and not [m for m in probe.INTERNAL_MARKERS if m in banner], banner[:180])
+    banner_leak = [m for m in probe.INTERNAL_MARKERS if m in banner]
+    # Meme regle que la campagne : un voyant qui ne nomme ni panne ni sante ne surveille rien.
+    named = ("🛑" in banner or "⏳" in banner
+             or re.search(r"Pipeline op|passages index", banner, re.I))
+    add("voyant public nomme l'etat, sans trace interne", bool(banner) and not banner_leak and bool(named),
+        f"fuite={banner_leak} {banner[:180]!r}")
 
     report["median_latency"] = round(sorted(latencies)[len(latencies) // 2], 1) if latencies else None
     failed = [c["name"] for c in report["controls"] if not c["ok"]]
