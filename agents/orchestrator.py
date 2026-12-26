@@ -325,8 +325,12 @@ def generation_prompts(state: AgentState) -> tuple:
             "reprenant le numéro de l'en-tête [fichier — p. N] du passage dont tu extrais "
             "l'information ; ne référence aucune page dont tu ne reprends pas un élément. "
             "Quand le document énumère (tableau, liste de certifications, barème), reprend "
-            "toutes les lignes de l'énumération, y compris celles marquées « en cours » ou "
-            "« planifié ». Si une partie de la question n'est pas couverte, dis-le explicitement."
+            "toutes les lignes de l'énumération, y compris celles marquées « en cours », "
+            "« prévu », « planifié » ou « conformité prévue » : le document compte N lignes, la "
+            "réponse doit en compter N. N'affirme jamais qu'une liste est exhaustive et "
+            "n'écris jamais « aucun autre » : si tu n'es pas certain d'avoir tout repris, dis "
+            "plutôt que l'énumération peut être incomplète. "
+            "Si une partie de la question n'est pas couverte, dis-le explicitement."
         )
     else:
         evidence_rule = (
