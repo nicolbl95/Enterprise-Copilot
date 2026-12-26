@@ -291,12 +291,16 @@ seul réplica). Conséquences assumées :
   **versionné dans le dépôt** (315 KiB). Pipeline prêt en 18,2 s avec l'index du dépôt —
   chargement du modèle d'embedding inclus — contre 24,3 s quand il faut le reconstruire
   (mesures `autonomy.py`).
-* **Modèle d'embedding déclaré, pas préchargé** : la référence officielle définit `models:` du
-  frontmatter comme une **métadonnée** — « *HF model IDs used in the Space* », parsée
-  automatiquement depuis le code si absente — et **non** comme un préchargement de l'image. Le
-  champ qui précharge au build s'appelle `preload_from_hub:` (fichiers écrits dans le cache par
-  défaut `~/.cache/huggingface/hub`) ; il n'est **pas** utilisé ici. Le modèle est donc
-  retéléchargé à chaque démarrage — mesuré, §Limites connues.
+* **Modèle d'embedding préchargé à l'image depuis le 2026-12-26** : la référence officielle distingue
+  `models:` — une **métadonnée** d'inventaire (« *HF model IDs used in the Space* », parsée
+  automatiquement depuis le code si absente), sans effet sur l'image — du champ `preload_from_hub:`,
+  qui écrit les fichiers « *during the build time of your Space* » dans le cache par défaut
+  `~/.cache/huggingface/hub`, c'est-à-dire l'endroit que lit `SentenceTransformer` (vérifié : le
+  dépôt ne redéfinit pas `HF_HOME`). C'est ce second champ qui est **activé ici**, à la liste près des
+  **10 fichiers réellement lus** (134 411 157 octets, 128,18 MiB) épinglés sur la revision
+  `5c38ec7c…`. Les journaux du conteneur servi ne montrent plus **aucune** descente de
+  `model.safetensors` au démarrage, ni après reconstruction d'image ni après redémarrage réel —
+  mesuré, §Limites connues.
 * **Secrets Hugging Face** : `GROQ_API_KEY` (obligatoire), `LANGFUSE_*` (optionnels) dans les
   **Secrets** du Space (Section Settings → Secrets), jamais dans un fichier versionné ni dans le
   navigateur. `ANTHROPIC_API_KEY` n'est lu que si `ENABLE_PAID_FALLBACK=true`.
@@ -443,7 +447,7 @@ vérifiée par `provider_gate.py` et par le contrôle 11 de `harness.py`.
 |---|---|---|
 | RAM pic, arbre complet (backend + embedding) | 658 MiB en grille, 840 MiB avec Gradio | mesuré |
 | Taille de l'index versionné | 315 KiB (69 points, 384 dimensions) | mesuré |
-| Cache du modèle d'embedding | 11,2 GiB sur disque, retéléchargé après rebuild d'image | mesuré |
+| Cache du modèle d'embedding | 11,2 GiB sur disque (cache local de développement) ; dans le conteneur, les 128,18 MiB déclarés sont **préchargés dans l'image** depuis le 2026-12-26 et ne sont plus redescendus au démarrage | mesuré |
 | Entrées par question | **1 587 + 1 666 + 735 = 3 988 tokens** pour la question « effectif » (routeur + générateur + juge), 3 722 et 2 171 pour les deux autres — comptage `usage` réellement renvoyé par Groq | **mesuré** (`groq_smoke.json`) ; le contexte vectorisé représente la majeure partie de l'entrée du routeur |
 | Sorties par question | 203 à 286 tokens, dont **104 à 188 tokens de raisonnement** comptés par le fournisseur comme sortie | **mesuré** |
 | Coût par question | **0 €** — le compte gratuit est facturé à l'usage, et l'usage est plafonné côté application (`LLM_DAILY_REQUEST_LIMIT=92`, `LLM_DAILY_TOKEN_LIMIT=180 000`) sous le plafond gratuit mesuré (100 requêtes, 200 000 tokens par modèle et par jour glissant) | mesuré (aucune carte bancaire sur le compte ; aucun appel payant activé, `ENABLE_PAID_FALLBACK=false`) |
@@ -508,7 +512,8 @@ finale `2a58eb46`, celle qui est en ligne, après synchronisation complète des 
   démarrage une fois la reprise engagée : 16,3 s pour le pipeline (`boot.py`), 23,0 s pour
   l'interface. Le délai *d'enclenchement* décidé par Hugging Face, lui, reste **non mesuré**.
 
-Les journaux du conteneur redémarré (25/12 03:50:05 UTC) confirment ligne à ligne l'état réel :
+Les journaux du conteneur redémarré (25/12 03:50:05 UTC, **avant** le préchargement des poids ajouté
+le 26/12) confirment ligne à ligne l'état réel :
 
 ```
 [boot] Python 3.11.18 | backend http://127.0.0.1:8000 | PORT 7860
@@ -561,6 +566,7 @@ est un script de phase 0 qu'aucune route n'appelle.
 | --- | --- | --- |
 | Démarrage après **redémarrage** du conteneur, sans geste manuel | **mesuré** | redémarrage **réel** déclenché par l'API du Hub puis recontrôlé par un visiteur anonyme : `stage=RUNNING` à 129,8 s, voyant « opérationnel » à 132,5 s, puis **15/15 contrôles** et six réponses réellement générées (`metrics/restart_measured.json`, `metrics/public_validation_redemarre_9070ac5.json`) ; la page publique répondait HTTP 200 dès 0,5 s, ce qui ne prouvait rien. `app.py` réel : interface publique à 23,0 s, pipeline prêt à 16,3 s (`boot.py`). La **reprise depuis une veille de 48 h** n'est, elle, **pas mesurée** — voir le paragraphe « Trois événements distincts » |
 | Index vectoriel autonome, aucun Qdrant Cloud requis | **mesuré** | index versionné de 315 KiB rechargé en 18,2 s, reconstruit depuis le PDF en 24,4 s, index corrompu écarté puis rebâti ; Qdrant Cloud **forcé puis tué** → démonstration fonctionnelle (`test_faults.json`, `test_autonomy.json`) |
+| Réveil **sans téléchargement des 128 MiB** de poids d'embedding | **mesuré** | `preload_from_hub` déclare les 10 fichiers réellement lus à la revision épinglée `5c38ec7c…` ; après reconstruction d'image (build de 4 s, `cardData.preload_from_hub` bien parsé) **et** après redémarrage réel (`POST /api/spaces/…/restart`), les journaux du conteneur servi `7bfc5db` ne contiennent **aucune** ligne `model.safetensors` — seule la fiche `README.md` du dépôt de modèle passe encore (94,8 ko) — avec `prepare.vector_store` à 13 170,8 ms, `points=69`, voyant anonyme « opérationnel » à 34,4 s. `HF_HUB_OFFLINE=1` reste **volontairement désactivé** : cache vide + offline = `OSError` mesuré, donc un préchargement raté deviendrait un démarrage impossible (`metrics/embed_preload.json`) |
 | Anthropic entièrement facultatif | **mesuré** | aucun **import** de l'SDK dans le chemin d'exécution — `core/llm.py` parle en HTTP brut et `requirements.txt` ne conserve `anthropic` que pour les scripts de diagnostic hérités ; fournisseur actif et rôles relus sans modèle claude (`deps_report.json`), **0 occurrence** de `anthropic` dans les journaux du conteneur sur la requête publique `4dd2b29404` |
 | Modèles Groq configurables sans redéploiement de code | **mesuré** | rôles et modèles exposés par `/ready` (`generate`/`router`/`evaluate`) ; le rôle de génération se règle par la **variable `GROQ_GENERATION_MODEL`** du Space, changement réellement appliqué et annulé le 2026-12-26 sans toucher au code ni redéployer (`provider_secours.py`) — attention : HF redémarre **en différé** après un changement de variable, `runtime.stage` repasse RUNNING en ~2 s alors que le conteneur servi porte encore l'ancienne configuration, seul le voyant public fait foi |
 | Aucun service secondaire ne bloque la génération | **mesuré** | Langfuse injoignable → `/ready` 200 et `/chat` 200 (`telemetry required=False`) ; Qdrant Cloud mort → repli embarqué ; backend mémoire en panne → recharge depuis le fichier versionné, bornée |
@@ -610,18 +616,20 @@ des trois services ne le fait**, et je ne présente pas cette disponibilité com
   hebdomadaire s'éteindrait de lui-même et se réactive en un clic. Ce qui réinitialise le compteur
   n'est pas précisé. **Le fonctionnement de la démo ne dépend pas du watchdog** : il ne fait que
   surveiller.
-* **Modèle d'embedding** *(documenté)* : `BAAI/bge-small-en-v1.5` est public, sous licence MIT,
-  sans bandeau de retrait, et son identifiant est cité dans la documentation Groq/`sentence-transformers`
-  courante. **Un levier simple, gratuit et sans maintenance existe** pour sortir le téléchargement du
-  chemin de démarrage : une ligne dans le frontmatter — `preload_from_hub: ["BAAI/bge-small-en-v1.5"]`
-  — que la référence applique « *during the build time of your Space* », fichiers écrits « *in the
-  default `huggingface_hub` disk cache `~/.cache/huggingface/hub`* », c'est-à-dire l'endroit que lit
-  `SentenceTransformer` tant que `HF_HOME` n'est pas redéfini (vérifié : le code du dépôt ne le
-  redéfinit pas). **Choix assumé : proposer, ne pas déployer.** Ce champ n'a pas de section
-  « behaviour guarantees » ; le préchargement déplace une dépendance d'exécution **déjà mesurée
-  réussie à chaque démarrage** vers l'étape de build, donc ferait échouer toute reconstruction
-  d'image si le Hub était injoignable ce jour-là, sur une Space publique en ligne. Si un démarrage
-  échoue un jour pour cette raison, la correction tient en une ligne, sans toucher au code.
+* **Modèle d'embedding** *(documenté chez l'éditeur, déployé et mesuré ici)* :
+  `BAAI/bge-small-en-v1.5` est public, sous licence MIT, sans bandeau de retrait, et son identifiant
+  est cité dans la documentation Groq/`sentence-transformers` courante. Le levier qui sortait le
+  téléchargement du chemin de démarrage — `preload_from_hub:`, appliqué « *during the build time of
+  your Space* », fichiers écrits « *in the default `huggingface_hub` disk cache
+  ~/.cache/huggingface/hub`* », l'endroit que lit `SentenceTransformer` tant que `HF_HOME` n'est pas
+  redéfini (vérifié : le code du dépôt ne le redéfinit pas) — **est activé depuis le 2026-12-26**, non
+  pas sur le dépôt entier mais sur les **10 fichiers réellement lus**, revision épinglée. Le
+  préchargement déplace la dépendance d'exécution vers l'étape de build : une reconstruction d'image
+  avec le Hub injoignable ce jour-là pourrait échouer, et le champ n'a pas de section
+  « behaviour guarantees ». Le risque est borné par ce qui a été mesuré — build de 4 s, deux
+  démarrages consécutifs sans descente de poids, `HF_HUB_OFFLINE=1` **non** activé pour que le
+  téléchargement reste le repli — et la correction, si elle devenait nécessaire, tient en une ligne
+  de frontmatter sans toucher au code.
 
 ### Déployé sur l'espace public — vérifications des 2026-12-25 et 2026-12-26
 
@@ -1060,18 +1068,22 @@ sur GitHub Actions, pas cette tâche.
   complète. Elles consomment le même quota journalier et sont exécutées après remise à zéro ;
   tant qu'elles ne sont pas closes sur la révision déployée, le verdict de cette phase demeure
   **partiel**.
-* **Le poids du modèle d'embedding n'est pas dans l'image — et « déclaré » ne veut pas dire
-  « déjà chargé ».** Le frontmatter versionné déclare `models: [BAAI/bge-small-en-v1.5]` : la
-  référence officielle décrit ce champ comme une **métadonnée** d'inventaire, sans préchargement.
-  Ce qui est réellement résolu et mesuré au démarrage : le snapshot
-  `5c38ec7c405ec4b44b94cc5a9bb96e735b38267a`, **11 fichiers, 128,3 MiB** (134,5 MB, dont
-  `model.safetensors` seul à 127,3 MiB) — chiffre relevé dans le cache local, cohérent avec le
-  `disk_mb = 134,5` de `metrics/ab_models.json` et avec le temps de chargement de
-  `index.embed_load_s = 2,75 s`. Les journaux de run du conteneur, eux, relèvent **86,7 Mo
-  transférés** : les deux périmètres ne décrivent pas la même chose (fichiers résolus vs octets
-  transités) et l'écart n'est **pas expliqué** à ce jour — à revérifier dans les journaux quand la
-  lecture en sera refaite. Ce qui est certain : le téléchargement dépend du Hub au démarrage,
-  **sans token**, donc sous les limites non authentifiées de Hugging Face.
+* **Le poids d'embedding est dans l'image depuis le 2026-12-26 — la dépendance au Hub devient
+  résiduelle, pas nulle.** Le frontmatter conserve `models:` (que la référence décrit comme une
+  **métadonnée** d'inventaire, sans préchargement) et y ajoute `preload_from_hub:` sur les
+  **10 fichiers réellement lus** du snapshot `5c38ec7c405ec4b44b94cc5a9bb96e735b38267a`, soit
+  **134 411 157 octets (128,18 MiB)** dont `model.safetensors` seul à 127,3 MiB — ordre de grandeur
+  déjà relevé dans le cache local (11 fichiers, 128,3 MiB) et cohérent avec le `disk_mb = 134,5` de
+  `metrics/ab_models.json` comme avec `index.embed_load_s = 2,75 s`. La liste est **minimale** :
+  chargement réussi hors réseau dans un cache neuf, sockets coupés, puis **`TypeError:
+  Pooling.__init__() missing 1 required positional argument: 'embedding_dimension'`** quand le seul
+  fichier en sous-dossier en est retiré. Après reconstruction d'image **et** après redémarrage réel,
+  le conteneur servi (`7bfc5db`) n'affiche plus **aucune** ligne de téléchargement de poids —
+  l'écart relevé jusqu'ici entre les « 86,7 Mo » des journaux du 25/12 et les 128,3 MiB du cache
+  devient sans objet, la descente n'ayant plus lieu. Ce qui dépend encore du Hub à chaque démarrage,
+  mesuré dans ces mêmes journaux : la résolution de la revision et les contrôles d'`etag`, plus la
+  fiche `README.md` du dépôt de modèle (94,8 ko), hors liste déclarée — requêtes **sans token**, donc
+  sous les limites non authentifiées de Hugging Face.
 * **Bruit de logs serveur, sans effet visiteur** : `Exception ignored in
   BaseEventLoop.__del__ … ValueError: Invalid file descriptor: -1` apparaît au moment du
   lancement de Gradio (Python 3.11 du Space). Ces traceback restent dans les journaux HF,

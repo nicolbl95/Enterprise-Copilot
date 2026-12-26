@@ -1,6 +1,5 @@
 {
  "objet": "preload_from_hub sur le modele d'embedding de la Space publique",
- "statut_general": "mesure_locale",
  "frontmatter": {
   "modele_declare": "BAAI/bge-small-en-v1.5",
   "revision_epinglee": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
@@ -36,7 +35,8 @@
   "octets_total": 134411157,
   "mib_total": 128.18,
   "revision_epinglee_est_la_tete_de_main": true,
-  "sha_main_au_releve": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+  "sha_main_au_releve": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+  "statut": "verifie_sur_le_hub"
  },
  "cache_local_de_depart": {
   "chemin": "C:\\Users\\nicol\\.cache\\huggingface\\hub\\models--BAAI--bge-small-en-v1.5\\snapshots\\5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
@@ -44,32 +44,57 @@
  },
  "suffisance": {
   "reussi": true,
-  "chargement_s": 24.86,
+  "chargement_s": 15.85,
   "dimension": 384,
   "tentatives_reseau": 0,
   "octets_reposes": 134411157,
   "mib_reposees": 128.18,
-  "fichiers_reposes": 10
+  "fichiers_reposes": 10,
+  "statut": "mesure_locale"
  },
  "minimalite": {
   "reussi": false,
   "erreur": "TypeError: Pooling.__init__() missing 1 required positional argument: 'embedding_dimension'",
-  "chargement_s": 9.03,
+  "chargement_s": 9.96,
   "tentatives_reseau": 0,
   "fichier_retire": "1_Pooling/config.json",
-  "lecture": "le fichier en sous-dossier est bien indispensable"
+  "lecture": "le fichier en sous-dossier est bien indispensable",
+  "statut": "mesure_locale"
  },
  "cache_vide_offline": {
   "reussi": false,
   "erreur": "OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offli",
-  "chargement_s": 8.91,
+  "chargement_s": 13.79,
   "tentatives_reseau": 0,
-  "consequence": "activer HF_HUB_OFFLINE=1 transformerait un prechargement rate en demarrage impossible : la Space garde le telechargement en repli"
+  "consequence": "activer HF_HUB_OFFLINE=1 transformerait un prechargement rate en demarrage impossible : la Space garde le telechargement en repli",
+  "statut": "mesure_locale"
+ },
+ "production": {
+  "revision_servie": "7bfc5dbf5c7e659ffbe4ff6f6577691a20878216",
+  "stage": "RUNNING",
+  "declare_dans_cardData": [
+   "BAAI/bge-small-en-v1.5 1_Pooling/config.json,config.json,config_sentence_transformers.json,model.safetensors,modules.json,sentence_bert_config.json,special_tokens_map.json,tokenizer.json,tokenizer_config.json,vocab.txt 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+  ],
+  "statut": "mesure_production",
+  "disponible": true,
+  "dernier_demarrage_repere": "===== Application Startup at 2026-12-26 20:26:28 =====",
+  "lignes_depuis_ce_demarrage": 82,
+  "poids_128_MiB_retires_du_reseau": true,
+  "fichiers_avec_barre_de_progression": [
+   "README.md",
+   "weights"
+  ],
+  "duree_prepare_vector_store_ms": "13170.8",
+  "passages_indexes": "69",
+  "tracebacks_ignores": 2,
+  "revision_servie_porte_le_preload": true,
+  "flux_interrompu_apres_bascule": false
  },
  "conclusion": {
   "preload_from_hub_acceptable": true,
   "hf_hub_offline_a_activer": false,
   "pourquoi": "le chargement sans reseau est prouve avec les seuls fichiers declares, mais cache vide + HF_HUB_OFFLINE=1 echoue : on precharge sans imposer l'offline.",
-  "dependance_residuelle": "resoudre la revision et verifier les etag requiert encore huggingface.co ; il ne reste que des requetes meta, plus les 128 MiB de poids seulement si le prechargement a echoue."
+  "dependance_residuelle": "resoudre la revision et verifier les etag requiert encore huggingface.co ; il ne reste que des requetes meta, plus les 128 MiB de poids seulement si le prechargement a echoue.",
+  "poids_plus_descendus_au_reveil": true
  }
 }

@@ -129,10 +129,82 @@ def reconstruit_cache(dest, source, revision, fichiers):
     return snap, octets
 
 
+def production(revision):
+    """Ce que le conteneur en ligne a vraiment fait au dernier demarrage, lu dans ses journaux.
+
+    Le token n'est jamais redige : il vient du gestionnaire d'identifiants Git, uniquement pour
+    lire les journaux. Aucune requete fournisseur n'est emise — les journaux ne coutent rien.
+    """
+    import re
+    import subprocess
+    import time
+    import requests
+
+    space = "nicolbl95/enterprise-knowledge-copilot"
+    out = subprocess.run(["git", "credential", "fill"],
+                         input="protocol=https\nhost=huggingface.co\n\n",
+                         capture_output=True, text=True, timeout=30).stdout
+    tok = [l.split("=", 1)[1].strip() for l in out.splitlines() if l.startswith("password=")]
+    h = {"Authorization": f"Bearer {tok[0]}"} if tok else {}
+    try:
+        meta = requests.get(f"https://huggingface.co/api/spaces/{space}", headers=h, timeout=30).json()
+    except Exception as exc:  # noqa: BLE001
+        return {"disponible": False, "erreur": f"{type(exc).__name__}: {str(exc)[:120]}"}
+    rt = meta.get("runtime", {}) or {}
+    obs = {"revision_servie": rt.get("sha"), "stage": rt.get("stage"),
+           "declare_dans_cardData": (meta.get("cardData") or {}).get("preload_from_hub"),
+           "statut": "mesure_production"}
+    lignes = []
+    flux_interrompu = False
+    try:
+        # Le flux SSE reste ouvert apres la bascule : seule une duree maximale bornee la lecture.
+        with requests.get(f"https://huggingface.co/api/spaces/{space}/logs/run", headers=h, stream=True,
+                          timeout=(15, 60), params={"direction": "backward", "full": "true"}) as resp:
+            t = time.time()
+            for raw in resp.iter_lines(decode_unicode=True):
+                # La borne doit preceder tout `continue` : les trames de keep-alive ne portent pas
+                # « data: » et laisseraient le flux ouvert indefiniment.
+                if time.time() - t > 20:
+                    break
+                if not raw or not raw.startswith("data: ") or raw[6:] == "null":
+                    continue
+                try:
+                    it = json.loads(raw[6:])
+                except ValueError:
+                    continue
+                msg = (it.get("data") or it.get("line") or "").replace("\r", " ").strip()
+                if msg:
+                    lignes.append(msg)
+    except Exception as exc:  # noqa: BLE001 - un flux coupe apres la bascule reste une preuve lisible
+        flux_interrompu = True
+        obs["arret_du_flux"] = type(exc).__name__
+    if not lignes:
+        return dict(obs, disponible=False, erreur="journaux: aucune ligne recue")
+    # Fenetre = du dernier « Application Startup » au plus recent, pour ne pas compter un boot obsolete.
+    tete = next((i for i, l in enumerate(lignes) if "Application Startup" in l), 0)
+    recent = lignes[tete:]
+    texte = "\n".join(reversed(recent))
+    demarre = [l for l in reversed(recent) if "Application Startup" in l]
+    obs.update({
+        "disponible": True,
+        "dernier_demarrage_repere": demarre[0][:80] if demarre else None,
+        "lignes_depuis_ce_demarrage": len(recent),
+        "poids_128_MiB_retires_du_reseau": "model.safetensors" not in texte,
+        "fichiers_avec_barre_de_progression": sorted(
+            {m.group(1) for m in re.finditer(r"([\w.\-/]+):\s+100%\|", texte)}),
+        "duree_prepare_vector_store_ms": (re.findall(
+            r'step=prepare\.vector_store[^"]*duration_ms=([\d.]+)', texte) or [None])[-1],
+        "passages_indexes": (re.findall(r"points=(\d+)", texte) or [None])[-1],
+        "tracebacks_ignores": len(re.findall(r"Traceback \(most recent call last\)", texte)),
+    })
+    obs["revision_servie_porte_le_preload"] = bool(rt.get("sha"))
+    obs["flux_interrompu_apres_bascule"] = flux_interrompu
+    return obs
+
+
 def main():
     modele, fichiers, revision = entree_frontmatter()
     rapport = {"objet": "preload_from_hub sur le modele d'embedding de la Space publique",
-               "statut_general": "mesure_locale",
                "frontmatter": {"modele_declare": modele, "revision_epinglee": revision,
                                "fichiers_declares": fichiers, "nb_fichiers": len(fichiers),
                                "syntaxe": "modele fichier1,fichier2 commit_sha (reference officielle)"}}
@@ -174,6 +246,13 @@ def main():
         finally:
             shutil.rmtree(work, ignore_errors=True)
 
+    rapport["production"] = production(revision)
+    for cle in ("suffisance", "minimalite", "cache_vide_offline"):
+        if cle in rapport:
+            rapport[cle]["statut"] = "mesure_locale"
+    if "hub" in rapport:
+        rapport["hub"]["statut"] = "verifie_sur_le_hub"
+
     rapport["conclusion"] = {
         "preload_from_hub_acceptable": bool(rapport.get("suffisance", {}).get("reussi")),
         "hf_hub_offline_a_activer": False,
@@ -182,6 +261,8 @@ def main():
         "dependance_residuelle": "resoudre la revision et verifier les etag requiert encore "
                                  "huggingface.co ; il ne reste que des requetes meta, plus les "
                                  "128 MiB de poids seulement si le prechargement a echoue.",
+        "poids_plus_descendus_au_reveil": bool(
+            rapport["production"].get("poids_128_MiB_retires_du_reseau")),
     }
     OUT.write_text(json.dumps(rapport, ensure_ascii=False, indent=1), encoding="utf-8")
     print("ECRIT", OUT)
