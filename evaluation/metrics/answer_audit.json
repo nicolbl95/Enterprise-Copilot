@@ -1,7 +1,7 @@
 {
  "mesure": "réponse capturée sur l'espace public anonyme, confrontée champ par champ au texte extrait du NovaTech.pdf par pypdf — 0 appel fournisseur",
- "revision_servie": "04bdc2d0f4525d2730bbdbdc944ed933bf9fed44",
- "delai_s": 1.75,
+ "revision_servie": "9070ac5a7df8f8b655c6cba812fcfb2da652e621",
+ "delai_s": 1.72,
  "question": "Quelles certifications NovaTech a-t-elle obtenues, et lesquelles sont en cours ?",
  "page_du_tableau": 23,
  "fidelite": [
@@ -156,7 +156,7 @@
   },
   {
    "certification": "DORA (Digital",
-   "repris": false,
+   "repris": true,
    "pages_pdf": [
     23
    ],
@@ -171,20 +171,13 @@
    "champs_deplaces": [],
    "champs_inventes": [],
    "mots_perimetre_absents": [
-    "conformite",
-    "continu",
-    "digital",
-    "operational",
-    "prevue",
-    "resilience"
+    "continu"
    ],
    "exact": false
   }
  ],
- "fidelite_score": "7/7",
- "lignes_non_reprises": [
-  "DORA (Digital"
- ],
+ "fidelite_score": "7/8",
+ "lignes_non_reprises": [],
  "completude": [
   {
    "certification": "ISO/IEC 27001:2022",
@@ -206,7 +199,6 @@
    "certification": "SOC 2 Type I",
    "dans_la_reponse": true,
    "page_pdf": [
-    11,
     23,
     27
    ]
@@ -249,91 +241,41 @@
   },
   {
    "certification": "DORA (Digital",
-   "dans_la_reponse": false,
+   "dans_la_reponse": true,
    "page_pdf": [
     23,
     28
    ]
   }
  ],
- "completude_score": "7/8",
- "faits_omis": [
-  "DORA (Digital"
- ],
+ "completude_score": "8/8",
+ "faits_omis": [],
  "affirmations_hors_tableau": [
   {
    "affirmation": "attestations disponibles sous NDA",
-   "dans_la_reponse": true,
+   "dans_la_reponse": false,
    "pages_pdf": [
     27
    ],
-   "justifiee": true
+   "justifiee": false
   },
   {
    "affirmation": "délivrance par l'account manager",
-   "dans_la_reponse": true,
+   "dans_la_reponse": false,
    "pages_pdf": [
     27
    ],
-   "justifiee": true
+   "justifiee": false
   }
  ],
  "dates_enoncees": {
-  "Janvier 2024": [
-   23,
-   27
-  ],
-  "Juin 2022": [
-   23
-  ],
-  "Juin 2025": [
-   23
-  ],
-  "Mars 2021": [
-   23
-  ],
-  "Mars 2026": [
-   23
-  ],
-  "Novembre 2023": [
-   23
-  ],
-  "Octobre 2023": [
-   23
-  ],
   "Q1 2025": [
    11,
-   23
-  ],
-  "Septembre 2023": [
    23
   ]
  },
  "dates_inventees": [],
  "pages_utiles": [
-  {
-   "page": 2,
-   "lignes_portees": [],
-   "attestation_nda": false
-  },
-  {
-   "page": 6,
-   "lignes_portees": [],
-   "attestation_nda": false
-  },
-  {
-   "page": 8,
-   "lignes_portees": [],
-   "attestation_nda": false
-  },
-  {
-   "page": 11,
-   "lignes_portees": [
-    "SOC 2 Type I",
-    "SOC 2 Type II"
-   ],
-   "attestation_nda": false
-  },
   {
    "page": 23,
    "lignes_portees": [
@@ -360,33 +302,25 @@
    "attestation_nda": true
   }
  ],
- "citation_score": "3/6",
- "citations_inline": [],
+ "citation_score": "2/2",
+ "citations_inline": [
+  23,
+  27
+ ],
  "citations_affichees": [
-  2,
-  6,
-  8,
-  11,
   23,
   27
  ],
- "citations_alignees": false,
- "citations_surabondantes": [
-  2,
-  6,
-  8,
-  11,
-  23,
-  27
- ],
+ "citations_alignees": true,
+ "citations_surabondantes": [],
  "provenance": {
-  "git_sha": "eb96d4e",
+  "git_sha": "2ecaf70",
   "tree": "arbre modifie",
   "drift": [],
-  "utc": "2026-12-26T05:45:55Z",
+  "utc": "2026-12-26T09:49:48Z",
   "python": "3.14.6",
   "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
   "source_artefact": "evaluation/metrics/public_provider_cause.json"
  },
- "verdict": "exacte mais partielle"
+ "verdict": "inexactitude relevee"
 }

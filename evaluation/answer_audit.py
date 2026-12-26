@@ -67,13 +67,27 @@ def items(text):
 
 
 def alias(marker):
-    """Motif du nom court, tolérant à la typographie du modèle (« ISO / IEC », tiret fin).
+    """Motif du nom court, tolérant à la typographie du modèle (« ISO / IEC », « 27001 :2022 »).
 
     Construit caractère par caractère : `re.escape` rend « \\- » et casserait la classe de tirets.
+    Une ligne écrite avec son nom complet doit compter comme reprise — un faux négatif ici ferait
+    croire à une omission du modèle ce qui est une limitation du motif.
+    Le garde final evite que « SOC 2 Type I » soit credité par la presence de « SOC 2 Type II ».
     """
     core = marker.split(" (")[0]
-    return "".join(r"[\s]*" if ch == " " else r"[\s]*/[\s]*" if ch == "/"
-                   else r"[-‐‑]" if ch == "-" else re.escape(ch) for ch in core)
+    out = []
+    for ch in core:
+        if ch == " ":
+            out.append(r"[\s]*")
+        elif ch == "/":
+            out.append(r"[\s]*/[\s]*")
+        elif ch in "-‐‑":
+            out.append(r"[\s]*[-‐‑][\s]*")
+        elif ch.isalnum():
+            out.append(re.escape(ch))
+        else:
+            out.append(r"[\s]*" + re.escape(ch) + r"[\s]*")
+    return "".join(out) + r"(?![0-9A-Za-zÀ-ÿ])"
 
 
 def rows_of(text):

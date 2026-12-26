@@ -4,7 +4,7 @@
  "auth_mode": "anonyme, aucun token",
  "verdict": "PRET",
  "controles": {
-  "revision servie == revision GitHub attendue": "fd4978a762528e51352a971aad4ac8937df937a4",
+  "revision servie == revision GitHub attendue": "9070ac5a7df8f8b655c6cba812fcfb2da652e621",
   "etape du conteneur": "RUNNING",
   "etape du domaine public": "READY",
   "page publique HTTP": 200,
@@ -18,7 +18,7 @@
  "voyants": [
   {
    "endpoint": "/check_readiness",
-   "s": 0.51,
+   "s": 0.46,
    "banniere": "✅ **Pipeline opérationnel** — 69 passages indexés, générateur `openai/gpt-oss-120b`.",
    "operationnel": true,
    "index annonces": 69,
@@ -26,7 +26,7 @@
   },
   {
    "endpoint": "/check_readiness_1",
-   "s": 0.56,
+   "s": 0.46,
    "banniere": "✅ **Pipeline opérationnel** — 69 passages indexés, générateur `openai/gpt-oss-120b`.",
    "operationnel": true,
    "index annonces": 69,
@@ -34,10 +34,10 @@
   }
  ],
  "provenance": {
-  "git_sha": "8c49df6",
+  "git_sha": "2ecaf70",
   "tree": "arbre modifie",
   "drift": [],
-  "utc": "2026-12-26T06:07:53Z",
+  "utc": "2026-12-26T09:46:32Z",
   "python": "3.14.6",
   "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
   "provider_calls": 0

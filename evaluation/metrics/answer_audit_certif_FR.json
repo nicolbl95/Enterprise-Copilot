@@ -205,7 +205,6 @@
    "certification": "SOC 2 Type I",
    "dans_la_reponse": true,
    "page_pdf": [
-    11,
     23,
     27
    ]
@@ -323,10 +322,10 @@
  "citations_alignees": true,
  "citations_surabondantes": [],
  "provenance": {
-  "git_sha": "1302dbb",
+  "git_sha": "2ecaf70",
   "tree": "arbre modifie",
   "drift": [],
-  "utc": "2026-12-26T09:40:27Z",
+  "utc": "2026-12-26T09:50:07Z",
   "python": "3.14.6",
   "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
   "source_artefact": "evaluation/metrics/public_validation_phase-finale2_1c0f724.json"
