@@ -120,6 +120,26 @@ grille silencieusement incomplète. Le filtre lui-même ne dépend pas du modèl
 renvoie une déclaration d'absence, jamais une citation inventée — et un routeur affamé rend la
 main, il ne fait pas échouer la réponse (`agents/orchestrator.py`, `grade_documents_route`).
 
+**Ce que la moitié mesurable gratuitement dit déjà** (`evaluation/metrics/grader_decisions_dryrun.json`,
+23 questions, `real_provider_calls: 0`, 2026-12-26T01:17Z, arbre `ddacfca`). `--dry-run` rejoue
+exactement le côté retrieval — contexte assemblé, scores, sources — sans appeler aucun modèle. Deux
+faits en sortent, et ils ne sont pas la décision du routeur :
+
+* le retrieval **ne rend jamais un contexte vide** : 23 lignes sur 23 avec **8 sources** retenues,
+  5 265 à 6 658 caractères de prompt, y compris pour la recette de crêpes, le football ou le cours
+  de bourse. La colonne `routed` du dry-run n'est donc que le reflet de « le contexte est-il
+  exploitable » ; elle vaut 12/6/5 « generate » précisément parce qu'il n'est jamais vide. Autrement
+  dit, **le grader est la seule porte** entre une question étrangère et une réponse inventée, et la
+  grille réelle reste ce qui doit le prouver ;
+* le **top-1 ne sépare rien**, mesuré sur ces 23 questions : « Quel est le numéro de TVA
+  intracommunautaire ? » — sans réponse dans le PDF — atteint **0,7068**, plus haut que **9 des 12**
+  questions réellement couvertes (dont RPO/RTO à **0,6257**), et « Qui a gagné la coupe du monde
+  2022 ? » dépasse cette dernière avec **0,6557**. Le recouvrement n'est pas un artefact du jeu de
+  37 questions de `score_bands.json`, il se reproduit question par question.
+
+Aucun seuil de similarité ne peut donc être substitué au grader sans faux refus : la ré-émission de
+la grille sur Groq est reportée à la fenêtre de quota, pas abandonnée.
+
 ---
 
 ## 🛡️ Résilience
