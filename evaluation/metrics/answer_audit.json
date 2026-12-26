@@ -361,11 +361,29 @@
   }
  ],
  "citation_score": "3/6",
+ "citations_inline": [],
+ "citations_affichees": [
+  2,
+  6,
+  8,
+  11,
+  23,
+  27
+ ],
+ "citations_alignees": false,
+ "citations_surabondantes": [
+  2,
+  6,
+  8,
+  11,
+  23,
+  27
+ ],
  "provenance": {
-  "git_sha": "a4884c8",
+  "git_sha": "eb96d4e",
   "tree": "arbre modifie",
   "drift": [],
-  "utc": "2026-12-26T01:07:05Z",
+  "utc": "2026-12-26T05:45:55Z",
   "python": "3.14.6",
   "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
   "source_artefact": "evaluation/metrics/public_provider_cause.json"

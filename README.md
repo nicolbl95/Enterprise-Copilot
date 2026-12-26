@@ -363,7 +363,7 @@ passer les 8 passages même sur « recette des crêpes » (mesuré : 8 passages 
 |---|---|---|
 | `boot.py` — `app.py` réel | **9/9** | interface publique à 23,0 s, pipeline prêt à 16,3 s, backend tué puis relancé en 16,2 s, `/ready` jamais 200 avant la fin du chargement, aucune clé ni traceback dans la page (199 034 caractères analysés) |
 | `ui_gate.py` — interface contre un vrai backend | **19/19** | panne **rejouée** (HTTP 402 renvoyé par `llm_stub.py` à un vrai uvicorn, 0 appel payant) : bannière FR **et** EN, verrou d'envoi maintenu après un clic de langue, câblage Gradio vérifié (`status_md` bien dans les sorties du bouton), réponse affichée sans texte documentaire inventé, et **deux causes distinctes** pour clé absente et clé révoquée dans les deux langues, chacune avec le geste opérateur qui la nomme |
-| `harness.py all` — injections de pannes | **40/40** | Langfuse injoignable, Qdrant Cloud mort, gRPC injoignable, index absent/tronqué, panne du backend mémoire puis recharge sur les deux chemins (cosine et fusion), 401, 429, 529, quota du jour avec heure annoncée, panne enveloppée par LangGraph, backend tué en cours de service, **masquage des identifiants de compte** dans toute ligne journalisée (motif repris du message 429 réel de Groq, `org_…`/`gsk_…` neutralisés), et **le 429 TPD recopié tel que reçue en production** : fenêtre nommée `TPD`, portée `modèle`, évaluation rendue sur le modèle alternatif, plafond de **compte** qui arrête la chaîne au premier appel |
+| `harness.py all` — injections de pannes | **44/44** | Langfuse injoignable, Qdrant Cloud mort, gRPC injoignable, index absent/tronqué, panne du backend mémoire puis recharge sur les deux chemins (cosine et fusion), 401, 429, 529, quota du jour avec heure annoncée, panne enveloppée par LangGraph, backend tué en cours de service, **masquage des identifiants de compte** dans toute ligne journalisée (motif repris du message 429 réel de Groq, `org_…`/`gsk_…` neutralisés), **le 429 TPD recopié tel que reçue en production** : fenêtre nommée `TPD`, portée `modèle`, évaluation rendue sur le modèle alternatif, plafond de **compte** qui arrête la chaîne au premier appel, et **4 contrôles d'alignement des citations** : filtrage aux pages affirmées, provenance conservée quand la réponse ne cite rien, aucune étiquette retirée quand une page citée est hors contexte, et bout en bout 2 pages affirmées sur 8 récupérées → 2 citations affichées |
 | `autonomy.py` — autonomie du Space | **10/10** | reconstruction sans index 24,4 s, rechargement de l'index versionné 18,2 s, index corrompu écarté puis reconstruit, deux processus sur le même fichier sans verrou, et **3 questions réellement générées par Groq sur le backend en cours de démarrage** (HTTP 200, `NovaTech.pdf — p. 12` cité, réponse exacte : 36 mois → 28 %) |
 | `backend_grid.py` — grille HTTP | **15/15** | concurrence, limiteur par adresse, isolation de session, 413/422, `/ingest` verrouillé, non-divulgation — **fournisseur bouchonné** |
 | `provider_gate.py` — verrou fournisseur | **20/20** | deux pannes **réelles** : clé Groq falsifiée → HTTP 401 de l'API, `/ready` 503 `provider_kind=auth` dès le boot, 2 questions coupées **avant** le graphe (0 appel) ; crédits Anthropic épuisés → HTTP 400, readiness ouverte au boot (`/v1/models` répond 200 crédits à zéro), la 1ʳᵉ question déclenche **1** tentative réelle, `/ready` bascule en 503 `provider_kind=billing`, les questions suivantes **0** nouvelle tentative |
@@ -604,10 +604,44 @@ avant comparaison.
 | **Dates inventées** | **0** | les 9 dates et trimestres énoncés existent tous dans le document (p. 23 pour le tableau, p. 11 et 27 pour les rappels) |
 | **Complétude** | **7/8** | **DORA (Conformité prévue T3 2025)** figure dans le tableau et disparaît de la réponse : exacte mais partielle |
 | **Pages citées utiles** | **3/6** | seules p. 23, p. 27 et p. 11 portent un fait repris ; p. 2, p. 6 et p. 8 sont des voisines de retrieval, citées sans porter la réponse |
+| **Citations alignées sur la réponse** | **non** | la réponse publique ne contenait **aucune** référence de page en ligne ; les 6 pages affichées étaient **intégralement** le jeu récupéré (`citations_surabondantes: [2, 6, 8, 11, 23, 27]`, `citations_inline: []`) — le bloc « Sources » créditait donc des pages qu'aucune affirmation ne reprend |
 
 Le même audit, rejoué sur deux réponses publiques distinctes (`d22ff8e` puis `04bdc2d`, chacune
 réellement générée par le conteneur), rend **les mêmes chiffres** : la réponse est stable, et son
 omission l'est aussi.
+
+### Correction ciblée des citations et de la complétude (2026-12-26)
+
+Le diagnostic ci-dessus a une cause unique et locale : `retrieve_node` fabrique une étiquette par
+passage retenu, et `run_agentic_rag` les affichait toutes (`agents/orchestrator.py:164-169`). Ce
+n'est pas un défaut de retrieval — les 8 passages étaient bien les candidats — mais un défaut de
+**traitement des citations**. Correction en deux points, sans toucher au retrieval, au scoring ni à
+l'architecture :
+
+* **règle de génération** (`generation_prompts`, branche « contexte documentaire ») : chaque
+  affirmation factuelle se termine par sa page d'origine au format `(p. N)` reprise de l'en-tête
+  `[fichier — p. N]`, **aucune page dont le modèle ne reprend pas un élément** n'est référencée, et
+  une énumération (tableau, liste de certifications, barème) est reprise **entièrement, y compris
+  les lignes « en cours » ou « planifié »** — c'est la règle qui vise l'omission de DORA, sans
+  qu'aucun fait n'ait été codé en dur dans le prompt ;
+* **filtre d'affichage** (`orchestrator.cited_sources`) : le bloc « Sources » ne conserve que les
+  pages réellement affirmées. Trois garde-fou sont testés, parce que supprimer de la provenance
+  serait pire que la sur-afficher : réponse **sans** référence de page → les 8 étiquettes restent ;
+  page affirmée **absente** des passages retenus → aucune étiquette retirée **et** anomalie
+  journalisée ; ordre d'origine conservé.
+
+Mesuré **en local, bouchon de test** (`harness.py`, 4 contrôles nouveaux, **44/44** dont
+`bout en bout : 2 pages affirmees sur 8 recuperees -> 2 citations affichees`, nom recopié depuis
+`evaluation/metrics/test_faults.json`) et `ui_gate.py`
+**19/19** inchangé. L'audit hors ligne est rendu sensible à cet écart : il sépare désormais
+`citations_inline` — les pages que la réponse s'attribue —, `citations_affichees` — celles que
+l'interface montre — et `citations_surabondantes` — l'écart des unes aux autres.
+
+**Ce qui reste à prouver en production**, à la fenêtre de quota : qu'une réponse publique réelle
+(1) référence ses pages en ligne, (2) affiche des citations alignées et donc un score « pages
+utiles » supérieur à 3/6, et (3) reprend la ligne DORA pour passer de complétude 7/8 à 8/8. Ces
+trois chiffres ne sont **pas** acquis par le test local : le bouchon ne génère pas le texte du
+modèle.
 
 ### Quotas gratuits mesurés (2026-12-25, appels réels)
 

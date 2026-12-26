@@ -1,42 +1,42 @@
 {
   "provenance": {
-    "git_sha": "ddacfca",
-    "utc": "2026-12-26T01:20:50Z",
+    "git_sha": "eb96d4e",
+    "utc": "2026-12-26T05:57:00Z",
     "python": "3.14.6",
     "phases_rejouees_cette_execution": [
       "in-process",
       "serveur"
     ],
-    "cette_execution": "40/40",
-    "artefact_complet": "40/40",
+    "cette_execution": "44/44",
+    "artefact_complet": "44/44",
     "provider": "bouchon local evaluation/llm_stub.py — transport HTTP, processus, filesystem et classification reellement mesures ; texte non genere par Groq (les pannes visees ne s'obtiennent pas a volonte chez le fournisseur, et le quota gratuit est de 100 requetes/modele/jour)"
   },
   "results": [
     {
       "test": "index absent -> reconstruction automatique",
       "pass": true,
-      "detail": "origin=rebuilt points=69 19.1s",
+      "detail": "origin=rebuilt points=69 29.4s",
       "kind": "in-process",
       "provider": "bouchon local (transport reel, texte non genere par Groq)"
     },
     {
       "test": "index corrompu -> reconstruction automatique",
       "pass": true,
-      "detail": "origin=rebuilt points=69 8.2s",
+      "detail": "origin=rebuilt points=69 7.8s",
       "kind": "in-process",
       "provider": "bouchon local (transport reel, texte non genere par Groq)"
     },
     {
       "test": "index incompatible (dimension/version) -> reconstruction",
       "pass": true,
-      "detail": "origin=rebuilt points=69 8.2s",
+      "detail": "origin=rebuilt points=69 7.9s",
       "kind": "in-process",
       "provider": "bouchon local (transport reel, texte non genere par Groq)"
     },
     {
       "test": "Qdrant Cloud mort -> repli embarque + recherche fonctionnelle",
       "pass": true,
-      "detail": "backend=qdrant_embedded en 8.7s",
+      "detail": "backend=qdrant_embedded en 8.5s",
       "kind": "in-process",
       "provider": "bouchon local (transport reel, texte non genere par Groq)"
     },
@@ -79,6 +79,34 @@
       "test": "grader dit NON -> web_search, aucune page NovaTech citee comme preuve",
       "pass": true,
       "detail": "sources=[] answer='[Réponse produite par le bouchon de test, pas par le modèle] Le contexte documentaire transmis au générateur c'",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "citations filtrees -> seules les pages affirmees restent affichees, dans l'ordre",
+      "pass": true,
+      "detail": "retenu=['NovaTech.pdf — p. 6', 'NovaTech.pdf — p. 23']",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "reponse sans reference de page -> provenance conservee entiere, rien n'est supprime",
+      "pass": true,
+      "detail": "cardinalite=8/8",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "page citee absente des passages retenus -> aucune etiquette retiree et anomalie signalee",
+      "pass": true,
+      "detail": "garde-fou : le filtre ne peut pas vider les sources",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "bout en bout : 2 pages affirmees sur 8 recuperees -> 2 citations affichees",
+      "pass": true,
+      "detail": "affichees=['NovaTech.pdf — p. 27', 'NovaTech.pdf — p. 6'] recuperees>=8 reponse='Faits vérifiés. (p. 27) (p. 6)'",
       "kind": "in-process",
       "provider": "bouchon local (transport reel, texte non genere par Groq)"
     },
@@ -190,7 +218,7 @@
     {
       "test": "reseau coupe vers le fournisseur -> erreur retryable remonte, aucune reponse inventee, quota local restitue",
       "pass": true,
-      "detail": "type=LLMError code=network retryable=True quota_apres_panne=30->30",
+      "detail": "type=LLMError code=network retryable=True quota_apres_panne=31->31",
       "kind": "in-process",
       "provider": "bouchon local (transport reel, texte non genere par Groq)"
     },
@@ -246,14 +274,14 @@
     {
       "test": "clé Groq invalide -> le log de boot nomme l'étape et le service en échec",
       "pass": true,
-      "detail": "['2026-12-25 19:19:51,964 | ERROR   | [boot-68f86e0a] pipeline NON operationnel: LLMError: groq authentification : authentication_error invalid API key']",
+      "detail": "['2026-12-25 23:56:08,396 | ERROR   | [boot-0e386419] pipeline NON operationnel: LLMError: groq authentification : authentication_error invalid API key']",
       "kind": "serveur",
       "provider": "bouchon local (transport HTTP reel, texte non genere par Groq)"
     },
     {
       "test": "quota du jour coté fournisseur -> 503 avec heure de reprise annoncée, puis refus AVANT appel (le 2e visiteur ne consomme plus de quota)",
       "pass": true,
-      "detail": "actifs=True appels=2->2 kind=quota_day resumes_at=2026-12-26T13:00:05Z echoues=[] body={\"detail\": \"🛑 Le générateur de réponses est hors service : le quota gratuit quotidien du fournisseur d'IA est épuisé (reprise annoncee vers 13:00 UTC). Réessayez plus tard : réenvoyer la question main",
+      "detail": "actifs=True appels=2->2 kind=quota_day resumes_at=2026-12-26T17:36:21Z echoues=[] body={\"detail\": \"🛑 Le générateur de réponses est hors service : le quota gratuit quotidien du fournisseur d'IA est épuisé (reprise annoncee vers 17:36 UTC). Réessayez plus tard : réenvoyer la question main",
       "kind": "serveur",
       "provider": "bouchon local (transport HTTP reel, texte non genere par Groq)"
     },

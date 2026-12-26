@@ -2,10 +2,10 @@
   "passed": 19,
   "total": 19,
   "provenance": {
-    "git_sha": "bd5c442",
+    "git_sha": "eb96d4e",
     "tree": "arbre modifie",
     "drift": [],
-    "utc": "2026-12-26T00:59:27Z",
+    "utc": "2026-12-26T05:57:31Z",
     "python": "3.14.6",
     "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
     "provider_calls": 0,

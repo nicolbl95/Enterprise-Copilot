@@ -19,6 +19,7 @@ Contraintes de robustesse :
 
 import json
 import os
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -175,6 +176,30 @@ def retrieve_node(state: AgentState) -> Dict[str, Any]:
     }
 
 
+SOURCE_PAGE = re.compile(r"p\.\s*(\d+)", re.I)
+
+
+def cited_sources(answer: str, sources: List[str]) -> List[str]:
+    """Les citations affichees doivent suivre la reponse, pas la recuperation.
+
+    `retrieve_node` rend une etiquette par passage retenu, jusqu'a RETRIEVAL_TOP_K. Les afficher
+    toutes revient a crediter des pages d'un fait qu'aucune affirmation ne reprend — mesure
+    evaluation/metrics/answer_audit.json : 3 des 6 pages affichees portaient un fait pertinent.
+    Le filtre est nominal quand la reponse ne contient aucune reference de page (reponse web,
+    refus, generateur ancien) : supprimer la provenance serait pire que la sur-afficher.
+    """
+    pages = {int(m.group(1)) for m in SOURCE_PAGE.finditer(answer or "")}
+    if not pages:
+        return sources
+    kept = [s for s in sources if (m := SOURCE_PAGE.search(s)) and int(m.group(1)) in pages]
+    if not kept:
+        log().warning(f"citations hors contexte reconstitue : reponse {sorted(pages)}, "
+                      f"passages retenus "
+                      f"{sorted(int(m.group(1)) for s in sources if (m := SOURCE_PAGE.search(s)))}")
+        return sources
+    return kept
+
+
 def router_prompt(state: AgentState) -> str:
     """Prompt de grading — construction isolée pour que le benchmark teste le texte reel."""
     return f"""Analyse la question, l'historique conversationnel et le contexte documentaire.
@@ -296,7 +321,12 @@ def generation_prompts(state: AgentState) -> tuple:
         evidence_rule = (
             "N'utilise QUE le contexte documentaire fourni. Cite précisément les valeurs "
             "(chiffres, durées, pourcentages) telles qu'elles apparaissent dans le document. "
-            "Si une partie de la question n'est pas couverte, dis-le explicitement."
+            "Termine chaque affirmation factuelle par sa page d'origine au format (p. N), en "
+            "reprenant le numéro de l'en-tête [fichier — p. N] du passage dont tu extrais "
+            "l'information ; ne référence aucune page dont tu ne reprends pas un élément. "
+            "Quand le document énumère (tableau, liste de certifications, barème), reprend "
+            "toutes les lignes de l'énumération, y compris celles marquées « en cours » ou "
+            "« planifié ». Si une partie de la question n'est pas couverte, dis-le explicitement."
         )
     else:
         evidence_rule = (
@@ -500,7 +530,10 @@ def run_agentic_rag(
     with step(request_id, "graph.invoke", "langgraph", session=session_id, language=language) as info:
         output = graph.invoke(inputs, config=config)
         info["answer_chars"] = len(output.get("answer", ""))
-        info["sources"] = len([s for s in output.get("sources", []) if s])
+        retrieved = [s for s in output.get("sources", []) if s]
+        displayed = cited_sources(output.get("answer", ""), retrieved)
+        info["sources"] = len(displayed)
+        info["sources_retrieved"] = len(retrieved)
 
     usage = take_usage(request_id)
     if usage:
@@ -509,7 +542,7 @@ def run_agentic_rag(
 
     return {
         "answer": output.get("answer", ""),
-        "sources": [s for s in output.get("sources", []) if s],
+        "sources": displayed,
         "steps": output.get("steps", []),
         "context": output.get("context", ""),
         "evaluation": output.get("evaluation"),

@@ -101,8 +101,13 @@ def main():
     art = json.loads((METRICS / "public_provider_cause.json").read_text(encoding="utf-8"))
     obs = art["observations"][args.observation]
     full = norm(obs["reponse_complete"])
-    body = re.split(r"📁\s*Sources|Sources\s*:", full)[0].strip()
-    cited = sorted({int(n) for n in re.findall(r"p\. ?(\d+)", full)})
+    parts = re.split(r"📁\s*Sources|Sources\s*:", full)
+    body = parts[0].strip()
+    # Deux perimetres distincts, et c'est leur ecart qui mesure la correction demandee : les pages
+    # que la reponse s'attribue elle-meme, et celles que l'interface affiche sous « Sources ».
+    inline = sorted({int(n) for n in re.findall(r"p\. ?(\d+)", body)})
+    displayed = sorted({int(n) for n in re.findall(r"p\. ?(\d+)", "".join(parts[1:]))})
+    cited = sorted(set(inline) | set(displayed))
     pages = {n: norm(t) for n, t in pdf_pages().items()}
 
     # Le tableau n'existe que sur la page portant le plus d'ancrages : les autres pages citent les
@@ -190,6 +195,10 @@ def main():
         "dates_inventees": invented_dates,
         "pages_utiles": per_page,
         "citation_score": f"{useful}/{len(cited)}",
+        "citations_inline": inline,
+        "citations_affichees": displayed,
+        "citations_alignees": inline == displayed,
+        "citations_surabondantes": sorted(set(displayed) - set(inline)),
         "provenance": snapshot(REPO, driving=("evaluation/public_cause.py",
                                               "evaluation/questions.py",
                                               "interface/assets/NovaTech.pdf"),
@@ -201,8 +210,9 @@ def main():
                       and n_full == len(ROW_MARKERS) else "inexactitude relevee")
     Path(args.out).write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"\nfidélité {out['fidelite_score']} | complétude {out['completude_score']} | "
-          f"pages utiles {out['citation_score']} | dates inventées {invented_dates or 'aucune'} | "
-          f"verdict {out['verdict']}")
+          f"pages utiles {out['citation_score']} | citations alignées "
+          f"{'oui' if out['citations_alignees'] else 'non, surabondance ' + str(out['citations_surabondantes'])} | "
+          f"dates inventées {invented_dates or 'aucune'} | verdict {out['verdict']}")
     print(f"-> {args.out}")
     return 1 if (invented_dates or n_exact != len(asserted)) else 0
 

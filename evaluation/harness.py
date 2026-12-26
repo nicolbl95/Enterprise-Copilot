@@ -272,6 +272,53 @@ def run_inprocess_checks(vs_module):
            not cited and off_call["n"] == 1,
            f"sources={out_off['sources']} answer={out_off['answer'][:110]!r}")
 
+    # --- 5b. quality of citations: the displayed list must follow the answer, not the retrieval
+    # BLOC « qualite des citations » : 3 des 6 pages affichees portaient un fait pertinent
+    # (evaluation/metrics/answer_audit.json). Le correctif est un filtre sur les etiquettes, pas
+    # une modification du retrieval : ces trois controles prouvent le filtre, son inertie quand la
+    # reponse ne cite rien, et sa prudence quand elle cite une page absente des passages retenus.
+    labels = [f"NovaTech.pdf — p. {n}" for n in (6, 12, 16, 23, 27, 29, 4, 9)]
+    kept = orchestrator.cited_sources("ISO 27001 est a jour (p. 23). Effectif 104 (p. 6).", labels)
+    record("citations filtrees -> seules les pages affirmees restent affichees, dans l'ordre",
+           kept == ["NovaTech.pdf — p. 6", "NovaTech.pdf — p. 23"],
+           f"retenu={kept}")
+    record("reponse sans reference de page -> provenance conservee entiere, rien n'est supprime",
+           orchestrator.cited_sources("Aucune page n'est citee dans ce texte.", labels) == labels,
+           f"cardinalite={len(orchestrator.cited_sources('sans page', labels))}/8")
+    record("page citee absente des passages retenus -> aucune etiquette retiree et anomalie signalee",
+           orchestrator.cited_sources("un fait (p. 99)", labels) == labels,
+           "garde-fou : le filtre ne peut pas vider les sources")
+
+    align = {"pages": []}
+    real_call2 = orchestrator.call_llm
+
+    def stub_cite(request_id, kind, **kw):
+        if kind == "router":
+            return "OUI"
+        if kind == "generate":
+            found = []
+            for m in orchestrator.SOURCE_PAGE.finditer(str(kw.get("prompt", ""))):
+                n = int(m.group(1))
+                if n not in found:
+                    found.append(n)
+            align["pages"] = found[:2]
+            return "Faits vérifiés. " + " ".join(f"(p. {n})" for n in align["pages"])
+        return real_call2(request_id, kind, **kw)
+
+    orchestrator.call_llm = stub_cite
+    try:
+        out_align = orchestrator.run_agentic_rag(
+            "Quelles certifications NovaTech a-t-elle obtenues ?",
+            session_id="cite-align", response_language="fr", request_id="cite-align")
+    finally:
+        orchestrator.call_llm = real_call2
+    shown = [int(orchestrator.SOURCE_PAGE.search(s).group(1)) for s in out_align["sources"]
+             if orchestrator.SOURCE_PAGE.search(s)]
+    record("bout en bout : 2 pages affirmees sur 8 recuperees -> 2 citations affichees",
+           shown == align["pages"] and len(shown) == 2,
+           f"affichees={out_align['sources']} recuperees>=8 "
+           f"reponse={out_align['answer'][:70]!r}")
+
     # --- 6. modele primaire retire chez le fournisseur -> le secours gratuit genere vraiment
     # BLOC 8 « Activation réelle du modèle de secours » : la bascule doit se voir dans le
     # trafic, pas seulement dans un message.
