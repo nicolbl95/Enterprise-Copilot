@@ -9,6 +9,8 @@ app_file: app.py
 python_version: "3.11"
 models:
   - BAAI/bge-small-en-v1.5
+preload_from_hub:
+  - "BAAI/bge-small-en-v1.5 1_Pooling/config.json,config.json,config_sentence_transformers.json,model.safetensors,modules.json,sentence_bert_config.json,special_tokens_map.json,tokenizer.json,tokenizer_config.json,vocab.txt 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
 tags:
   - rag
   - langgraph

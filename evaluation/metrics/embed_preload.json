@@ -1,0 +1,75 @@
+{
+ "objet": "preload_from_hub sur le modele d'embedding de la Space publique",
+ "statut_general": "mesure_locale",
+ "frontmatter": {
+  "modele_declare": "BAAI/bge-small-en-v1.5",
+  "revision_epinglee": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+  "fichiers_declares": [
+   "1_Pooling/config.json",
+   "config.json",
+   "config_sentence_transformers.json",
+   "model.safetensors",
+   "modules.json",
+   "sentence_bert_config.json",
+   "special_tokens_map.json",
+   "tokenizer.json",
+   "tokenizer_config.json",
+   "vocab.txt"
+  ],
+  "nb_fichiers": 10,
+  "syntaxe": "modele fichier1,fichier2 commit_sha (reference officielle)"
+ },
+ "hub": {
+  "octets_par_fichier": {
+   "1_Pooling/config.json": 190,
+   "config.json": 743,
+   "config_sentence_transformers.json": 124,
+   "model.safetensors": 133466304,
+   "modules.json": 349,
+   "sentence_bert_config.json": 52,
+   "special_tokens_map.json": 125,
+   "tokenizer.json": 711396,
+   "tokenizer_config.json": 366,
+   "vocab.txt": 231508
+  },
+  "absents_de_la_revision": [],
+  "octets_total": 134411157,
+  "mib_total": 128.18,
+  "revision_epinglee_est_la_tete_de_main": true,
+  "sha_main_au_releve": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+ },
+ "cache_local_de_depart": {
+  "chemin": "C:\\Users\\nicol\\.cache\\huggingface\\hub\\models--BAAI--bge-small-en-v1.5\\snapshots\\5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+  "existe": true
+ },
+ "suffisance": {
+  "reussi": true,
+  "chargement_s": 24.86,
+  "dimension": 384,
+  "tentatives_reseau": 0,
+  "octets_reposes": 134411157,
+  "mib_reposees": 128.18,
+  "fichiers_reposes": 10
+ },
+ "minimalite": {
+  "reussi": false,
+  "erreur": "TypeError: Pooling.__init__() missing 1 required positional argument: 'embedding_dimension'",
+  "chargement_s": 9.03,
+  "tentatives_reseau": 0,
+  "fichier_retire": "1_Pooling/config.json",
+  "lecture": "le fichier en sous-dossier est bien indispensable"
+ },
+ "cache_vide_offline": {
+  "reussi": false,
+  "erreur": "OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.\nCheck your internet connection or see how to run the library in offli",
+  "chargement_s": 8.91,
+  "tentatives_reseau": 0,
+  "consequence": "activer HF_HUB_OFFLINE=1 transformerait un prechargement rate en demarrage impossible : la Space garde le telechargement en repli"
+ },
+ "conclusion": {
+  "preload_from_hub_acceptable": true,
+  "hf_hub_offline_a_activer": false,
+  "pourquoi": "le chargement sans reseau est prouve avec les seuls fichiers declares, mais cache vide + HF_HUB_OFFLINE=1 echoue : on precharge sans imposer l'offline.",
+  "dependance_residuelle": "resoudre la revision et verifier les etag requiert encore huggingface.co ; il ne reste que des requetes meta, plus les 128 MiB de poids seulement si le prechargement a echoue."
+ }
+}
