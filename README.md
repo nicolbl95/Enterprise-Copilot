@@ -405,6 +405,8 @@ vérifiée par `provider_gate.py` et par le contrôle 11 de `harness.py`.
 | Sorties par question | 203 à 286 tokens, dont **104 à 188 tokens de raisonnement** comptés par le fournisseur comme sortie | **mesuré** |
 | Coût par question | **0 €** — le compte gratuit est facturé à l'usage, et l'usage est plafonné côté application (`LLM_DAILY_REQUEST_LIMIT=92`, `LLM_DAILY_TOKEN_LIMIT=180 000`) sous le plafond gratuit mesuré (100 requêtes, 200 000 tokens par modèle et par jour glissant) | mesuré (aucune carte bancaire sur le compte ; aucun appel payant activé, `ENABLE_PAID_FALLBACK=false`) |
 | Questions simultanément servies | 2 servies, 3 refusées proprement (5 visiteurs) ; plafond par défaut `MAX_CONCURRENT_RUNS=3` | mesuré en simulé |
+| **Coût mensuel** | **0 €** | Groq free tier sans carte bancaire (`ENABLE_PAID_FALLBACK=false`), Space `cpu-basic` gratuite, dépôt public donc minutes GitHub Actions gratuites, base vectorielle embarquée (aucun Qdrant Cloud facturé), aucun service secondaire branché sur le chemin de génération |
+| **Coût annuel** | **0 €** | même chaîne, sans renouvellement manuel de crédits ni abonnement à maintenir ; la seule dépendance payable (le compte LLM) est volontairement laissée sous son plafond gratuit, donc aucune facture n'est possible sans intervention du propriétaire |
 
 ### Space publique
 
@@ -493,6 +495,18 @@ instrumentation, anti-abus, UI bilingue).
 Anthropic reste **importable mais désactivé** : `ENABLE_PAID_FALLBACK=false` par défaut, aucun
 modèle Anthropic dans les chaînes de secours, aucune dépendance de readiness. `agents/evaluator.py`
 est un script de phase 0 qu'aucune route n'appelle.
+
+### Autonomie à long terme — ce qui est mesuré, ce qui ne peut que être raisonné
+
+| Ce qui doit survivre sans intervention | État | Sur quoi ça repose |
+| --- | --- | --- |
+| Démarrage après mise en veille, sans geste manuel | **mesuré** | redémarrage réel de la Space contrôlé anonymement (`metrics/public_validation_restart_9f2cdf.json`) ; reprise de veille lue par un visiteur en **0,4–0,5 s** quand le conteneur est déjà chaud, `app.py` réel : interface publique à 23,0 s, pipeline prêt à 16,3 s (`boot.py`) |
+| Index vectoriel autonome, aucun Qdrant Cloud requis | **mesuré** | index versionné de 315 KiB rechargé en 18,2 s, reconstruit depuis le PDF en 24,4 s, index corrompu écarté puis rebâti ; Qdrant Cloud **forcé puis tué** → démonstration fonctionnelle (`test_faults.json`, `test_autonomy.json`) |
+| Anthropic entièrement facultatif | **mesuré** | SDK absent du conteneur (`deps_report.json`), aucun modèle Anthropic dans les chaînes de secours, **0 occurrence** de `anthropic` dans les journaux du conteneur sur la requête publique `4dd2b29404` |
+| Modèles Groq configurables sans redéploiement de code | **mesuré** | rôles et modèles exposés par `/ready` (`generate`/`router`/`evaluate`), variables `LLM_*` documentées §Configuration, budget applicatif lu au démarrage |
+| Aucun service secondaire ne bloque la génération | **mesuré** | Langfuse injoignable → `/ready` 200 et `/chat` 200 (`telemetry required=False`) ; Qdrant Cloud mort → repli embarqué ; backend mémoire en panne → recharge depuis le fichier versionné, bornée |
+| Aucun abonnement payant, aucun renouvellement manuel de crédits | **mesuré** | aucune carte bancaire sur le compte Groq, `ENABLE_PAID_FALLBACK=false`, et un refus de débit lu comme **provisoire** avec sa fenêtre et sa portée (`groq_429_secours_production.json`) : la reprise est automatique, personne ne doit « recharger » quoi que ce soit |
+| Fonctionnement après **plusieurs mois** sans visite | **raisonné, non mesurable** | rien ne s'use côté service : l'index est versionné, le conteneur se recrée à partir de l'image, la clé est un secret persistant. Mais la Space gratuite **se met en veille et peut être mise en pause par Hugging Face après inactivité prolongée** ; ce délai n'est pas documenté par l'éditeur et ne peut pas être observé ici. Après 60 jours sans activité, GitHub **désactive aussi les workflows planifiés** du dépôt public (documenté, vérifiable dans Actions), donc la veille hebdomadaire s'éteindrait faute de dépôt actif |
 
 ### Déployé sur l'espace public — vérifications des 2026-12-25 et 2026-12-26
 
