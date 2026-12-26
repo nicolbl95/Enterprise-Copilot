@@ -18,7 +18,7 @@
  "voyants": [
   {
    "endpoint": "/check_readiness",
-   "s": 0.46,
+   "s": 0.86,
    "banniere": "✅ **Pipeline opérationnel** — 69 passages indexés, générateur `openai/gpt-oss-120b`.",
    "operationnel": true,
    "index annonces": 69,
@@ -26,7 +26,7 @@
   },
   {
    "endpoint": "/check_readiness_1",
-   "s": 0.46,
+   "s": 0.42,
    "banniere": "✅ **Pipeline opérationnel** — 69 passages indexés, générateur `openai/gpt-oss-120b`.",
    "operationnel": true,
    "index annonces": 69,
@@ -34,10 +34,10 @@
   }
  ],
  "provenance": {
-  "git_sha": "2ecaf70",
+  "git_sha": "dd2ea9e",
   "tree": "arbre modifie",
   "drift": [],
-  "utc": "2026-12-26T09:46:32Z",
+  "utc": "2026-12-26T14:31:30Z",
   "python": "3.14.6",
   "note": "arbre modifie, mais aucun des fichiers pilotes de la mesure ne differe de HEAD : la mesure vaut pour le code versionne",
   "provider_calls": 0

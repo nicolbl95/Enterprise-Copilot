@@ -1,0 +1,253 @@
+{
+ "mesure": "re-jeu hors ligne, sur les reponses integralement conservees par les campagnes publiques — 0 appel fournisseur",
+ "corrige": "oracles tolerants (espace fine, trait d'union insecable, pipes markdown, FR comme EN) et motif de page unique « p. suivi de chiffres »",
+ "campagnes": [
+  {
+   "campagne": "phase-finale_1c0f724",
+   "revision_servie": "1c0f724fdd83e2597366053593f93337a63c1f4e",
+   "questions": [
+    {
+     "question": "certif FR",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      23,
+      27
+     ],
+     "pages_affichees": [
+      23,
+      27
+     ],
+     "surabondantes": []
+    },
+    {
+     "question": "remise 36",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      12
+     ],
+     "pages_affichees": [
+      12
+     ],
+     "surabondantes": []
+    },
+    {
+     "question": "chiffrement",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      16
+     ],
+     "pages_affichees": [
+      16
+     ],
+     "surabondantes": []
+    },
+    {
+     "question": "SLA BC (vierge)",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      14
+     ],
+     "pages_affichees": [
+      14
+     ],
+     "surabondantes": []
+    },
+    {
+     "question": "EN patching",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      16
+     ],
+     "pages_affichees": [
+      16
+     ],
+     "surabondantes": []
+    },
+    {
+     "question": "EN retention (vierge)",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      16,
+      22
+     ],
+     "pages_affichees": [
+      16,
+      22
+     ],
+     "surabondantes": []
+    }
+   ],
+   "faits": "6/6",
+   "citations_en_ligne": "6/6",
+   "sans_surabondance": "6/6"
+  },
+  {
+   "campagne": "phase-finale2_1c0f724",
+   "revision_servie": "1c0f724fdd83e2597366053593f93337a63c1f4e",
+   "questions": [
+    {
+     "question": "certif FR",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      23,
+      27
+     ],
+     "pages_affichees": [
+      23,
+      27
+     ],
+     "surabondantes": []
+    },
+    {
+     "question": "remise 36",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      12
+     ],
+     "pages_affichees": [
+      12
+     ],
+     "surabondantes": []
+    },
+    {
+     "question": "chiffrement",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      16
+     ],
+     "pages_affichees": [
+      16
+     ],
+     "surabondantes": []
+    },
+    {
+     "question": "SLA BC (vierge)",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      14
+     ],
+     "pages_affichees": [
+      14
+     ],
+     "surabondantes": []
+    },
+    {
+     "question": "EN patching",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      16
+     ],
+     "pages_affichees": [
+      16
+     ],
+     "surabondantes": []
+    },
+    {
+     "question": "EN retention (vierge)",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      16,
+      22
+     ],
+     "pages_affichees": [
+      16,
+      22
+     ],
+     "surabondantes": []
+    }
+   ],
+   "faits": "6/6",
+   "citations_en_ligne": "6/6",
+   "sans_surabondance": "6/6"
+  },
+  {
+   "campagne": "redemarre_9070ac5",
+   "revision_servie": "9070ac5a7df8f8b655c6cba812fcfb2da652e621",
+   "questions": [
+    {
+     "question": "certif FR",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      23,
+      27
+     ],
+     "pages_affichees": [
+      23,
+      27
+     ],
+     "surabondantes": []
+    },
+    {
+     "question": "remise 36",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      12
+     ],
+     "pages_affichees": [
+      12
+     ],
+     "surabondantes": []
+    },
+    {
+     "question": "chiffrement",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      16
+     ],
+     "pages_affichees": [
+      16
+     ],
+     "surabondantes": []
+    },
+    {
+     "question": "SLA BC (vierge)",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      14
+     ],
+     "pages_affichees": [
+      14
+     ],
+     "surabondantes": []
+    },
+    {
+     "question": "EN patching",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      16
+     ],
+     "pages_affichees": [
+      16
+     ],
+     "surabondantes": []
+    },
+    {
+     "question": "EN retention (vierge)",
+     "fait_verifie": true,
+     "citations_en_ligne": [
+      16,
+      22
+     ],
+     "pages_affichees": [
+      16,
+      22
+     ],
+     "surabondantes": []
+    }
+   ],
+   "faits": "6/6",
+   "citations_en_ligne": "6/6",
+   "sans_surabondance": "6/6"
+  }
+ ],
+ "provenance": {
+  "git_sha": "dd2ea9e",
+  "tree": "arbre modifie",
+  "drift": [
+   "evaluation/public_probe.py"
+  ],
+  "utc": "2026-12-26T14:31:13Z",
+  "python": "3.14.6",
+  "provider_calls": 0
+ }
+}

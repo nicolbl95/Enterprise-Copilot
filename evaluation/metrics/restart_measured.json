@@ -1,0 +1,43 @@
+{
+ "mesure": "redemarrage complet declenche via POST /api/spaces/.../restart, puis chronometrage anonyme du retour en service (0 appel fournisseur pendant l'attente)",
+ "declenche_utc": "2026-12-26T14:18:29Z",
+ "etat_avant": {
+  "stage": "RUNNING",
+  "sha": "9070ac5a7df8f8b655c6cba812fcfb2da652e621",
+  "build": null,
+  "domain_stage": null,
+  "gc_timeout": 172800
+ },
+ "etat_apres": {
+  "stage": "RUNNING",
+  "sha": "9070ac5a7df8f8b655c6cba812fcfb2da652e621",
+  "build": null,
+  "domain_stage": null,
+  "gc_timeout": 172800
+ },
+ "durees_s": {
+  "page_publique_s": 0.5,
+  "stage_running_s": 129.8,
+  "pret_s": 132.5
+ },
+ "sondes_du_voyant": [
+  {
+   "elapsed_s": 132.5,
+   "banner": "✅ **Pipeline opérationnel** — 69 passages indexés, générateur `openai/gpt-oss-120b`."
+  }
+ ],
+ "transition_observees": [
+  {
+   "elapsed_s": 0.5,
+   "etat": "stage=RUNNING_BUILDING domain=None page=200"
+  },
+  {
+   "elapsed_s": 6.2,
+   "etat": "stage=RUNNING_APP_STARTING domain=None page=200"
+  },
+  {
+   "elapsed_s": 129.8,
+   "etat": "stage=RUNNING domain=None page=200"
+  }
+ ]
+}
