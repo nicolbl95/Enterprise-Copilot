@@ -343,7 +343,7 @@ passer les 8 passages même sur « recette des crêpes » (mesuré : 8 passages 
 |---|---|---|
 | `boot.py` — `app.py` réel | **9/9** | interface publique à 23,0 s, pipeline prêt à 16,3 s, backend tué puis relancé en 16,2 s, `/ready` jamais 200 avant la fin du chargement, aucune clé ni traceback dans la page (199 034 caractères analysés) |
 | `ui_gate.py` — interface contre un vrai backend | **19/19** | panne **rejouée** (HTTP 402 renvoyé par `llm_stub.py` à un vrai uvicorn, 0 appel payant) : bannière FR **et** EN, verrou d'envoi maintenu après un clic de langue, câblage Gradio vérifié (`status_md` bien dans les sorties du bouton), réponse affichée sans texte documentaire inventé, et **deux causes distinctes** pour clé absente et clé révoquée dans les deux langues, chacune avec le geste opérateur qui la nomme |
-| `harness.py all` — injections de pannes | **37/37** | Langfuse injoignable, Qdrant Cloud mort, gRPC injoignable, index absent/tronqué, panne du backend mémoire puis recharge sur les deux chemins (cosine et fusion), 401, 429, 529, quota du jour avec heure annoncée, panne enveloppée par LangGraph, backend tué en cours de service, et **masquage des identifiants de compte** dans toute ligne journalisée (motif repris du message 429 réel de Groq, `org_…`/`gsk_…` neutralisés) |
+| `harness.py all` — injections de pannes | **40/40** | Langfuse injoignable, Qdrant Cloud mort, gRPC injoignable, index absent/tronqué, panne du backend mémoire puis recharge sur les deux chemins (cosine et fusion), 401, 429, 529, quota du jour avec heure annoncée, panne enveloppée par LangGraph, backend tué en cours de service, **masquage des identifiants de compte** dans toute ligne journalisée (motif repris du message 429 réel de Groq, `org_…`/`gsk_…` neutralisés), et **le 429 TPD recopié tel que reçue en production** : fenêtre nommée `TPD`, portée `modèle`, évaluation rendue sur le modèle alternatif, plafond de **compte** qui arrête la chaîne au premier appel |
 | `autonomy.py` — autonomie du Space | **10/10** | reconstruction sans index 24,4 s, rechargement de l'index versionné 18,2 s, index corrompu écarté puis reconstruit, deux processus sur le même fichier sans verrou, et **3 questions réellement générées par Groq sur le backend en cours de démarrage** (HTTP 200, `NovaTech.pdf — p. 12` cité, réponse exacte : 36 mois → 28 %) |
 | `backend_grid.py` — grille HTTP | **15/15** | concurrence, limiteur par adresse, isolation de session, 413/422, `/ingest` verrouillé, non-divulgation — **fournisseur bouchonné** |
 | `provider_gate.py` — verrou fournisseur | **20/20** | deux pannes **réelles** : clé Groq falsifiée → HTTP 401 de l'API, `/ready` 503 `provider_kind=auth` dès le boot, 2 questions coupées **avant** le graphe (0 appel) ; crédits Anthropic épuisés → HTTP 400, readiness ouverte au boot (`/v1/models` répond 200 crédits à zéro), la 1ʳᵉ question déclenche **1** tentative réelle, `/ready` bascule en 503 `provider_kind=billing`, les questions suivantes **0** nouvelle tentative |
@@ -518,6 +518,26 @@ est un script de phase 0 qu'aucune route n'appelle.
   (ajouter la clé dans les **Variables du déploiement**) au lieu de demander de « rétablir le
   compte » : une variable manquante et un secret révoqué ne se réparent pas de la même façon.
   L'artefact `public_provider_cause.json` garde la paire avant/après.
+* **Premier visiteur anonyme après installation de la clé (`d22ff8e`)** : question réellement
+  générée en **1,3 s**, 6 pages citées (`p. 2, 6, 8, 11, 23, 27`), **aucune** fuite. Le bandeau
+  de parcours affichait en revanche « **Évaluation indisponible** » : le 429 TPD du juge était lu
+  comme une panne de crédits, donc définitive, donc sans modèle de secours. Corrigé et rejeté au
+  niveau des contrôles ci-dessous.
+
+### Exactitude factuelle de la réponse publique (hors ligne, 0 appel)
+
+`evaluation/answer_audit.py` → `evaluation/metrics/answer_audit.json` : la réponse capturée sur
+l'espace public est confrontée **champ par champ** au tableau 10.2 extrait du `NovaTech.pdf`
+par pypdf. Aucune attente n'est écrite à la main : les lignes du tableau sont découpées par leurs
+8 ancrages officiels, le pied de page de l'interface (sources, parcours, chronomètre) est retiré
+avant comparaison.
+
+| Mesure | Résultat | Ce que ça veut dire |
+|---|---|---|
+| **Fidélité** | **7/7** | chaque échéance, durée et statut repris par le modèle est celui de la ligne PDF correspondante — aucun champ déplacé d'une certification à l'autre, aucun champ inventé |
+| **Dates inventées** | **0** | les 9 dates et trimestres énoncés existent tous dans le document (p. 23 pour le tableau, p. 11 et 27 pour les rappels) |
+| **Complétude** | **7/8** | **DORA (Conformité prévue T3 2025)** figure dans le tableau et disparaît de la réponse : exacte mais partielle |
+| **Pages citées utiles** | **3/6** | seules p. 23, p. 27 et p. 11 portent un fait repris ; p. 2, p. 6 et p. 8 sont des voisines de retrieval, citées sans porter la réponse |
 
 ### Quotas gratuits mesurés (2026-12-25, appels réels)
 
@@ -528,6 +548,19 @@ est un script de phase 0 qu'aucune route n'appelle.
 * Un 429 peut citer « tokens per day (TPD) … Please try again in **4m24s** » : la fenêtre est
   glissante et **provisoire**. `core/llm.py` ne verrouille le modèle que si l'attente annoncée
   vaut l'échelle du jour (`LLM_DAY_LOCK_SECONDS=3600`) ; sinon le retry attend la durée dite.
+* **Un refus de débit n'est pas une panne de crédits** (mesuré sur la Space le 2026-12-26, à la
+  révision `d22ff8e`) : la phrase de limite de Groq se termine par l'URL de sa page de facturation
+  — « … try again in 6m55s. Need more tokens? Upgrade to Dev Tier today at
+  https://console.groq.com/settings/billing ». Le marqueur `billing` lisait donc ce creux de
+  7 minutes comme « crédits payants épuisés », **permanent**, sans second appel : l'évaluation
+  s'arrêtait alors qu'il restait 12 appels sur le modèle lourd, et le visiteur voyait
+  « Évaluation indisponible ». La branche 429 passe désormais **avant** les lecture du texte,
+  `billing` seul n'est plus un marqueur, et l'erreur porte la **fenêtre** (`TPD`, `RPD`, `TPH`,
+  `RPH`, `TPM`, `RPM`) et la **portée** (`modèle` ou `compte`) que le fournisseur nomme lui-même.
+* Le modèle ne réessaie plus au plafond d'attente quand le fournisseur annonce une reprise plus
+  longue (`_attempt` : `retry_after > LLM_RETRY_WAIT_MAX` ⇒ on sort tout de suite) : la reprise
+  existera, pas dans les 15 prochaines secondes. Faire dormir le visiteur pour rien serait
+  compté comme une latence du service, alors que c'est la sienne.
 * **8 000 tokens par minute et par modèle** (`x-ratelimit-limit-tokens`, relevé 2026-12-25 à
   21:35 UTC, fenêtre glissante de 615 ms) : la limite qui mord sur un pic de visiteurs simultanés
   n'est **pas** le contingent journalier. Or une question réelle consomme **2 457 à 4 206 tokens**
@@ -544,6 +577,15 @@ est un script de phase 0 qu'aucune route n'appelle.
 * Budget applicatif **sous** le quota lu : `LLM_DAILY_REQUEST_LIMIT=92`, `LLM_DAILY_TOKEN_LIMIT=180000`.
 * Verrou **par modèle** : un modèle épuisé n'est plus réessayé, le suivant prend le relais ; le
   verrou se lève tout seul à l'heure communiquée par le fournisseur.
+* **Un plafond de modèle cède au modèle alternatif, un plafond de compte arrête la chaîne.** Chez
+  Groq les compteurs sont par modèle : « tokens per day » sur `gpt-oss-20b` laisse intact celui de
+  `gpt-oss-120b`, qui peut encore répondre ou évaluer. Quand le refus ne nomme aucun modèle
+  (« for your organization across all models »), rappeler un autre modèle du même compte ne fait
+  que repayer le même 429 — la chaîne s'arrête au **premier** appel (prouvé : 1 appel HTTP, pas 2).
+* **Une défaillance de l'évaluateur ne bloque jamais la réponse** : le juge est `optional=True`,
+  son échec est consigné au bandeau (« Évaluation indisponible ») et la génération reste servie.
+  Le correctif porte ici sur le **devoir de secours** : avant, l'évaluateur mourait d'une cause mal
+  lue ; maintenant il repasse sur le modèle dont le compteur est libre.
 * **Refus avant appel** sur panne définitive : le deuxième visiteur d'une journée à sec ne
   consomme plus un seul appel (prouvé en HTTP : 2 appels pour la première question, 0 pour la suivante).
 * Readness sans génération : 1 liste de modèles au boot, 0 génération, et 8 sondes `/ready` +
@@ -621,6 +663,13 @@ dans le conteneur, et la preuve que le circuit de veille fonctionne sans secret 
   `metrics/retrieval_quality.json`). Le PDF est rédigé en français ; les questions anglaises très
   factuelles restent pénalisées. Un reranker multilingue serait la correction, pas un réglage de
   seuil.
+* **La réponse publique est exacte mais partielle** : sur la question des certifications, le
+  tableau 10.2 du PDF compte 8 lignes, la réponse en reprend 7 — **DORA (Conformité prévue
+  T3 2025)** est absent (`metrics/answer_audit.json`, mesuré sur la révision `d22ff8e`). Rien de
+  ce qui est affirmé n'est faux : l'omission vient du retrieval, pas de la génération.
+* **3 pages citées sur 6 portent réellement un fait** : `p. 2`, `p. 6` et `p. 8` accompagnent
+  `p. 23` (le tableau) sans rien lui apporter. Une liste de sources honnête mais bruitée — le
+  seuil de score cosine ne sépare pas le pertinent de l'étranger (voir §Pertinence).
 * **Les scores qualité sont des estimations LLM**, pas des mesures objectives.
 * **Pas de mémoire persistante** : la conversation vit dans l'historique transmis entre
   Gradio, FastAPI et LangGraph ; après mise en veille du Space, les sessions sont perdues.
