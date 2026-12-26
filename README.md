@@ -689,8 +689,28 @@ sur `9bfd493` : 8,5 s, **4/6**, et la panne est désormais classée `cle_absente
 Le workflow lui-même a été **exécuté sur GitHub Actions** (run `51850554584`, déclenchement manuel
 du 2026-12-25) : `actions/checkout` + Python 3.12 + deux dépendances, sonde anonyme depuis les
 runners GitHub, 6,4 s, révision `9bfd493` lue **sans aucun token**, mêmes 2 KO, artifact
-`watchdog-*.json` conservé, job rouge — c'est le comportement attendu tant que la clé n'est pas
-dans le conteneur, et la preuve que le circuit de veille fonctionne sans secret ni dépense.
+`watchdog-*.json` conservé, job rouge. Ce job rouge n'est pas une régression : l'horodatage du
+secret le prouve. `GROQ_API_KEY` n'a été enregistré dans la Space que le **2026-12-26T00:05:02Z**
+(liste des secrets, noms seuls lus — `ANTHROPIC_API_KEY` y figure depuis le 2026-06-26 mais n'est
+jamais lu : `ENABLE_PAID_FALLBACK=false`, 0 appel `api.anthropic.com` mesuré dans les journaux du
+conteneur) ; le run du 2026-12-25 à 21:28:02Z précède donc la clé de **2 h 37 min** et sa couleur
+rouge est exactement le comportement attendu avant installation — c'est la preuve que le circuit de
+veille fonctionne **sans secret côté client et sans dépense**, y compris quand il tombe sur une
+panne réelle.
+
+Reste à faire, et elle est datée : rejouer `demo-watch.yml` **après** rétablissement de la
+génération, ce qui ne peut pas arriver avant la remise à zéro des fenêtres quotidiennes Groq
+mesurées le 2026-12-26 (`openai/gpt-oss-20b` : 4 requêtes restantes, reprise ~00:27Z le 27 ;
+`openai/gpt-oss-120b` : 12 restantes, reprise ~21:32Z le 26). Chaque run de veille consomme
+**6 requêtes gratuites** (2 questions × routeur + générateur + juge), et les brûler avant
+l'heure priverait la validation publique finale de sa réserve. Le rejeu est donc programmé
+une fois, localement, au **2026-12-27T01:30Z**, enchaîné aux quatre campagnes différées
+(campagne publique 14 contrôles → veille → benchmark 120b/20b → grille du routeur).
+
+Point tenu honnêtement **non vérifiable** ici : la réception effective de la notification. Aucun
+service payant n'a été branché pour la veille ; GitHub se contente d'un e-mail natif au
+propriétaire (Watch > Actions) quand un run passe rouge — le run `51850554584` a bien produit ce
+déclencheur, mais seule la boîte du propriétaire peut confirmer qu'elle a reçu le message.
 
 ---
 
