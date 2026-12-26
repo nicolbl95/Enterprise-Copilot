@@ -474,7 +474,7 @@ finale `2a58eb46`, celle qui est en ligne, après synchronisation complète des 
 |---|---|---|
 | Code réellement servi par la Space | 4 marqueurs de la correction retrouvés dans `interface/gradio_app.py` lu en `raw/main` à la révision `9f2cdfcc` (26 940 caractères) | mesuré, production |
 | Réponse HTTP de la page publique, sans token | 200 | mesuré, production |
-| Délai de reprise après veille | 0,4–0,5 s | mesuré, production |
+| Délai mesuré par le harnais entre son premier GET et le 200 public | 0,4–0,5 s | mesuré, production — **conteneur déjà chaud** : la Space n'était pas endormie, ce chiffre n'est donc **pas** un délai de réveil depuis la veille |
 | Voyant d'état visible | « 🛑 Démonstration indisponible — les crédits du fournisseur Claude sont épuisés » | mesuré, phase 1 (le voyant ne nomme plus le fournisseur : « les crédits payants du fournisseur sont épuisés ») |
 | Langue du voyant après clic sur **EN** | « 🛑 **Demo unavailable** — the Claude provider credits are exhausted » | mesuré, phase 1 (« the paid provider credits are exhausted » depuis) |
 | Questions posées (4 FR + 2 EN vierges) | refusées en **0,4–0,5 s**, médiane 0,5 s, max 0,5 s | mesuré |
@@ -485,6 +485,22 @@ finale `2a58eb46`, celle qui est en ligne, après synchronisation complète des 
 | Démarrage à froid du conteneur | 73 s au total : 58 s avant `app.py`, backend à l'écoute + `/ready` répondu à 68 s, Gradio public à 73 s | mesuré, logs de build/run HF |
 | Démarrage à froid après le redémarrage du 21:50 | 88 s : 68 s avant `app.py`, backend à l'écoute et `/ready` à 503 à 82 s, Gradio public à 88 s | mesuré, logs de run HF |
 | Charges facturées | `cpu-basic` (2 vCPU / 16 Go), 1 réplica, `gcTimeout` 172 800 s — inchangées | mesuré, API HF |
+
+**Trois événements distincts, que ces chiffres ne doivent pas mélanger** :
+
+* **redémarrage** — conteneur relancé sur l'image déjà construite (`POST /api/spaces/…/restart`) :
+  `PAUSED/BUILDING` → `APP_STARTING` à 15 s → `RUNNING` à 91 s, page publique à 200 dans la foulée.
+  Mesuré, aucune authentification du visiteur requise ensuite.
+* **redéploiement** — nouvelle révision poussée sur `main` de la Space, donc reconstruction puis
+  redémarrage : build→servi **51 s**, **81 s**, **82 s** sur les trois poussées du 2026-12-26
+  (`1c0f724` est la révision servie à la clôture).
+* **véritable reprise après veille** — conteneur **arrêté par la plateforme** faute de trafic depuis
+  48 h, que le premier visiteur relance. **Jamais mesurée dans ce projet** : aucune campagne n'a
+  attendu 48 h sans trafic, et les 0,3–0,5 s relevés ci-dessus correspondent à des conteneurs chauds.
+  Ce qui est établi, c'est le mécanisme du côté visiteur — une requête HTTP anonyme sur l'URL
+  publique déclenche la reprise, et rien dans le code ne demande une session — et le coût de
+  démarrage une fois la reprise engagée : 16,3 s pour le pipeline (`boot.py`), 23,0 s pour
+  l'interface. Le délai *d'enclenchement* décidé par Hugging Face, lui, reste **non mesuré**.
 
 Les journaux du conteneur redémarré (25/12 03:50:05 UTC) confirment ligne à ligne l'état réel :
 
@@ -537,7 +553,7 @@ est un script de phase 0 qu'aucune route n'appelle.
 
 | Ce qui doit survivre sans intervention | État | Sur quoi ça repose |
 | --- | --- | --- |
-| Démarrage après mise en veille, sans geste manuel | **mesuré** | redémarrage réel de la Space contrôlé anonymement (`metrics/public_validation_restart_9f2cdf.json`) ; reprise de veille lue par un visiteur en **0,4–0,5 s** quand le conteneur est déjà chaud, `app.py` réel : interface publique à 23,0 s, pipeline prêt à 16,3 s (`boot.py`) |
+| Démarrage après **redémarrage** du conteneur, sans geste manuel | **mesuré** | redémarrage réel de la Space contrôlé anonymement (`metrics/public_validation_restart_9f2cdf.json`) ; `app.py` réel : interface publique à 23,0 s, pipeline prêt à 16,3 s (`boot.py`). La **reprise depuis une veille de 48 h** n'est, elle, **pas mesurée** — voir le paragraphe « Trois événements distincts » |
 | Index vectoriel autonome, aucun Qdrant Cloud requis | **mesuré** | index versionné de 315 KiB rechargé en 18,2 s, reconstruit depuis le PDF en 24,4 s, index corrompu écarté puis rebâti ; Qdrant Cloud **forcé puis tué** → démonstration fonctionnelle (`test_faults.json`, `test_autonomy.json`) |
 | Anthropic entièrement facultatif | **mesuré** | SDK absent du conteneur (`deps_report.json`), aucun modèle Anthropic dans les chaînes de secours, **0 occurrence** de `anthropic` dans les journaux du conteneur sur la requête publique `4dd2b29404` |
 | Modèles Groq configurables sans redéploiement de code | **mesuré** | rôles et modèles exposés par `/ready` (`generate`/`router`/`evaluate`), variables `LLM_*` documentées §Configuration, budget applicatif lu au démarrage |
@@ -633,8 +649,13 @@ des trois services ne le fait**, et je ne présente pas cette disponibilité com
 * **Même visiteur sur `533603e`, après le correctif** : refus en **0,64 s**, base documentaire
   intacte, **aucune** fuite, et la bannière dit « la clé API du fournisseur **n'a jamais été
   configurée dans le conteneur** » — la cause vraie. La phrase de reprise nomme le geste attendu
-  (ajouter la clé dans les **Variables du déploiement**) au lieu de demander de « rétablir le
-  compte » : une variable manquante et un secret révoqué ne se réparent pas de la même façon.
+  (libellé **verbatim** de `interface/gradio_app.py:566` : « ajouter la clé du fournisseur dans les
+  Variables du déploiement ») au lieu de demander de « rétablir le compte » : une clé absente et un
+  secret révoqué ne se réparent pas de la même façon. **Précision de terminologie** : l'emplacement
+  réel est la section **Secrets** du Space (Settings → Secrets, API `POST /api/spaces/…/secret/{name}`),
+  et c'est là qu'est `GROQ_API_KEY` — la bannière dit « Variables » parce que le texte est générique
+  et ne nomme pas la plateforme. Le libellé de la bannière n'a **pas** été modifié pour ce mot : une
+  chaîne visible est du code déployé, et la Space en ligne ne se revalide pas pour une coquille.
   L'artefact `public_provider_cause.json` garde la paire avant/après.
 * **Premier visiteur anonyme après installation de la clé (`d22ff8e`)** : question réellement
   générée en **1,3 s**, 6 pages citées (`p. 2, 6, 8, 11, 23, 27`), **aucune** fuite. Le bandeau
