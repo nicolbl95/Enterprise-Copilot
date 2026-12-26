@@ -158,7 +158,11 @@ Contraintes de conception, toutes vérifiées par injection de pannes réelle :
   renvoie `503` avec un message dans la langue choisie.
 * **Une panne secondaire ne bloque jamais une réponse valide** : évaluateur en panne →
   réponse conservée, score annoncé indisponible ; routeur en panne → génération directe
-  depuis les documents ; Langfuse injoignable → mode `degrade`, pipeline continue.
+  depuis les documents ; Langfuse injoignable → mode `degrade`, pipeline continue. Vérifié
+  depuis l'espace public le 2026-12-26 pendant que `openai/gpt-oss-20b` — le modèle du
+  routeur, du juge **et** du secours de génération — était à **0 requête** sur 100 pour la
+  journée : un visiteur anonyme a quand même reçu sa réponse, en 2,5 s et avec sa page citée
+  (`evaluation/metrics/degraded_light_model.json`).
 * **Une panne définitive du fournisseur ferme la démonstration, sans la déguiser** :
   401/402/403/404 et le message « credit balance is too low » (réponse HTTP 400 chez
   Anthropic, jamais 402) sont classés `permanent` par `classify_llm_error`. Un 429 « tokens
@@ -553,10 +557,10 @@ est un script de phase 0 qu'aucune route n'appelle.
 
 | Ce qui doit survivre sans intervention | État | Sur quoi ça repose |
 | --- | --- | --- |
-| Démarrage après **redémarrage** du conteneur, sans geste manuel | **mesuré** | redémarrage réel de la Space contrôlé anonymement (`metrics/public_validation_restart_9f2cdf.json`) ; `app.py` réel : interface publique à 23,0 s, pipeline prêt à 16,3 s (`boot.py`). La **reprise depuis une veille de 48 h** n'est, elle, **pas mesurée** — voir le paragraphe « Trois événements distincts » |
+| Démarrage après **redémarrage** du conteneur, sans geste manuel | **mesuré** | redémarrage **réel** déclenché par l'API du Hub puis recontrôlé par un visiteur anonyme : `stage=RUNNING` à 129,8 s, voyant « opérationnel » à 132,5 s, puis **15/15 contrôles** et six réponses réellement générées (`metrics/restart_measured.json`, `metrics/public_validation_redemarre_9070ac5.json`) ; la page publique répondait HTTP 200 dès 0,5 s, ce qui ne prouvait rien. `app.py` réel : interface publique à 23,0 s, pipeline prêt à 16,3 s (`boot.py`). La **reprise depuis une veille de 48 h** n'est, elle, **pas mesurée** — voir le paragraphe « Trois événements distincts » |
 | Index vectoriel autonome, aucun Qdrant Cloud requis | **mesuré** | index versionné de 315 KiB rechargé en 18,2 s, reconstruit depuis le PDF en 24,4 s, index corrompu écarté puis rebâti ; Qdrant Cloud **forcé puis tué** → démonstration fonctionnelle (`test_faults.json`, `test_autonomy.json`) |
 | Anthropic entièrement facultatif | **mesuré** | SDK absent du conteneur (`deps_report.json`), aucun modèle Anthropic dans les chaînes de secours, **0 occurrence** de `anthropic` dans les journaux du conteneur sur la requête publique `4dd2b29404` |
-| Modèles Groq configurables sans redéploiement de code | **mesuré** | rôles et modèles exposés par `/ready` (`generate`/`router`/`evaluate`), variables `LLM_*` documentées §Configuration, budget applicatif lu au démarrage |
+| Modèles Groq configurables sans redéploiement de code | **mesuré** | rôles et modèles exposés par `/ready` (`generate`/`router`/`evaluate`) ; le rôle de génération se règle par la **variable `GROQ_GENERATION_MODEL`** du Space, changement réellement appliqué et annulé le 2026-12-26 sans toucher au code ni redéployer (`provider_secours.py`) — attention : HF redémarre **en différé** après un changement de variable, `runtime.stage` repasse RUNNING en ~2 s alors que le conteneur servi porte encore l'ancienne configuration, seul le voyant public fait foi |
 | Aucun service secondaire ne bloque la génération | **mesuré** | Langfuse injoignable → `/ready` 200 et `/chat` 200 (`telemetry required=False`) ; Qdrant Cloud mort → repli embarqué ; backend mémoire en panne → recharge depuis le fichier versionné, bornée |
 | Aucun abonnement payant, aucun renouvellement manuel de crédits | **mesuré** | aucune carte bancaire sur le compte Groq, `ENABLE_PAID_FALLBACK=false`, et un refus de débit lu comme **provisoire** avec sa fenêtre et sa portée (`groq_429_secours_production.json`) : la reprise est automatique, personne ne doit « recharger » quoi que ce soit |
 | Fonctionnement après **plusieurs mois** sans visite | **raisonné, non mesurable** | rien ne s'use côté service : l'index est versionné, le conteneur se recrée à partir de l'image, la clé est un secret persistant. Les conditions côté fournisseur sont détaillées juste après. |
@@ -880,7 +884,7 @@ mesurées le 2026-12-26 (`openai/gpt-oss-20b` : 4 requêtes restantes, reprise ~
 l'heure priverait la validation publique finale de sa réserve. Le rejeu est donc porté par une
 automatisation locale ancrée sur **2026-12-27T01:30Z** — la première exécution — puis toutes les
 6 h jusqu'au 2026-12-29T12:00Z (10 tentatives), enchaînée aux six campagnes dans l'ordre du brief :
-validation publique 14 contrôles → redémarrage → veille → secours de génération → benchmark
+validation publique 15 contrôles → redémarrage → veille → secours de génération → benchmark
 120b/20b → grille du routeur, plus le contrôle d'effet du correctif de citations
 (`answer_audit.py` + `context_probe.py`). **Aucun budget n'est engagé d'avance** : la première
 étape de chaque tentative relit les quota restants et s'arrête sans appel si la fenêtre est
