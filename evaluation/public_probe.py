@@ -254,14 +254,16 @@ def main():
     # presence et son contenu sont la preuve que la Space tourne sur Groq, pas sur Claude.
     llm_src, llm_code = deployed_source("core/llm.py")
     orch_src, orch_code = deployed_source("agents/orchestrator.py")
+    rule = "l'énumération peut être incomplète"
     record("la Space sert l'abstraction Groq, l'etiquette de source web non verifiee et le "
            "correctif d'alignement des citations",
            llm_code == 200 and 'GROQ_GENERATION_MODEL = os.getenv("GROQ_GENERATION_MODEL", "openai/gpt-oss-120b")' in llm_src
            and orch_code == 200 and "non vérifié dans le PDF" in orch_src
            and "def cited_sources(" in orch_src
-           and 'displayed = cited_sources(' in orch_src,
+           and 'displayed = cited_sources(' in orch_src
+           and rule in orch_src,
            f"llm=HTTP {llm_code} ({len(llm_src)} c) orchestrator=HTTP {orch_code} ({len(orch_src)} c) "
-           f"cited_sources={'def cited_sources(' in orch_src}")
+           f"cited_sources={'def cited_sources(' in orch_src} regle_enumeration={rule in orch_src}")
 
     wake_s, wake_state = wake_up()
     record("la Space publique repond sans token ni session connectee",
