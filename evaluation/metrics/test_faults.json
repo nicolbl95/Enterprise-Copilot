@@ -1,42 +1,42 @@
 {
   "provenance": {
-    "git_sha": "c4f584e",
-    "utc": "2026-12-25T21:16:30Z",
+    "git_sha": "bd5c442",
+    "utc": "2026-12-26T00:58:45Z",
     "python": "3.14.6",
     "phases_rejouees_cette_execution": [
       "in-process",
       "serveur"
     ],
-    "cette_execution": "37/37",
-    "artefact_complet": "37/37",
+    "cette_execution": "40/40",
+    "artefact_complet": "40/40",
     "provider": "bouchon local evaluation/llm_stub.py — transport HTTP, processus, filesystem et classification reellement mesures ; texte non genere par Groq (les pannes visees ne s'obtiennent pas a volonte chez le fournisseur, et le quota gratuit est de 100 requetes/modele/jour)"
   },
   "results": [
     {
       "test": "index absent -> reconstruction automatique",
       "pass": true,
-      "detail": "origin=rebuilt points=69 93.3s",
+      "detail": "origin=rebuilt points=69 43.3s",
       "kind": "in-process",
       "provider": "bouchon local (transport reel, texte non genere par Groq)"
     },
     {
       "test": "index corrompu -> reconstruction automatique",
       "pass": true,
-      "detail": "origin=rebuilt points=69 12.1s",
+      "detail": "origin=rebuilt points=69 8.3s",
       "kind": "in-process",
       "provider": "bouchon local (transport reel, texte non genere par Groq)"
     },
     {
       "test": "index incompatible (dimension/version) -> reconstruction",
       "pass": true,
-      "detail": "origin=rebuilt points=69 13.7s",
+      "detail": "origin=rebuilt points=69 8.3s",
       "kind": "in-process",
       "provider": "bouchon local (transport reel, texte non genere par Groq)"
     },
     {
       "test": "Qdrant Cloud mort -> repli embarque + recherche fonctionnelle",
       "pass": true,
-      "detail": "backend=qdrant_embedded en 10.4s",
+      "detail": "backend=qdrant_embedded en 9.0s",
       "kind": "in-process",
       "provider": "bouchon local (transport reel, texte non genere par Groq)"
     },
@@ -132,6 +132,27 @@
       "provider": "bouchon local (transport reel, texte non genere par Groq)"
     },
     {
+      "test": "429 TPD recu en production -> cause « quota du modele », jamais « credits epuises »",
+      "pass": true,
+      "detail": "code=rate_limit window=TPD scope=modele attente=415.152s meaning='limite de debit TPD atteinte sur le modele : reprise annoncee dans 415 s'",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "creux TPD sur le modele leger -> evaluation rendue sur le modele alternatif, reponse integre, aucune seconde d'attente gaspillee a reessayer un modele annonce en retard",
+      "pass": true,
+      "detail": "evaluateur=['openai/gpt-oss-20b', 'openai/gpt-oss-120b'] eval={'faithfulness': 0.8, 'relevance': 0.8, 'completeness': 0.8} latence=0.1s etapes=['Retrieval vectoriel (Qdrant local)', 'Génération groq', 'Évaluation LLM-as-judge']",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
+      "test": "429 de compte entier -> scope « compte », la chaine s'arrete sans rappeler un second modele du meme compte",
+      "pass": true,
+      "detail": "code=rate_limit scope=compte window= appels_http=1",
+      "kind": "in-process",
+      "provider": "bouchon local (transport reel, texte non genere par Groq)"
+    },
+    {
       "test": "modele qui repond vide (raisonnement) -> plafond releve d'un cran puis echec classe, aucune reponse inventee",
       "pass": true,
       "detail": " plafonds=[128, 512] code=empty",
@@ -169,7 +190,7 @@
     {
       "test": "reseau coupe vers le fournisseur -> erreur retryable remonte, aucune reponse inventee, quota local restitue",
       "pass": true,
-      "detail": "type=LLMError code=network retryable=True quota_apres_panne=24->24",
+      "detail": "type=LLMError code=network retryable=True quota_apres_panne=30->30",
       "kind": "in-process",
       "provider": "bouchon local (transport reel, texte non genere par Groq)"
     },
@@ -225,14 +246,14 @@
     {
       "test": "clé Groq invalide -> le log de boot nomme l'étape et le service en échec",
       "pass": true,
-      "detail": "['2026-12-25 15:15:22,346 | ERROR   | [boot-61f2386e] pipeline NON operationnel: LLMError: groq authentification : authentication_error invalid API key']",
+      "detail": "['2026-12-25 18:57:42,266 | ERROR   | [boot-c8d543d3] pipeline NON operationnel: LLMError: groq authentification : authentication_error invalid API key']",
       "kind": "serveur",
       "provider": "bouchon local (transport HTTP reel, texte non genere par Groq)"
     },
     {
       "test": "quota du jour coté fournisseur -> 503 avec heure de reprise annoncée, puis refus AVANT appel (le 2e visiteur ne consomme plus de quota)",
       "pass": true,
-      "detail": "actifs=True appels=2->2 kind=quota_day resumes_at=2026-12-26T08:55:39Z echoues=[] body={\"detail\": \"🛑 Le générateur de réponses est hors service : le quota gratuit quotidien du fournisseur d'IA est épuisé (reprise annoncee vers 08:55 UTC). Réessayez plus tard : réenvoyer la question main",
+      "detail": "actifs=True appels=2->2 kind=quota_day resumes_at=2026-12-26T12:37:58Z echoues=[] body={\"detail\": \"🛑 Le générateur de réponses est hors service : le quota gratuit quotidien du fournisseur d'IA est épuisé (reprise annoncee vers 12:37 UTC). Réessayez plus tard : réenvoyer la question main",
       "kind": "serveur",
       "provider": "bouchon local (transport HTTP reel, texte non genere par Groq)"
     },

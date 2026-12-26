@@ -80,7 +80,7 @@
       "fault": "reelle",
       "label": "le log operateur nomme la cause exacte",
       "ok": true,
-      "detail": "2026-12-25 14:18:47,039 | WARNING | [70bc60bafd] requete refusee: fournisseur LLM hors service (cle groq invalide ou revoquee (http=401))"
+      "detail": "2026-12-25 18:59:54,657 | WARNING | [8e08326957] requete refusee: fournisseur LLM hors service (cle groq invalide ou revoquee (http=401))"
     },
     {
       "scenario": "anthropic_credit_epuise",
@@ -160,7 +160,7 @@
       "fault": "reelle",
       "label": "le log operateur nomme la cause exacte",
       "ok": true,
-      "detail": "2026-12-25 14:19:07,236 | WARNING | [a8b01d1308] requete refusee: fournisseur LLM hors service (credits payants du fournisseur epuises (http=400))"
+      "detail": "2026-12-25 19:00:19,955 | WARNING | [a98af283be] requete refusee: fournisseur LLM hors service (credits payants du fournisseur epuises (http=400))"
     }
   ],
   "observations": {
@@ -172,13 +172,13 @@
       "boot_error": "LLMError: groq authentification : invalid_request_error invalid_api_key Invalid API Key",
       "tentatives_fournisseur_totales": 0,
       "journaux": [
-        "2026-12-25 14:18:24,307 | INFO    | [boot-78f3d08b] step_start step=prepare.vector_store service=qdrant",
-        "2026-12-25 14:18:44,018 | INFO    | [boot-78f3d08b] step_start step=prepare.llm service=groq model=openai/gpt-oss-120b",
-        "2026-12-25 14:18:44,337 | ERROR   | [boot-78f3d08b] step_fail step=prepare.llm service=groq duration_ms=319.2 http_status=401 error_type=LLMError error=groq authentification : invalid_request_error invalid_api_key Invali",
-        "2026-12-25 14:18:46,032 | WARNING | [4c113f2a68] requete refusee: fournisseur LLM hors service (cle groq invalide ou revoquee (http=401))",
-        "2026-12-25 14:18:47,039 | WARNING | [70bc60bafd] requete refusee: fournisseur LLM hors service (cle groq invalide ou revoquee (http=401))"
+        "2026-12-25 18:59:35,728 | INFO    | [boot-caa6b073] step_start step=prepare.vector_store service=qdrant",
+        "2026-12-25 18:59:50,967 | INFO    | [boot-caa6b073] step_start step=prepare.llm service=groq model=openai/gpt-oss-120b",
+        "2026-12-25 18:59:52,238 | ERROR   | [boot-caa6b073] step_fail step=prepare.llm service=groq duration_ms=1270.6 http_status=401 error_type=LLMError error=groq authentification : invalid_request_error invalid_api_key Inval",
+        "2026-12-25 18:59:53,582 | WARNING | [854039a7df] requete refusee: fournisseur LLM hors service (cle groq invalide ou revoquee (http=401))",
+        "2026-12-25 18:59:54,657 | WARNING | [8e08326957] requete refusee: fournisseur LLM hors service (cle groq invalide ou revoquee (http=401))"
       ],
-      "logs_operateur": "2026-12-25 14:18:47,039 | WARNING | [70bc60bafd] requete refusee: fournisseur LLM hors service (cle groq invalide ou revoquee (http=401))"
+      "logs_operateur": "2026-12-25 18:59:54,657 | WARNING | [8e08326957] requete refusee: fournisseur LLM hors service (cle groq invalide ou revoquee (http=401))"
     },
     "anthropic_credit_epuise": {
       "boot_code": 200,
@@ -188,31 +188,31 @@
       "boot_error": null,
       "tentatives_fournisseur_totales": 1,
       "journaux": [
-        "2026-12-25 14:18:51,716 | INFO    | [boot-9e2a32b9] step_start step=prepare.vector_store service=qdrant",
-        "2026-12-25 14:19:04,506 | INFO    | [boot-9e2a32b9] step_start step=prepare.llm service=anthropic model=claude-sonnet-4-6",
-        "2026-12-25 14:19:04,804 | INFO    | [boot-9e2a32b9] step_start step=prepare.telemetry service=langfuse required=False",
-        "2026-12-25 14:19:05,319 | INFO    | [boot-9e2a32b9] pipeline operationnel en 13.6s (base=qdrant_embedded, points=69, provider=anthropic, modeles={'claude-sonnet-4-6': True})",
-        "2026-12-25 14:19:05,731 | INFO    | [7945ee5d28] chat session=anon-85ede5f3dd2d lang=fr question_chars=51 history=0",
-        "2026-12-25 14:19:05,731 | INFO    | [7945ee5d28] step_start step=request service=copilot session=anon-85ede5f3dd2d language=fr",
-        "2026-12-25 14:19:05,758 | INFO    | [7945ee5d28] step_start step=graph.invoke service=langgraph session=anon-85ede5f3dd2d language=fr",
-        "2026-12-25 14:19:05,770 | INFO    | [7945ee5d28] step_start step=retrieve service=qdrant_embedded collection=novatech_docs top_k=8",
-        "2026-12-25 14:19:05,841 | INFO    | [7945ee5d28] step_start step=anthropic.router service=anthropic model=claude-sonnet-4-6 attempt=1",
-        "2026-12-25 14:19:06,060 | ERROR   | [7945ee5d28] step_fail step=anthropic.router service=anthropic duration_ms=219.0 http_status=400 error_type=LLMError error=anthropic erreur : invalid_request_error Your credit balance ",
-        "2026-12-25 14:19:06,061 | INFO    | [7945ee5d28] step_start step=generate service=anthropic model=claude-sonnet-4-6",
-        "2026-12-25 14:19:06,061 | INFO    | [7945ee5d28] step_start step=anthropic.generate service=anthropic model=claude-sonnet-4-6 attempt=1",
-        "2026-12-25 14:19:06,224 | ERROR   | [7945ee5d28] step_fail step=anthropic.generate service=anthropic duration_ms=163.0 http_status=400 error_type=LLMError error=anthropic erreur : invalid_request_error Your credit balanc",
-        "2026-12-25 14:19:06,224 | ERROR   | [7945ee5d28] step_fail step=generate service=anthropic duration_ms=163.5 http_status=400 error_type=LLMError error=anthropic erreur : invalid_request_error Your credit balance is too l",
-        "2026-12-25 14:19:06,225 | ERROR   | [7945ee5d28] step_fail step=graph.invoke service=langgraph duration_ms=466.3 http_status=400 error_type=LLMError error=anthropic erreur : invalid_request_error Your credit balance is t",
-        "2026-12-25 14:19:06,228 | ERROR   | [7945ee5d28] step_fail step=request service=copilot duration_ms=496.9 http_status=400 error_type=LLMError error=anthropic erreur : invalid_request_error Your credit balance is too low ",
-        "2026-12-25 14:19:06,228 | ERROR   | [7945ee5d28] chat echec type=LLMError status=400 chain=LLMError: anthropic erreur : invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans",
-        "2026-12-25 14:19:07,236 | WARNING | [a8b01d1308] requete refusee: fournisseur LLM hors service (credits payants du fournisseur epuises (http=400))"
+        "2026-12-25 18:59:59,313 | INFO    | [boot-cede015e] step_start step=prepare.vector_store service=qdrant",
+        "2026-12-25 19:00:16,109 | INFO    | [boot-cede015e] step_start step=prepare.llm service=anthropic model=claude-sonnet-4-6",
+        "2026-12-25 19:00:16,854 | INFO    | [boot-cede015e] step_start step=prepare.telemetry service=langfuse required=False",
+        "2026-12-25 19:00:17,402 | INFO    | [boot-cede015e] pipeline operationnel en 18.1s (base=qdrant_embedded, points=69, provider=anthropic, modeles={'claude-sonnet-4-6': True})",
+        "2026-12-25 19:00:17,850 | INFO    | [b8710430c5] chat session=anon-834ab64d85be lang=fr question_chars=51 history=0",
+        "2026-12-25 19:00:17,850 | INFO    | [b8710430c5] step_start step=request service=copilot session=anon-834ab64d85be language=fr",
+        "2026-12-25 19:00:18,531 | INFO    | [b8710430c5] step_start step=graph.invoke service=langgraph session=anon-834ab64d85be language=fr",
+        "2026-12-25 19:00:18,540 | INFO    | [b8710430c5] step_start step=retrieve service=qdrant_embedded collection=novatech_docs top_k=8",
+        "2026-12-25 19:00:18,596 | INFO    | [b8710430c5] step_start step=anthropic.router service=anthropic model=claude-sonnet-4-6 attempt=1",
+        "2026-12-25 19:00:18,793 | ERROR   | [b8710430c5] step_fail step=anthropic.router service=anthropic duration_ms=196.4 http_status=400 error_type=LLMError error=anthropic erreur : invalid_request_error Your credit balance ",
+        "2026-12-25 19:00:18,795 | INFO    | [b8710430c5] step_start step=generate service=anthropic model=claude-sonnet-4-6",
+        "2026-12-25 19:00:18,795 | INFO    | [b8710430c5] step_start step=anthropic.generate service=anthropic model=claude-sonnet-4-6 attempt=1",
+        "2026-12-25 19:00:18,944 | ERROR   | [b8710430c5] step_fail step=anthropic.generate service=anthropic duration_ms=149.0 http_status=400 error_type=LLMError error=anthropic erreur : invalid_request_error Your credit balanc",
+        "2026-12-25 19:00:18,945 | ERROR   | [b8710430c5] step_fail step=generate service=anthropic duration_ms=149.5 http_status=400 error_type=LLMError error=anthropic erreur : invalid_request_error Your credit balance is too l",
+        "2026-12-25 19:00:18,945 | ERROR   | [b8710430c5] step_fail step=graph.invoke service=langgraph duration_ms=414.4 http_status=400 error_type=LLMError error=anthropic erreur : invalid_request_error Your credit balance is t",
+        "2026-12-25 19:00:18,947 | ERROR   | [b8710430c5] step_fail step=request service=copilot duration_ms=1096.9 http_status=400 error_type=LLMError error=anthropic erreur : invalid_request_error Your credit balance is too low",
+        "2026-12-25 19:00:18,948 | ERROR   | [b8710430c5] chat echec type=LLMError status=400 chain=LLMError: anthropic erreur : invalid_request_error Your credit balance is too low to access the Anthropic API. Please go to Plans",
+        "2026-12-25 19:00:19,955 | WARNING | [a98af283be] requete refusee: fournisseur LLM hors service (credits payants du fournisseur epuises (http=400))"
       ],
-      "logs_operateur": "2026-12-25 14:19:07,236 | WARNING | [a8b01d1308] requete refusee: fournisseur LLM hors service (credits payants du fournisseur epuises (http=400))"
+      "logs_operateur": "2026-12-25 19:00:19,955 | WARNING | [a98af283be] requete refusee: fournisseur LLM hors service (credits payants du fournisseur epuises (http=400))"
     }
   },
   "provenance": {
-    "git_sha": "25e02f6",
-    "utc": "2026-12-25T20:19:09Z",
+    "git_sha": "bd5c442",
+    "utc": "2026-12-26T01:00:24Z",
     "python": "3.14.6",
     "pannes": "reelles (reponses HTTP du fournisseur, aucun bouchon)",
     "scenarios": [
