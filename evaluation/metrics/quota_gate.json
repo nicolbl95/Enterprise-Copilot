@@ -22,6 +22,18 @@
    "phrase_du_fournisseur": "Rate limit reached for model `openai/gpt-oss-20b` … on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s."
   }
  },
+ "relecture_15h36": {
+  "utc": "2026-12-26T15:36:00Z",
+  "écart_avec_le_premier_releve": "76 min",
+  "openai/gpt-oss-120b": {"http": 200, "requetes_restantes": 6, "reprise_requetes": "22h33m36s",
+                          "tokens_restants": 7927},
+  "openai/gpt-oss-20b": {"http": 429, "requetes_restantes": 0, "reprise_requetes": "24h0m0s"},
+  "ce_que_prouve_cette_relecture": "la phrase « try again in 14m24s » ne prédisait pas la reprise : 76 min plus "
+                    "tard le modèle léger est toujours à 0 requête et l'en-tête toujours à 24 h. "
+                    "Seule une requête réussissante vaudra preuve de reprise — les campagnes "
+                    "restent conditionnées au relevé des en-têtes, pas au temps écoulé.",
+  "appels_fournisseur_consommes": 4
+ },
  "conflit_de_mesure_consigne": "l'en-tete annonce 24 h, la phrase du corps 14 min 24 s : les deux releves tels quels, aucun n'est choisi a la place de l'autre. La campagne 4 attendra qu'une requete reussissante prouve la reprise.",
  "consequence": {
   "campagne_4_secours_generation": "reportee — le secours est justement openai/gpt-oss-20b a 0 requete : injecter la panne maintenant ne mesurerait que l'épuisement du quota",

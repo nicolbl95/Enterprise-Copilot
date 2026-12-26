@@ -1,0 +1,49 @@
+{
+ "mesure": "identite de la Space avec main cote GitHub, prouvee blob par blob depuis l'API publique du Hub — aucun token, aucun appel fournisseur",
+ "utc": "2026-12-26T15:41:30Z",
+ "github_main": "f3ec054665e7b2c1bd6c977fdbf380b7d3f290d2",
+ "space_revision_servie": "7c77bffb773439398d98a4df9114c169338d475e",
+ "space_stage": "RUNNING",
+ "deploiement_mesure": {
+  "attente_stage_running_et_sha_s": 83.8,
+  "sondes": [
+   "   0.3s stage=RUNNING_APP_STARTING sha=9070ac5",
+   "  10.5s stage=RUNNING_APP_STARTING sha=9070ac5",
+   "  20.6s stage=RUNNING_APP_STARTING sha=9070ac5",
+   "  30.8s stage=RUNNING_APP_STARTING sha=9070ac5",
+   "  41.0s stage=RUNNING_APP_STARTING sha=9070ac5",
+   "  51.1s stage=RUNNING_APP_STARTING sha=9070ac5",
+   "  61.4s stage=RUNNING_APP_STARTING sha=9070ac5",
+   "  71.5s stage=RUNNING_APP_STARTING sha=9070ac5",
+   "  81.7s stage=RUNNING sha=7c77bff"
+  ],
+  "page_publique_http": 200,
+  "revision_lisible_http": 200,
+  "voyant_apres_retour": "✅ **Pipeline opérationnel** — 69 passages indexés, générateur `openai/gpt-oss-120b`.",
+  "appels_fournisseur_pendant_l_attente": 0
+ },
+ "fichiers_d_execution": {
+  "perimetre": [
+   "core/",
+   "api/",
+   "agents/",
+   "app.py",
+   "requirements.txt",
+   "interface/",
+   "knowledge/",
+   ".github/",
+   "config/"
+  ],
+  "comptes": {
+   "github": 18,
+   "space": 18
+  },
+  "differences": []
+ },
+ "tree_hors_execution": {
+  "absents_de_la_space": [],
+  "absents_de_github": [],
+  "blobs_differents": []
+ },
+ "note": "la Space est poussee depuis un commit de synchronisation qui porte l'arbre exact de main (git commit-tree, sans force-push) ; le delta ci-dessus est l'ecart au moment du relevé, avant la poussée. Un arbre identique fichier par fichier vaut identité : le commit de synchronisation a son propre sha, ce qui est voulu et consigne ici. Le présent fichier s'ajoute lui-même au delta — il rejoint la Space à la poussée qui suit son émission."
+}
