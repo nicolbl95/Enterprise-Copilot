@@ -111,7 +111,7 @@ GitHub Actions.
 | Interface (vrais backend + frontend) | **19/19** | mesuré, panne 402 rejouée sans appel payant | `ui_gate.json` |
 | Validation publique anonyme après redémarrage réel | **15/15** | mesuré en production, six réponses réellement générées | `public_validation_redemarre_9070ac5.json` |
 | Alignement des citations | **18/18** (3 campagnes × 6 réponses publiques) | mesuré, re-jeu hors ligne des réponses conservées | `oracle_recheck.json` |
-| Dernière réponse publique anonyme | **2,47 s**, `p. 23` et `p. 27` citées, juge inclus, 0 trace interne | mesuré en production | `public_provider_cause.json` |
+| Génération publique anonyme de non-régression | **1,78 s**, 2 079 caractères, `p. 23` et `p. 27` citées, juge inclus, 0 trace interne | mesuré en production | `public_provider_cause.json` |
 | Latence du retrieval | médiane **31,9 ms** (top-8, encodage inclus) ; surcoût du classement fusionné **2,72 ms** | mesuré | `retrieval_quality.json`, `hybrid_ab.json` |
 | Capacité quotidienne | **~45 questions/jour** (30-40 avec retries) | **calculé** depuis les plafonds mesurés du palier gratuit, pas une garantie fournisseur | `groq_smoke.json` |
 | Démarrage | pipeline prêt **16,3 s**, interface **23,0 s** ; conteneur `RUNNING` à **129,8 s** après redémarrage réel | mesuré | `test_boot.json`, `restart_measured.json` |
