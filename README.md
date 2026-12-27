@@ -570,6 +570,7 @@ est un script de phase 0 qu'aucune route n'appelle.
 | Anthropic entièrement facultatif | **mesuré** | aucun **import** de l'SDK dans le chemin d'exécution — `core/llm.py` parle en HTTP brut et `requirements.txt` ne conserve `anthropic` que pour les scripts de diagnostic hérités ; fournisseur actif et rôles relus sans modèle claude (`deps_report.json`), **0 occurrence** de `anthropic` dans les journaux du conteneur sur la requête publique `4dd2b29404` |
 | Modèles Groq configurables sans redéploiement de code | **mesuré** | rôles et modèles exposés par `/ready` (`generate`/`router`/`evaluate`) ; le rôle de génération se règle par la **variable `GROQ_GENERATION_MODEL`** du Space, changement réellement appliqué et annulé le 2026-12-26 sans toucher au code ni redéployer (`provider_secours.py`) — attention : HF redémarre **en différé** après un changement de variable, `runtime.stage` repasse RUNNING en ~2 s alors que le conteneur servi porte encore l'ancienne configuration, seul le voyant public fait foi |
 | Aucun service secondaire ne bloque la génération | **mesuré** | Langfuse injoignable → `/ready` 200 et `/chat` 200 (`telemetry required=False`) ; Qdrant Cloud mort → repli embarqué ; backend mémoire en panne → recharge depuis le fichier versionné, bornée |
+| Fonctionner **sans le poste du propriétaire, sans Qoder, sans automatisation locale** | **mesuré** | l'automatisation des campagnes différées n'a **jamais été exécutée** (`lastRunAt: null`, `pauseReason: "manual"` depuis la clôture) et n'a donc servi à rien de nécessaire ; pendant ce temps la démonstration répondait seule à un visiteur anonyme — révision `b55d3d3`, question servie en **2,47 s**, 1 898 caractères, `p. 23` et `p. 27` citées, juge inclus, 0 trace interne. Le chemin de génération ne consulte ni le poste, ni Qoder, ni GitHub Actions |
 | Aucun abonnement payant, aucun renouvellement manuel de crédits | **mesuré** | aucune carte bancaire sur le compte Groq, `ENABLE_PAID_FALLBACK=false`, et un refus de débit lu comme **provisoire** avec sa fenêtre et sa portée (`groq_429_secours_production.json`) : la reprise est automatique, personne ne doit « recharger » quoi que ce soit |
 | Fonctionnement après **plusieurs mois** sans visite | **raisonné, non mesurable** | rien ne s'use côté service : l'index est versionné, le conteneur se recrée à partir de l'image, la clé est un secret persistant. Les conditions côté fournisseur sont détaillées juste après. |
 
@@ -843,10 +844,21 @@ sur la dernière observation publique).
 
 ### Ce qui n'est pas encore mesuré sur cette base
 
-La comparaison complète `gpt-oss-120b` contre `gpt-oss-20b` (routage, génération, évaluation) et
-la campagne publique anonyme complète consomment le même quota journalier : elles sont
-exécutées après la remise à zéro glissante, chacune sur un budget séparé. Tant que ces deux
-campagnes ne sont pas closes, le verdict reste **partiel** — voir §Limites connues.
+La comparaison complète `gpt-oss-120b` contre `gpt-oss-20b` (routage, génération, évaluation), la
+grille complète des décisions du routeur, la relance conversationnelle et l'isolation d'un second
+visiteur **restent ouvertes à la clôture** : leurs harnais sont versionnés et prêts, mais leur
+exécution consommerait le quota journalier gratuit que la démonstration doit garder pour les
+visiteurs — priorité posée par le brief. Elles ne sont donc pas présentées comme validées.
+
+Ce qui l'est, et qui fonde le verdict : les **contrôles fonctionnels** — 15/15 contrôles publics
+anonymes sur la base Groq, 18/18 réponses alignées sur leurs oracles et leurs pages citées, 8/8
+certifications, veille GitHub Actions 6/6, secours de modèle et dégradation silencieuse mesurés,
+redémarrage réel chronométré, et une **dernière génération publique anonyme réellement obtenue sur la
+révision clôturale** (`metrics/public_provider_cause.json`, observation `b55d3d3` : réponse de
+1 898 caractères en 2,47 s, `p. 23` et `p. 27` citées en ligne et en pied, les trois scores du juge
+rendus, 0 trace interne). **Verdict : `PRODUCTION_VALIDÉE`** pour le comportement de la démonstration
+servie au visiteur anonyme — sans que rien ici ne vaille une garantie de disponibilité annuelle,
+aucun des trois fournisseurs gratuits ne l'assurant.
 
 Le **classement hybride cosine + BM25** est mesuré et **adopté** à 0,1 depuis
 `evaluation/metrics/hybrid_ab.json` (tableau « qualité documentaire » plus haut) : rappel HELDOUT
@@ -944,21 +956,21 @@ passer rouge sur `requests per day` sans que la démonstration soit cassée — 
 (`quota`, avec l'heure de reprise du fournisseur) et se lit comme ce qu'il est : une limite de
 débit, pas une régression.
 
-### Automatisation locale : les cinq questions, réponses mesurées (2026-12-26)
+### Automatisation locale : les cinq questions, réponses mesurées (2026-12-26) — désactivée à la clôture
 
 La chaîne différée est portée par **une automatisation Qoder locale** (pas un `schtasks` Windows,
 pas un service) : la tâche `c6b72dbc-9251-4ca4-aa28-7b199844f21a`, « Campagnes Groq différées
-(fenêtre de quota) », révision 3. Relevé renvoyé par l'outil de planification lui-même :
+(fenêtre de quota) », révision 6. Relevé renvoyé par l'outil de planification lui-même :
 
 | Champ | Valeur relevée |
 |---|---|
-| activée | `enabled: true`, `pauseReason: null` |
+| activée | **`enabled: false`, `pauseReason: "manual"`, `nextRunAt: null` depuis la clôture** (2026-12-26, décision du brief : « désactive l'automatisation locale des campagnes différées ») ; elle était `enabled: true`, `pauseReason: null` pendant la fenêtre |
 | rythme | `kind: every`, `everyMs: 21600000` (6 h), `anchorAt: 2026-12-27T01:30:00Z` |
-| prochaine exécution | `nextRunAt` = **2026-12-27T01:30:00Z** (heure UTC décodée de l'epoch) |
+| prochaine exécution | `nextRunAt` = **2026-12-27T01:30:00Z** avant clôture (heure UTC décodée de l'epoch), `null` après |
 | fin | `expiresAt` = **2026-12-29T12:00:00Z**, soit **10 tentatives** au maximum |
 | périmètre | `cwd` = le dépôt réel `Second Project Enterprise-Copilot` (scope répertoire) |
 | modèle / autorisation | modèle enregistré `efficient`, `permissionMode: bypassPermissions`, `outputMode: independent`, `deleteAfterRun: false` |
-| historique | `lastRunAt: null`, `lastRunStatus: null`, `consecutiveFailures: 0` |
+| historique | `lastRunAt: null`, `lastRunStatus: null`, `consecutiveFailures: 0` — **la tâche n'a jamais été exécutée** |
 
 **1. L'ordinateur doit-il rester allumé ?** Oui. Le planificateur est un processus de
 l'application (relevé : `Qoder` PID 5636, démarré le 2026-12-25 09:18:54, 14 processus
@@ -1005,6 +1017,17 @@ lit.
 Rappel du brief, tenu : **la planification n'est pas une preuve d'exécution.** À cette heure, la
 seule preuve d'exécution réelle de la chaîne différée est le run manuel `51850554584` du watchdog
 sur GitHub Actions, pas cette tâche.
+
+**À la clôture (2026-12-26) :** la tâche est désactivée par décision du brief, et comme elle n'a
+**jamais tourné**, aucune campagne différée n'a été portée par elle — benchmark comparatif
+`120b`/`20b`, grille complète des décisions du routeur, relance conversationnelle et isolation d'un
+second visiteur restent **ouvertes**, leurs harnais versionnés étant prêts (`groq_benchmark.py`,
+`grader_decisions.py`, `public_followup.py`) et rejouables sur demande, sans dépendance de la
+démonstration. La raison est celle posée par le brief lui-même : *la disponibilité pour les visiteurs
+prime sur la consommation de quotas liée aux benchmarks*. Rien n'est supprimé, aucune donnée effacée.
+**La veille hebdomadaire GitHub Actions, elle, reste active** (`.github/workflows/demo-watch.yml`,
+`state: active`, relevé via l'API) : le brief demande de la conserver, et son extinction automatique
+après 60 jours sans activité du dépôt ne change rien au fonctionnement de la Space.
 
 ---
 
@@ -1063,11 +1086,20 @@ sur GitHub Actions, pas cette tâche.
   pratique dès qu'une question déclenche un retry). Chiffre **calculé** depuis les plafonds
   mesurés, pas une garantie du fournisseur : les compteurs sont glissants et partagés avec toute
   autre utilisation de la clé.
-* **Deux campagnes restent à clore sur la base Groq** : la comparaison réelle
-  `gpt-oss-120b`/`gpt-oss-20b` (routage, génération, évaluation) et la campagne publique anonyme
-  complète. Elles consomment le même quota journalier et sont exécutées après remise à zéro ;
-  tant qu'elles ne sont pas closes sur la révision déployée, le verdict de cette phase demeure
-  **partiel**.
+* **Trois campagnes comparatives restent ouvertes à la clôture, aucune n'est présentée comme
+  validée** : le benchmark réel `gpt-oss-120b`/`gpt-oss-20b`, la grille complète des décisions du
+  routeur (23 appels) et la paire relance/isolation (`public_followup.py`). Elles se partagent le
+  même quota journalier que les visiteurs ; le brief pose que **la disponibilité prime sur la
+  consommation liée aux benchmarks**, l'automatisation qui devait les jouer a donc été **désactivée
+  sans avoir tourné**. La campagne publique anonyme complète, elle, **est close** : 15/15 sur
+  `1c0f724`, 15/15 après redémarrage réel sur `9070ac5`, et une génération clôturale sur `b55d3d3`.
+  Le verdict `PRODUCTION_VALIDÉE` porte sur les contrôles fonctionnels du service rendu au visiteur,
+  non sur la supériorité d'un modèle.
+* **Le relevé local direct des cotes Groq est, ce jour-là, impossible** : `api.groq.com` répond
+  **HTTP 403 « error code: 1010 »** (blocage en bord de réseau, coté poste du propriétaire) aux deux
+  appels minimaux tentés à 20:54Z, sans en-tête `x-ratelimit-*`. **Aucune restriction n'a été
+  contournée** ; la capacité a donc été appréciée par la voie qui compte — une question anonyme
+  réellement servie, juge inclus, à 23:52Z — et non par un compteur local.
 * **Le poids d'embedding est dans l'image depuis le 2026-12-26 — la dépendance au Hub devient
   résiduelle, pas nulle.** Le frontmatter conserve `models:` (que la référence décrit comme une
   **métadonnée** d'inventaire, sans préchargement) et y ajoute `preload_from_hub:` sur les
