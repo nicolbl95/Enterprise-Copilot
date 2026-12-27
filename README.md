@@ -44,11 +44,11 @@ La démonstration utilise la documentation de NovaTech Industries, une entrepris
 
 ## ✨ Fonctionnalités principales
 
-* **Architecture multi-agents** — plusieurs agents spécialisés collaborent pour rechercher, sélectionner, générer et évaluer les réponses.
-* **Recherche hybride** — combinaison d'une recherche par similarité de sens et par mots-clés.
+* **Architecture multi-agents** — des agents spécialisés recherchent, génèrent et évaluent les réponses.
+* **Recherche hybride** — recherche par sens et par mots-clés.
 * **Citations documentaires** — références aux pages utilisées pour construire la réponse.
-* **Interface bilingue FR/EN** — réponses dans la langue choisie, même lorsque le document est rédigé dans une autre langue.
-* **Suivi conversationnel** — prise en compte des échanges précédents pour répondre aux questions de suivi.
+* **Interface bilingue FR/EN** — réponses dans la langue choisie, quelle que soit la langue du document.
+* **Suivi conversationnel** — prise en compte des échanges précédents.
 
 ## 🧠 Architecture technique
 
@@ -68,25 +68,25 @@ LangGraph — coordination de quatre agents
 Réponse, pages sources, parcours des agents et scores d'évaluation
 ```
 
-* **Embedding** : représentation numérique d'un texte permettant de comparer son sens avec celui d'autres textes.
-* **Base vectorielle** : base de données qui stocke ces représentations pour retrouver rapidement les passages pertinents.
-* **Routeur** : agent qui détermine si les documents retrouvés suffisent pour répondre. Sinon, une recherche web peut être proposée ; elle est explicitement distinguée des réponses fondées sur le PDF NovaTech et signalée « non vérifié dans le document ».
-* **LLM-as-judge** : utilisation d'un modèle de langage pour estimer la fidélité, la pertinence et la complétude d'une réponse. Il s'agit d'une évaluation par modèle, pas d'une mesure objective.
+* **Embedding** : représentation numérique d'un texte, pour comparer son sens avec celui d'autres textes.
+* **Base vectorielle** : base de données qui stocke ces représentations pour retrouver les passages pertinents.
+* **Routeur** : agent qui détermine si les documents retrouvés suffisent. Sinon, une recherche web peut être proposée, explicitement distinguée des réponses fondées sur le PDF et signalée « non vérifié dans le document ».
+* **LLM-as-judge** : un modèle estime la fidélité, la pertinence et la complétude d'une réponse. Évaluation par modèle, pas mesure objective.
 
 ## 🎯 Choix techniques et fiabilité
 
 | Choix technique | Intérêt |
 | --- | --- |
-| **Recherche hybride** | Combine le sens des textes et les mots-clés pour améliorer la recherche documentaire, en réutilisant le texte déjà indexé — sans service supplémentaire. |
-| **Qdrant embarqué** | Évite la dépendance à un serveur vectoriel externe ; un serveur distant injoignable laisse la démonstration fonctionnelle. |
-| **Index pré-calculé** | Les 69 passages documentaires sont déjà indexés (315 Kio versionnés) ; l'index est reconstruit depuis le PDF s'il manque, est tronqué ou périmé, car le disque de la Space n'est pas persistant. |
-| **Deux modèles Groq** | Répartissent les tâches et permettent de basculer vers le modèle de secours lorsqu'un modèle devient indisponible ou retiré du catalogue. |
-| **Gestion des pannes et des quotas** | Limite les appels, traite un refus de débit comme temporaire, nomme la cause affichée et coupe les questions avant tout appel payant. |
-| **Déploiement autonome** | Fonctionne indépendamment de l'ordinateur du développeur : une visite réveille la Space, avec reprise automatique et surveillance hebdomadaire. |
+| **Recherche hybride** | Combine sens des textes et mots-clés pour améliorer la recherche, sans service supplémentaire. |
+| **Qdrant embarqué** | Évite un serveur vectoriel externe : un serveur injoignable laisse la démonstration fonctionnelle. |
+| **Index pré-calculé** | Les 69 passages sont déjà indexés (315 Kio) et reconstruits depuis le PDF si nécessaire : le disque de la Space n'est pas persistant. |
+| **Deux modèles Groq** | Répartissent les tâches et basculent vers le secours si un modèle devient indisponible. |
+| **Gestion des pannes et des quotas** | Limite les appels, traite un refus de débit comme temporaire, nomme la cause affichée et coupe les questions avant un appel payant. |
+| **Déploiement autonome** | Indépendant de l'ordinateur du développeur : une visite réveille la Space, surveillance hebdomadaire comprise. |
 
 ## 📊 Résultats
 
-Le Recall@8 et le MRR évaluent la **recherche documentaire** — la capacité à faire remonter la bonne page — et non l'exactitude globale des réponses.
+Le Recall@8 et le MRR jugent la **recherche documentaire** — faire remonter la bonne page — pas l'exactitude des réponses.
 
 | Indicateur | Résultat | Signification |
 | --- | --- | --- |
@@ -96,11 +96,11 @@ Le Recall@8 et le MRR évaluent la **recherche documentaire** — la capacité �
 | Tests d'interface | **19/19** | Les contrôles de l'interface et de la gestion des erreurs ont réussi. |
 | Validation après redémarrage | **15/15** | Tous les contrôles de la campagne publique après redémarrage ont réussi. |
 | Alignement des citations | **18/18** | Les références présentes dans les réponses correspondent aux pages affichées comme sources. |
-| Temps de réponse | **1,68 s** (dernière mesure versionnée) | Durée d'une génération publique réelle, relevée sur la démonstration en ligne, et non une moyenne. |
+| Temps de réponse | **1,68 s** (dernière mesure versionnée) | Durée réelle d'une génération publique, et non une moyenne. |
 
-Nature des mesures (artefacts `evaluation/metrics/`) : Recall@8, MRR, robustesse et tests d'interface viennent de **tests locaux**, avec fournisseur simulé pour les défaillances injectées ; validation après redémarrage, alignement des citations et temps de réponse sont **relevés sur la démonstration publique**.
+Nature des mesures (artefacts `evaluation/metrics/`) : Recall@8, MRR, robustesse et tests d'interface sont des **tests locaux** (fournisseur simulé pour les pannes injectées) ; validation après redémarrage, alignement des citations et temps de réponse sont **relevés en public**.
 
-Le réglage de la recherche hybride a été optimisé sur ces 15 questions. Les résultats décrivent donc les performances sur ce jeu d'évaluation et ne constituent pas une mesure indépendante de la capacité à répondre à de nouvelles questions. L'alignement des citations confirme que les pages citées figurent parmi les sources affichées ; il ne prouve pas l'exactitude factuelle de chaque affirmation.
+Le réglage de la recherche hybride a été optimisé sur ces 15 questions. Les résultats décrivent donc les performances sur ce jeu d'évaluation et ne constituent pas une mesure indépendante de la capacité à répondre à de nouvelles questions. L'alignement des citations confirme que les pages citées sont affichées comme sources, sans prouver l'exactitude factuelle de chaque affirmation.
 
 ## 🚀 Installation locale
 
@@ -122,11 +122,11 @@ Sous Windows PowerShell, remplacez `export` par `$env:GROQ_API_KEY="…"`.
 
 ## ⚠️ Limites
 
-* **Quotas gratuits** : 100 requêtes et 200 000 tokens par modèle et par jour, en fenêtres glissantes partagées avec tout autre usage de la clé. Capacité estimée à **environ 30 à 45 questions par jour**, selon la consommation des différents agents — le modèle léger reste le goulot.
-* **Démarrage à froid** : après une période d'inactivité, le premier visiteur peut devoir patienter. Un **redémarrage complet** mesuré a rendu le pipeline opérationnel en **~130 s**, la première question posée ensuite ayant répondu en **16,2 s** contre 1,2 à 1,7 s pour les suivantes. Une simple **reprise après veille** n'a pas été chronométrée séparément, et le délai que la plateforme laisse avant d'enclencher cette reprise n'est pas mesuré.
-* **Dépendances externes** : la disponibilité dépend du maintien des offres gratuites de Groq et Hugging Face, et la surveillance GitHub Actions se désactive après 60 jours sans activité. **Aucune disponibilité permanente n'est garantie.**
-* **Recherche documentaire** : un seul PDF, rédigé en français ; certaines questions en anglais restent plus difficiles à traiter et l'une d'elles demeure hors du top-8.
-* **Évaluations complémentaires** : comparaison approfondie des deux modèles, validation complète des décisions du routeur et du suivi conversationnel public restent à réaliser.
+* **Quotas gratuits** : 100 requêtes et 200 000 tokens par modèle et par jour, en fenêtres glissantes partagées avec les autres usages de la clé. Capacité estimée à **environ 30 à 45 questions par jour**, le modèle léger restant le goulot.
+* **Démarrage à froid** : après inactivité, le premier visiteur peut patienter. Un **redémarrage complet** mesuré a rendu le pipeline opérationnel en **~130 s**, la première question suivant ayant répondu en **16,2 s** contre 1,2 à 1,7 s ensuite. Une **reprise après veille** seule n'a pas été chronométrée, ni le délai laissé avant son enclenchement.
+* **Dépendances externes** : maintien des offres gratuites de Groq et Hugging Face, et surveillance GitHub Actions qui se désactive après 60 jours sans activité. **Aucune disponibilité permanente n'est garantie.**
+* **Recherche documentaire** : un seul PDF, rédigé en français ; certaines questions en anglais restent plus difficiles et l'une d'elles demeure hors du top-8.
+* **Évaluations complémentaires** : comparaison approfondie des deux modèles, validation complète du routeur et du suivi conversationnel public restent à réaliser.
 
 ## 👨‍💻 Auteur
 

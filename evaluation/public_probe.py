@@ -275,7 +275,10 @@ def main():
         "banniere recalculee au clic de langue": "ready, payload = probe_ready()" in src,
         "causes fournisseur traduites (FR/EN)": "Demo unavailable" in src and "Démonstration indisponible" in src,
         "verrou d'envoi pilote par la sonde": "interactive=ready" in src,
-        "sidebar fidele a l'implantation": "index manque, est corrompu ou périmé" in src,
+        # La reconstruction d'index se verifie par son comportement (harness.py: origin=rebuilt,
+        # points>0) et par le voyant rendu (cf. plus bas), jamais par une phrase de l'interface :
+        # le texte de la colonne laterale est librement reecrivable sans changer le pipeline.
+        "voyant branche sur le nombre reel de passages indexes": 'payload.get("points", 0) > 0' in src,
         "heure de reprise seulement si annoncee": "resumes" in src and "provider_resumes_at" in src,
     }
     record("la Space sert bien le code corrige (contenu de la revision)",

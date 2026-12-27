@@ -103,13 +103,13 @@ TEXTS = {
 
 **Ce que démontre cette démo :**
 
-* **RAG hybride** : recherche documentaire par sens et mots-clés avec Qdrant embarqué.
-* **LangGraph** : coordination des agents de recherche, sélection, génération et évaluation.
-* **Groq** : modèles GPT-OSS avec secours automatique.
-* **Réponses sourcées** : citations paginées et recherche web alternative identifiée.
-* **LLM-as-judge** : estimation de la qualité des réponses.
-* **FastAPI, Gradio et Langfuse** : API, interface et suivi technique.
-* **Déploiement autonome et gratuit** : reconstruction automatique quand l'index manque, est corrompu ou périmé, et gestion des quotas.
+- **RAG hybride** : recherche par sens et mots-clés.
+- **LangGraph** : orchestration multi-agents.
+- **Qdrant embarqué** : index reconstruit automatiquement.
+- **Groq** : génération avec modèle de secours.
+- **LLM-as-judge** : évaluation des réponses.
+- **FastAPI, Gradio, Langfuse** : API, interface et suivi technique.
+- **Réponses sourcées et déploiement autonome.**
 """,
         "examples": [
             "Quel est le délai de première réponse pour le support Business Critical ?",
@@ -174,13 +174,13 @@ TEXTS = {
 
 **What this demo showcases:**
 
-- **Hybrid RAG**: semantic and keyword search with embedded Qdrant.
-- **LangGraph**: coordination of retrieval, routing, generation and evaluation agents.
-- **Groq**: GPT-OSS models with automatic fallback.
-- **Sourced answers**: page citations and clearly identified web fallback.
-- **LLM-as-judge**: AI-based response quality assessment.
-- **FastAPI, Gradio and Langfuse**: API, interface and monitoring.
-- **Autonomous, free deployment**: automatic index recovery and quota management.
+- **Hybrid RAG**: semantic and keyword search.
+- **LangGraph**: multi-agent orchestration.
+- **Embedded Qdrant**: automatic index recovery.
+- **Groq**: generation with model fallback.
+- **LLM-as-judge**: response evaluation.
+- **FastAPI, Gradio, Langfuse**: API, interface and monitoring.
+- **Sourced answers and autonomous deployment.**
 """,
         "examples": [
             "What is the first response time for Business Critical support?",
