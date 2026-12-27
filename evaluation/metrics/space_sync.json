@@ -1,33 +1,40 @@
 {
  "mesure": "identite de la Space avec main cote GitHub, prouvee blob par blob depuis l'API publique du Hub — aucun token, aucun appel fournisseur",
- "utc": "2026-12-27T00:13:51Z",
- "github_main": "85c55d4a84c1e62d5d3e5acebcce61239d996d27",
- "space_revision_servie": "b58d9b57232bbc8ea4057c4cd7fb68134026f47f",
+ "utc": "2026-12-27T00:38:09Z",
+ "github_main": "d41b0698c1b0b953e6a5f8e8b3ce9a5c08e27104",
+ "space_revision_servie": "40a54e4efb61f14742b23384bb2327f9ef0bb8c8",
  "space_stage": "RUNNING",
  "deploiement_mesure": {
-  "attente_stage_running_et_sha_s": 217.9,
-  "poussee_utc": "2026-12-27T00:07:12Z",
+  "attente_stage_running_et_sha_s": 119.8,
+  "poussee_utc": "2026-12-27T00:33:54Z",
   "horodatages_du_hub": {
    "demarrage_conteneur": {
-    "horodatage": "2026-12-27T00:07:21Z",
-    "ligne": "===== Application Startup at 2026-12-27 00:07:21 =====",
-    "secondes_apres_la_poussee": 9
+    "horodatage": "2026-12-27T00:34:01Z",
+    "ligne": "===== Application Startup at 2026-12-27 00:34:01 =====",
+    "secondes_apres_la_poussee": 7
    },
    "pipeline_operationnel": {
-    "horodatage": "2026-12-27T00:08:47.912Z",
+    "horodatage": "2026-12-27T00:35:07.896Z",
     "ligne": "[boot] pipeline operationnel en 0.0s : {'pipeline_ready': True, 'boot_error': None, 'provider_error': None, 'provider_kind': None, 'provider_resumes_at': None, ",
-    "secondes_apres_la_poussee": 95
+    "secondes_apres_la_poussee": 73
    },
    "serveur_http": {
-    "horodatage": "2026-12-27T00:08:47.703Z",
+    "horodatage": "2026-12-27T00:35:07.434Z",
     "ligne": "[backend] INFO:     Application startup complete.",
-    "secondes_apres_la_poussee": 95
+    "secondes_apres_la_poussee": 73
    }
   },
-  "voyant_nominal_reconnu_a_s": 217.1,
-  "incident_local": "une premiere serie de sondes a echoue a 00:07:27Z en getaddrinfo (panne DNS transitoire du poste) alors que nslookup resolvait ; cinq releves suivants du meme endpoint sont a 200. Aucun contournement n'a ete tente.",
+  "voyant_nominal_reconnu_a_s": 118.9,
+  "incident_local": "deux incidents reseaux locaux pendant la cloture, consignes sans etre contourne : a 00:07:27Z une serie de sondes a echoue en getaddrinfo alors que nslookup resolvait ; a 00:28:10Z un git push a echoue en connexion refusee, rejoue une fois 27 s plus tard et passe. Rien n'a ete force ni contourne, et le minuteur consigne reste ancre sur l'achevement du push reussi.",
   "sondes": [
-   " 215.1s stage=RUNNING sha=b58d9b5"
+   "   7.5s stage=RUNNING_APP_STARTING sha=544d0ac",
+   "  17.8s stage=RUNNING_APP_STARTING sha=544d0ac",
+   "  28.1s stage=RUNNING_APP_STARTING sha=544d0ac",
+   "  38.3s stage=RUNNING_APP_STARTING sha=544d0ac",
+   "  48.7s stage=RUNNING_APP_STARTING sha=544d0ac",
+   "  59.0s stage=RUNNING_APP_STARTING sha=544d0ac",
+   "  69.2s stage=RUNNING_APP_STARTING sha=544d0ac",
+   " 116.1s stage=RUNNING sha=40a54e4"
   ],
   "page_publique_http": 200,
   "revision_lisible_http": 200,

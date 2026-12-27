@@ -70,7 +70,7 @@
   "statut": "mesure_locale"
  },
  "production": {
-  "revision_servie": "544d0ac260974a9e209663a3f4229a625d2122bc",
+  "revision_servie": "40a54e4efb61f14742b23384bb2327f9ef0bb8c8",
   "stage": "RUNNING",
   "declare_dans_cardData": [
    "BAAI/bge-small-en-v1.5 1_Pooling/config.json,config.json,config_sentence_transformers.json,model.safetensors,modules.json,sentence_bert_config.json,special_tokens_map.json,tokenizer.json,tokenizer_config.json,vocab.txt 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
@@ -78,10 +78,10 @@
   "statut": "mesure_production",
   "disponible": true,
   "ordre_des_horodatages": "croissant",
-  "dernier_demarrage_repere": "===== Application Startup at 2026-12-27 00:28:47 =====",
+  "dernier_demarrage_repere": "===== Application Startup at 2026-12-27 00:34:01 =====",
   "fenetre": [
-   "2026-12-27T00:28:47Z",
-   "2026-12-27T00:30:22.209Z"
+   "2026-12-27T00:34:01Z",
+   "2026-12-27T00:35:54.727Z"
   ],
   "lignes_depuis_ce_demarrage": 83,
   "poids_128_MiB_retires_du_reseau": true,
@@ -90,8 +90,8 @@
    "README.md",
    "weights"
   ],
-  "duree_prepare_vector_store_ms": "8013.1",
-  "duree_pipeline_s": "8.3",
+  "duree_prepare_vector_store_ms": "7183.3",
+  "duree_pipeline_s": "7.5",
   "passages_indexes": "69",
   "tracebacks_ignores": 2,
   "revision_servie_porte_le_preload": true,
@@ -143,20 +143,30 @@
    "points": "69",
    "ligne_model_safetensors": false,
    "chargement_local_des_poids": true,
-   "source": "git show HEAD:evaluation/metrics/embed_preload.json"
+   "source": "git show c0a5f76:evaluation/metrics/embed_preload.json"
   },
   {
    "démarrage": "2026-12-27 00:28:47",
    "revision_servie": "544d0ac260974a9e209663a3f4229a625d2122bc",
-   "origine": "reconstruction de la revision de cloture (README + artefacts)",
+   "origine": "reconstruction portant la synchronisation prouvée",
    "prepare_vector_store_ms": "8013.1",
-   "duree_pipeline_s": "8.3",
+   "points": "69",
+   "ligne_model_safetensors": false,
+   "chargement_local_des_poids": true,
+   "source": "git show HEAD:evaluation/metrics/embed_preload.json"
+  },
+  {
+   "démarrage": "2026-12-27 00:34:01",
+   "revision_servie": "40a54e4efb61f14742b23384bb2327f9ef0bb8c8",
+   "origine": "reconstruction de la revision de cloture (README + artefacts)",
+   "prepare_vector_store_ms": "7183.3",
+   "duree_pipeline_s": "7.5",
    "points": "69",
    "ligne_model_safetensors": false,
    "chargement_local_des_poids": true,
    "fenetre": [
-    "2026-12-27T00:28:47Z",
-    "2026-12-27T00:30:22.209Z"
+    "2026-12-27T00:34:01Z",
+    "2026-12-27T00:35:54.727Z"
    ],
    "tracebacks": 2,
    "source": "evaluation/metrics/embed_preload.json, bloc production (relevu courant)"
