@@ -1,6 +1,6 @@
 {
  "mesure": "dix-huit situations de reprise et sept dependances exclues, chacune rattachee a l'artefact qui la prouve — ancre verifiee dans le fichier, pas recitee de memoire ; 0 appel fournisseur",
- "utc": "2026-12-27T00:27:37Z",
+ "utc": "2026-12-27T00:33:23Z",
  "statuts": {
   "mesure_production": "observe sur l'espace public en service",
   "mesure_locale": "uvicorn reel sur le poste, aucun bouchon metier",

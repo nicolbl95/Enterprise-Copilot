@@ -70,7 +70,7 @@
   "statut": "mesure_locale"
  },
  "production": {
-  "revision_servie": "b58d9b57232bbc8ea4057c4cd7fb68134026f47f",
+  "revision_servie": "544d0ac260974a9e209663a3f4229a625d2122bc",
   "stage": "RUNNING",
   "declare_dans_cardData": [
    "BAAI/bge-small-en-v1.5 1_Pooling/config.json,config.json,config_sentence_transformers.json,model.safetensors,modules.json,sentence_bert_config.json,special_tokens_map.json,tokenizer.json,tokenizer_config.json,vocab.txt 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
@@ -78,10 +78,10 @@
   "statut": "mesure_production",
   "disponible": true,
   "ordre_des_horodatages": "croissant",
-  "dernier_demarrage_repere": "===== Application Startup at 2026-12-27 00:07:21 =====",
+  "dernier_demarrage_repere": "===== Application Startup at 2026-12-27 00:28:47 =====",
   "fenetre": [
-   "2026-12-27T00:07:21Z",
-   "2026-12-27T00:10:51.036Z"
+   "2026-12-27T00:28:47Z",
+   "2026-12-27T00:30:22.209Z"
   ],
   "lignes_depuis_ce_demarrage": 83,
   "poids_128_MiB_retires_du_reseau": true,
@@ -90,8 +90,8 @@
    "README.md",
    "weights"
   ],
-  "duree_prepare_vector_store_ms": "11413.3",
-  "duree_pipeline_s": "11.8",
+  "duree_prepare_vector_store_ms": "8013.1",
+  "duree_pipeline_s": "8.3",
   "passages_indexes": "69",
   "tracebacks_ignores": 2,
   "revision_servie_porte_le_preload": true,
@@ -138,15 +138,25 @@
   {
    "démarrage": "2026-12-27 00:07:21",
    "revision_servie": "b58d9b57232bbc8ea4057c4cd7fb68134026f47f",
-   "origine": "reconstruction de la revision de cloture (README + artefacts)",
+   "origine": "reconstruction portant le verdict de cloture",
    "prepare_vector_store_ms": "11413.3",
-   "duree_pipeline_s": "11.8",
+   "points": "69",
+   "ligne_model_safetensors": false,
+   "chargement_local_des_poids": true,
+   "source": "git show HEAD:evaluation/metrics/embed_preload.json"
+  },
+  {
+   "démarrage": "2026-12-27 00:28:47",
+   "revision_servie": "544d0ac260974a9e209663a3f4229a625d2122bc",
+   "origine": "reconstruction de la revision de cloture (README + artefacts)",
+   "prepare_vector_store_ms": "8013.1",
+   "duree_pipeline_s": "8.3",
    "points": "69",
    "ligne_model_safetensors": false,
    "chargement_local_des_poids": true,
    "fenetre": [
-    "2026-12-27T00:07:21Z",
-    "2026-12-27T00:10:51.036Z"
+    "2026-12-27T00:28:47Z",
+    "2026-12-27T00:30:22.209Z"
    ],
    "tracebacks": 2,
    "source": "evaluation/metrics/embed_preload.json, bloc production (relevu courant)"
