@@ -1,21 +1,33 @@
 {
  "mesure": "identite de la Space avec main cote GitHub, prouvee blob par blob depuis l'API publique du Hub — aucun token, aucun appel fournisseur",
- "utc": "2026-12-26T15:43:54Z",
- "github_main": "d49ff0e0272837a458b6b29752190a4176c1b10a",
- "space_revision_servie": "ac7999dfd2ec10d06c1c792e2451cf3a77e755f7",
+ "utc": "2026-12-27T00:13:51Z",
+ "github_main": "85c55d4a84c1e62d5d3e5acebcce61239d996d27",
+ "space_revision_servie": "b58d9b57232bbc8ea4057c4cd7fb68134026f47f",
  "space_stage": "RUNNING",
  "deploiement_mesure": {
-  "attente_stage_running_et_sha_s": 84.1,
+  "attente_stage_running_et_sha_s": 217.9,
+  "poussee_utc": "2026-12-27T00:07:12Z",
+  "horodatages_du_hub": {
+   "demarrage_conteneur": {
+    "horodatage": "2026-12-27T00:07:21Z",
+    "ligne": "===== Application Startup at 2026-12-27 00:07:21 =====",
+    "secondes_apres_la_poussee": 9
+   },
+   "pipeline_operationnel": {
+    "horodatage": "2026-12-27T00:08:47.912Z",
+    "ligne": "[boot] pipeline operationnel en 0.0s : {'pipeline_ready': True, 'boot_error': None, 'provider_error': None, 'provider_kind': None, 'provider_resumes_at': None, ",
+    "secondes_apres_la_poussee": 95
+   },
+   "serveur_http": {
+    "horodatage": "2026-12-27T00:08:47.703Z",
+    "ligne": "[backend] INFO:     Application startup complete.",
+    "secondes_apres_la_poussee": 95
+   }
+  },
+  "voyant_nominal_reconnu_a_s": 217.1,
+  "incident_local": "une premiere serie de sondes a echoue a 00:07:27Z en getaddrinfo (panne DNS transitoire du poste) alors que nslookup resolvait ; cinq releves suivants du meme endpoint sont a 200. Aucun contournement n'a ete tente.",
   "sondes": [
-   "   0.2s stage=RUNNING_APP_STARTING sha=7c77bff",
-   "  10.4s stage=RUNNING_APP_STARTING sha=7c77bff",
-   "  20.6s stage=RUNNING_APP_STARTING sha=7c77bff",
-   "  30.8s stage=RUNNING_APP_STARTING sha=7c77bff",
-   "  41.0s stage=RUNNING_APP_STARTING sha=7c77bff",
-   "  51.3s stage=RUNNING_APP_STARTING sha=7c77bff",
-   "  61.4s stage=RUNNING_APP_STARTING sha=7c77bff",
-   "  71.6s stage=RUNNING_APP_STARTING sha=7c77bff",
-   "  81.8s stage=RUNNING sha=ac7999d"
+   " 215.1s stage=RUNNING sha=b58d9b5"
   ],
   "page_publique_http": 200,
   "revision_lisible_http": 200,

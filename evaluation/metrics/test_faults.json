@@ -1,7 +1,7 @@
 {
   "provenance": {
-    "git_sha": "74637f3",
-    "utc": "2026-12-27T00:03:13Z",
+    "git_sha": "85c55d4",
+    "utc": "2026-12-27T00:26:55Z",
     "python": "3.14.6",
     "phases_rejouees_cette_execution": [
       "in-process",
@@ -15,28 +15,28 @@
     {
       "test": "index absent -> reconstruction automatique",
       "pass": true,
-      "detail": "origin=rebuilt points=69 48.4s",
+      "detail": "origin=rebuilt points=69 40.5s",
       "kind": "in-process",
       "provider": "bouchon local (transport reel, texte non genere par Groq)"
     },
     {
       "test": "index corrompu -> reconstruction automatique",
       "pass": true,
-      "detail": "origin=rebuilt points=69 9.4s",
+      "detail": "origin=rebuilt points=69 11.8s",
       "kind": "in-process",
       "provider": "bouchon local (transport reel, texte non genere par Groq)"
     },
     {
       "test": "index incompatible (dimension/version) -> reconstruction",
       "pass": true,
-      "detail": "origin=rebuilt points=69 26.3s",
+      "detail": "origin=rebuilt points=69 9.1s",
       "kind": "in-process",
       "provider": "bouchon local (transport reel, texte non genere par Groq)"
     },
     {
       "test": "Qdrant Cloud mort -> repli embarque + recherche fonctionnelle",
       "pass": true,
-      "detail": "backend=qdrant_embedded en 17.6s",
+      "detail": "backend=qdrant_embedded en 16.1s",
       "kind": "in-process",
       "provider": "bouchon local (transport reel, texte non genere par Groq)"
     },
@@ -274,14 +274,14 @@
     {
       "test": "clé Groq invalide -> le log de boot nomme l'étape et le service en échec",
       "pass": true,
-      "detail": "['2026-12-26 18:01:16,425 | ERROR   | [boot-5b84902d] pipeline NON operationnel: LLMError: groq authentification : authentication_error invalid API key']",
+      "detail": "['2026-12-26 18:23:55,695 | ERROR   | [boot-4077fe40] pipeline NON operationnel: LLMError: groq authentification : authentication_error invalid API key']",
       "kind": "serveur",
       "provider": "bouchon local (transport HTTP reel, texte non genere par Groq)"
     },
     {
       "test": "quota du jour coté fournisseur -> 503 avec heure de reprise annoncée, puis refus AVANT appel (le 2e visiteur ne consomme plus de quota)",
       "pass": true,
-      "detail": "actifs=True appels=2->2 kind=quota_day resumes_at=2026-12-27T11:41:56Z echoues=[] body={\"detail\": \"🛑 Le générateur de réponses est hors service : le quota gratuit quotidien du fournisseur d'IA est épuisé (reprise annoncee vers 11:41 UTC). Réessayez plus tard : réenvoyer la question main",
+      "detail": "actifs=True appels=2->2 kind=quota_day resumes_at=2026-12-27T12:05:13Z echoues=[] body={\"detail\": \"🛑 Le générateur de réponses est hors service : le quota gratuit quotidien du fournisseur d'IA est épuisé (reprise annoncee vers 12:05 UTC). Réessayez plus tard : réenvoyer la question main",
       "kind": "serveur",
       "provider": "bouchon local (transport HTTP reel, texte non genere par Groq)"
     },

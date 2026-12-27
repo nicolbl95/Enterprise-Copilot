@@ -70,7 +70,7 @@
   "statut": "mesure_locale"
  },
  "production": {
-  "revision_servie": "63f5f1f87738cdb195821e952679e80cc4e9317d",
+  "revision_servie": "b58d9b57232bbc8ea4057c4cd7fb68134026f47f",
   "stage": "RUNNING",
   "declare_dans_cardData": [
    "BAAI/bge-small-en-v1.5 1_Pooling/config.json,config.json,config_sentence_transformers.json,model.safetensors,modules.json,sentence_bert_config.json,special_tokens_map.json,tokenizer.json,tokenizer_config.json,vocab.txt 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
@@ -78,20 +78,20 @@
   "statut": "mesure_production",
   "disponible": true,
   "ordre_des_horodatages": "croissant",
-  "dernier_demarrage_repere": "===== Application Startup at 2026-12-26 20:41:35 =====",
+  "dernier_demarrage_repere": "===== Application Startup at 2026-12-27 00:07:21 =====",
   "fenetre": [
-   "2026-12-26T20:41:35Z",
-   "2026-12-26T20:42:58.322Z"
+   "2026-12-27T00:07:21Z",
+   "2026-12-27T00:10:51.036Z"
   ],
-  "lignes_depuis_ce_demarrage": 80,
+  "lignes_depuis_ce_demarrage": 83,
   "poids_128_MiB_retires_du_reseau": true,
   "chargement_local_des_poids": true,
   "fichiers_avec_barre_de_progression": [
    "README.md",
    "weights"
   ],
-  "duree_prepare_vector_store_ms": "11566.2",
-  "duree_pipeline_s": "11.9",
+  "duree_prepare_vector_store_ms": "11413.3",
+  "duree_pipeline_s": "11.8",
   "passages_indexes": "69",
   "tracebacks_ignores": 2,
   "revision_servie_porte_le_preload": true,
@@ -103,5 +103,54 @@
   "pourquoi": "le chargement sans reseau est prouve avec les seuls fichiers declares, mais cache vide + HF_HUB_OFFLINE=1 echoue : on precharge sans imposer l'offline.",
   "dependance_residuelle": "resoudre la revision et verifier les etag requiert encore huggingface.co ; il ne reste que des requetes meta, plus les 128 MiB de poids seulement si le prechargement a echoue.",
   "poids_plus_descendus_au_reveil": true
- }
+ },
+ "historique_des_demarrages": [
+  {
+   "démarrage": "2026-12-26 20:07:47",
+   "revision_servie": "7bfc5dbf5c7e659ffbe4ff6f6577691a20878216",
+   "origine": "reconstruction d'image apres l'ajout de preload_from_hub",
+   "prepare_vector_store_ms": "15266.8",
+   "points": "69",
+   "ligne_model_safetensors": false,
+   "chargement_local_des_poids": true,
+   "source": "tmp/preload_run.log (journaux bruts du Hub)"
+  },
+  {
+   "démarrage": "2026-12-26 20:26:28",
+   "revision_servie": "7bfc5dbf5c7e659ffbe4ff6f6577691a20878216",
+   "origine": "redemarrage reel declenche par POST /api/spaces/.../restart",
+   "prepare_vector_store_ms": "13170.8",
+   "points": "69",
+   "ligne_model_safetensors": false,
+   "chargement_local_des_poids": null,
+   "source": "git show 517e403:evaluation/metrics/embed_preload.json"
+  },
+  {
+   "démarrage": "2026-12-26 20:41:35",
+   "revision_servie": "63f5f1f87738cdb195821e952679e80cc4e9317d",
+   "origine": "reconstruction de la revision clôturale",
+   "prepare_vector_store_ms": "11566.2",
+   "points": "69",
+   "ligne_model_safetensors": false,
+   "chargement_local_des_poids": true,
+   "source": "git show 74637f3:evaluation/metrics/embed_preload.json"
+  },
+  {
+   "démarrage": "2026-12-27 00:07:21",
+   "revision_servie": "b58d9b57232bbc8ea4057c4cd7fb68134026f47f",
+   "origine": "reconstruction de la revision de cloture (README + artefacts)",
+   "prepare_vector_store_ms": "11413.3",
+   "duree_pipeline_s": "11.8",
+   "points": "69",
+   "ligne_model_safetensors": false,
+   "chargement_local_des_poids": true,
+   "fenetre": [
+    "2026-12-27T00:07:21Z",
+    "2026-12-27T00:10:51.036Z"
+   ],
+   "tracebacks": 2,
+   "source": "evaluation/metrics/embed_preload.json, bloc production (relevu courant)"
+  }
+ ],
+ "correction_de_mesure": "le README de la revision 74637f3 citait « 11 514,8 ms » pour le premier demarrage : cette valeur ne se trouve dans aucun journal ni artefact et est retiree. Le premier demarrage documente vaut 15 266,8 ms, lu dans tmp/preload_run.log."
 }
