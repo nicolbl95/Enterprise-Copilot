@@ -32,192 +32,98 @@ short_description: RAG multi-agents bilingue sur documentation d'entreprise
 ![Groq gratuit](https://img.shields.io/badge/Groq-Free%20Tier-F55036?style=for-the-badge&logo=groq&logoColor=white)
 ![RAG bilingue](https://img.shields.io/badge/RAG-FR_%2F_EN-7B3FE4?style=for-the-badge&logoColor=white)
 
-> **Démo publique — sans compte et sans clé API côté visiteur :**
-> <https://huggingface.co/spaces/nicolbl95/enterprise-knowledge-copilot>
+> **Démo publique — sans compte et sans clé API côté visiteur :** <https://huggingface.co/spaces/nicolbl95/enterprise-knowledge-copilot>
 
-## 📖 Présentation
+## 📖 Le projet
 
-**Enterprise Knowledge Copilot** interroge une documentation d'entreprise avec une architecture
-**RAG multi-agents**. La démonstration joue l'assistant de connaissance interne de
-**NovaTech Industries** (entreprise fictive) à partir d'un manuel d'entreprise PDF de 28 pages.
+Un assistant qui répond aux questions sur une **documentation d'entreprise** en citant la page source : retrouver un fait dans un manuel de 28 pages sans le parcourir. Le corpus de démonstration est le PDF d'une entreprise fictive, NovaTech Industries.
 
-Chaque réponse est **sourcée par page** (`NovaTech.pdf — p. 23`), le **parcours des agents** est
-affiché, et une évaluation **LLM-as-judge** publie des scores de fidélité, pertinence et
-complétude. L'interface est **bilingue FR / EN** : la langue choisie s'impose à la réponse, même si
-le document source est en français.
+Le principe est le **RAG** (*retrieval-augmented generation*) : on recherche d'abord dans les documents, puis on génère à partir de leur contenu. Ouvrez le lien et posez une question, en français ou en anglais : la réponse arrive avec sa page. Coût d'exploitation **0 €**, hébergement et modèles sur paliers gratuits.
 
-Coût d'exploitation **0 €** : Space Hugging Face `cpu-basic` gratuite, générateur sur l'offre
-gratuite de Groq, aucun service vectoriel externe, aucune carte bancaire, aucun renouvellement
-manuel.
+## ✨ Fonctionnalités différenciantes
 
-## ✨ Fonctionnalités
+* **Architecture multi-agents** — des agents spécialisés collaborent : rechercher, trier, générer, évaluer.
+* **Recherche hybride** — un même classement combine similarité de sens et mots-clés.
+* **Citations paginées** — la réponse nomme sa source (`NovaTech.pdf — p. 23`), sans citer les pages non lues.
+* **Bilingue FR / EN** — la langue choisie s'impose, même si le document est français.
+* **Suivi conversationnel** — l'historique appartient à chaque visiteur, sans mémoire partagée.
 
-| Fonction | Ce qui est réellement servi |
-| --- | --- |
-| RAG multi-agents | retrieval → filtrage de pertinence → génération → auto-évaluation, orchestration LangGraph |
-| Recherche hybride | score `(1−α)·cosine + α·BM25` sur le texte déjà indexé, α = 0,1 |
-| Routage intelligent | le routeur décide « contexte suffisant ? » : génération documentaire ou repli web étiqueté |
-| Citations documentaires | page du PDF citée en ligne **et** en pied de réponse, filtrée sur les pages réellement affirmées |
-| LLM-as-judge | trois scores par réponse, jamais bloquants : un juge en panne laisse passer la réponse |
-| Suivi conversationnel | historique conservé par session, visiteurs isolés, aucune mémoire partagée |
-| Interface bilingue | FR / EN commutable, réponses, bandeaux d'état et messages d'erreur traduits |
-| Démo publique | aucune authentification, aucune clé côté navigateur, limites de débit par adresse |
-
-## 🧠 Architecture
+## 🧠 Architecture technique
 
 ```text
 Navigateur
-   ↓  (aucune authentification)
-Gradio  interface/gradio_app.py            →  sert $PORT (7860)
-   ↓  HTTP interne, JSON
-FastAPI  api/routes/chat.py                →  127.0.0.1:8000 (processus fils)
+   ↓  aucune authentification
+Gradio — interface bilingue, verrouillée tant que le pipeline n'est pas prêt
+   ↓  HTTP interne
+FastAPI — backend, processus fils surveillé par app.py
    ↓
-LangGraph  core/graph.py → agents/orchestrator.py
+LangGraph — le graphe orchestre quatre étapes
+1. retrieve   Qdrant embarqué + embeddings BAAI/bge-small-en-v1.5
+2. grade      routeur openai/gpt-oss-20b : le contexte suffit-il ? → generate | web_search
+3. generate   openai/gpt-oss-120b, secours openai/gpt-oss-20b
+4. evaluate   LLM-as-judge openai/gpt-oss-20b — jamais bloquant
    ↓
-1. retrieve   Qdrant embarqué (en mémoire) + BAAI/bge-small-en-v1.5
-2. grade      routeur openai/gpt-oss-20b : le contexte suffit-il ?  → generate | web_search
-3. generate   openai/gpt-oss-120b, secours openai/gpt-oss-20b (contexte + historique + langue)
-4. evaluate   LLM-as-judge openai/gpt-oss-20b (jamais bloquant)
-   ↓
-Réponse + sources (page) + parcours agents + scores + tokens
+Réponse + page source + parcours des agents + scores
 ```
 
-**Stack :** Python · LangGraph · FastAPI · Gradio · Qdrant embarqué · Sentence Transformers ·
-Groq (`openai/gpt-oss-120b` / `openai/gpt-oss-20b`) · Langfuse (optionnel) · Hugging Face Spaces ·
-GitHub Actions.
+Un **embedding** est la représentation numérique d'un texte : deux passages de même sens ont des vecteurs proches. **Qdrant** héberge la **base vectorielle** qui les stocke. Le **routeur** (étape 2) juge les documents retrouvés suffisants ou non ; sinon, repli web étiqueté « non vérifié dans le PDF ». Le **LLM-as-judge** (étape 4) estime fidélité, pertinence, complétude — évaluation de modèle, pas mesure.
 
-## 🎯 Choix techniques différenciants
+## 🎯 Choix techniques et fiabilité
 
-| Choix | Pourquoi, et ce qui le prouve |
+| Choix | Ce qu'il apporte |
 | --- | --- |
-| **Fusion cosine + BM25** | le lexical est calculé sur le texte **déjà** stocké : aucun modèle ni service ajouté. Une question anglaise passe du rang 17 au rang 8, zéro question gagnée perdue, zéro bascule de routage sur les 32 questions de la grille (`evaluation/hybrid_ab.py`) |
-| **Index vectoriel pré-calculé + reconstruction auto** | index versionné de 315 Kio (69 passages, 384 dims) signé par schéma + chunker + modèle + `sha256` du PDF ; absent, tronqué ou incompatible → rebâti depuis le PDF. Rechargement 18,2 s, reconstruction 24,4 s — nécessaire, car le disque du Space est déclaré éphémère |
-| **Qdrant embarqué** | `QdrantClient(":memory:")` dans le processus : aucun service externe à payer, à surveiller ni à faire vivre. Qdrant Cloud forcé puis tué → la démo continue de répondre |
-| **Abstraction fournisseur** | HTTP brut, pas de SDK : `LLM_PROVIDER` et les rôles `generate`/`router`/`evaluate` sont des variables d'environnement, donc changer de modèle ne demande aucun redéploiement de code |
-| **Secours entre modèles Groq** | 120 b pour la génération, 20 b pour le routage, le juge et le secours de génération ; un 429 « tokens per day » recopié tel que reçu bascule le rôle sur l'autre modèle au lieu de faire échouer la réponse |
-| **Gestion des quotas et des défaillances** | budget applicatif sous le quota gratuit mesuré, délais et tentatives bornés, panne définitive classée comme telle → readiness abaissée, questions refusées **avant** appel payant, bandeau rouge nommant la cause dans la langue du visiteur |
-| **Préchargement du modèle d'embedding** | `preload_from_hub` sur les 10 fichiers réellement lus (128,18 Mio) à une revision épinglée : six démarrages consécutifs sans aucune descente de poids, `prepare.vector_store` descendu à 7,2 s |
-| **Autonomie du déploiement** | rien dans le chemin de génération ne dépend du poste du propriétaire, d'un orchestrateur local ni d'un cron : une requête anonyme réveille la Space et la sert |
-| **Pertinence décidée par un grader, pas par un seuil** | mesure sur 37 questions : top-1 médian 0,684 sur les questions couvertes contre 0,533 hors sujet — les bandes se recouvrent, donc **aucun seuil absolu** ne peut trancher sans faux refus. `SIMILARITY_FLOOR` reste un coupe-circuit anti-bruit et la décision appartient au routeur LLM |
+| **Fusion sens + mots-clés** (poids 0,1) | le vocabulaire exact d'un tableau — nom de certification, effectif — remonte même quand le sens reste vague ; calcul sur le texte déjà indexé, ni modèle ni service ajouté |
+| **Base vectorielle embarquée** | Qdrant tourne dans le processus : rien à payer ni à faire vivre ; un Qdrant distant injoignable ne casse pas la démo |
+| **Index pré-calculé, reconstruction auto** | versionné et signé (315 Kio, 69 passages) ; absent, tronqué ou périmé, il est rebâti depuis le PDF — le disque de la Space est éphémère |
+| **Deux modèles Groq avec secours** | 120 B pour rédiger, 20 B pour router, juger et remplacer ; modèle plafonné ou retiré → le rôle bascule au lieu d'échouer. HTTP brut : fournisseur interchangeable |
+| **Pannes et quotas nommés** | tentatives bornées, budget sous le quota, débit refusé traité comme provisoire ; panne définitive → questions coupées **avant** appel payant, cause traduite |
+| **Déploiement autonome** | ni poste ni ordonnanceur dans la chaîne de réponse : une requête anonyme réveille la Space et la sert ; un workflow hebdomadaire la sonde sans token |
 
 ## 📊 Résultats
 
-| Indicateur | Valeur | Nature | Artefact |
-| --- | --- | --- | --- |
-| Recall@8 (jeu HELDOUT, 15 questions) | **0,933** (14/15) — 0,867 en cosine seule | mesuré | `retrieval_quality.json` |
-| MRR | **0,722** — 0,549 en cosine seule | mesuré | `retrieval_quality.json` |
-| Rappel FR / EN | FR **1,000** (MRR 0,837) · EN 0,833 (MRR 0,549) | mesuré | `retrieval_quality.json` |
-| Robustesse (injection de pannes) | **44/44** | mixte : transport HTTP, processus, système de fichiers et classification réels, texte produit par un bouchon local | `test_faults.json` |
-| Interface (vrais backend + frontend) | **19/19** | mesuré, panne 402 rejouée sans appel payant | `ui_gate.json` |
-| Validation publique anonyme après redémarrage réel | **15/15** | mesuré en production, six réponses réellement générées | `public_validation_redemarre_9070ac5.json` |
-| Alignement des citations | **18/18** (3 campagnes × 6 réponses publiques) | mesuré, re-jeu hors ligne des réponses conservées | `oracle_recheck.json` |
-| Génération publique anonyme de non-régression | **1,78 s**, 2 079 caractères, `p. 23` et `p. 27` citées, juge inclus, 0 trace interne | mesuré en production | `public_provider_cause.json` |
-| Latence du retrieval | médiane **31,9 ms** (top-8, encodage inclus) ; surcoût du classement fusionné **2,72 ms** | mesuré | `retrieval_quality.json`, `hybrid_ab.json` |
-| Capacité quotidienne | **~45 questions/jour** (30-40 avec retries) | **calculé** depuis les plafonds mesurés du palier gratuit, pas une garantie fournisseur | `groq_smoke.json` |
-| Démarrage | pipeline prêt **16,3 s**, interface **23,0 s** ; conteneur `RUNNING` à **129,8 s** après redémarrage réel | mesuré | `test_boot.json`, `restart_measured.json` |
-| Empreinte | pic RAM 658 MiB (grille) / 840 MiB (avec Gradio), index 315 Kio | mesuré | `test_backend_sim.json` |
+Recall@8 et MRR mesurent la **recherche documentaire** — faire remonter la bonne page — pas l'exactitude du chatbot.
 
-**Limites méthodologiques, dites telles quelles.** Le coefficient de fusion α = 0,1 a été choisi en
-comparant le rappel du jeu HELDOUT lui-même : pour ce seul réglage, HELDOUT n'est plus un ensemble
-totalement indépendant et 0,933 est un optimum vis-à-vis de ce jeu, non une estimation sans biais.
-Le jeu TUNED (6 questions de réglage) sert de témoin — son MRR est **inférieur** à celui de HELDOUT,
-donc les réglages ne suivent pas les questions d'exemple. Les scores LLM-as-judge sont des
-**estimations de modèle**, pas des mesures objectives : une réponse factuellement juste a déjà reçu
-fidélité 0,2. Les chiffres 44/44 et 19/19 sont obtenus fournisseur **bouchonné** — les cotes
-fournisseur réelles sont validées séparément (`provider_gate.py`, 20/20 sur deux pannes réelles).
-Enfin, les mesures locales tournent sous Python 3.14.6 alors que le Space vise 3.11 ; les mêmes
-suites sont rejouées contre la Space servie pour compenser cet écart.
+| Indicateur | Résultat | Signification | Nature |
+| --- | --- | --- | --- |
+| Recall@8 | **93,3 %** (14/15) | la page attendue figure parmi les huit premiers résultats | mesuré hors ligne, 15 questions de réserve |
+| MRR | **0,722** | rang du premier résultat pertinent, ramené entre 0 et 1 | mesuré, même jeu |
+| Tests de robustesse | **44/44** | chaque défaillance injectée est traversée sans régression | mesuré en local, pannes injectées |
+| Contrôles d'interface | **19/19** | bandeaux traduits, causes distinctes, verrou d'envoi | mesuré en local, backend réel |
+| Validation après redémarrage | **15/15** | un visiteur anonyme passe tous les contrôles sur la Space redémarrée | mesuré en production |
+| Alignement des citations | **18/18** | les pages citées correspondent aux sources affichées | mesuré, 18 réponses publiques |
+| Temps de réponse | **1,68 s** | une génération publique ponctuelle — pas une moyenne | mesuré en production |
+
+**Réglage déclaré.** Le poids de la fusion a été réglé sur ce jeu : 93,3 % y est un optimum, pas une estimation sans biais. Les scores du juge restent faillibles.
 
 ## 🚀 Installation locale
 
 ```bash
 git clone https://github.com/nicolbl95/Enterprise-Copilot && cd Enterprise-Copilot
-python -m venv .venv && source .venv/bin/activate      # Windows : .venv\Scripts\activate
 pip install -r requirements.txt
-export GROQ_API_KEY=…                                      # seul secret requis (palier gratuit)
-python app.py                                         # backend fils + attente /ready + Gradio
+export GROQ_API_KEY=…            # seul secret requis (palier gratuit)
+python app.py
 ```
-
-Aucune variable n'est obligatoire pour démarrer sauf la clé du fournisseur retenu.
 
 | Variable | Défaut | Rôle |
 | --- | --- | --- |
-| `LLM_PROVIDER` | `groq` | fournisseur de toute la chaîne (génération, routage, évaluation) |
-| `GROQ_API_KEY` | — | **seul secret requis** en configuration par défaut |
-| `GROQ_GENERATION_MODEL` / `GROQ_FALLBACK_MODEL` | `openai/gpt-oss-120b` / `openai/gpt-oss-20b` | modèle primaire et secours gratuit |
-| `GROQ_ROUTER_MODEL` / `GROQ_JUDGE_MODEL` | secours gratuit | modèle visé par le routeur / le juge avant bascule |
-| `ENABLE_PAID_FALLBACK` | `false` | à `true` seulement Anthropic peut servir de secours — jamais en fonctionnement normal |
-| `LLM_READ_TIMEOUT` / `LLM_CONNECT_TIMEOUT` / `LLM_MAX_ATTEMPTS` | `90` / `10` / `2` | délais et tentatives HTTP bornés |
-| `LLM_DAILY_REQUEST_LIMIT` / `LLM_DAILY_TOKEN_LIMIT` | `92` / `180000` | budget applicatif, sous le quota gratuit mesuré |
-| `VECTOR_INDEX_PATH` / `KNOWLEDGE_SOURCE_DIR` | `knowledge/novatech_index.json` / `interface/assets` | index versionné, dossier des PDF sources |
-| `CHUNK_SIZE` / `CHUNK_OVERLAP` | `110` / `20` | découpage — invalident l'index si modifiés |
-| `RETRIEVAL_TOP_K` / `SIMILARITY_FLOOR` | `8` / `0.20` | retrieval ; le plancher est un anti-bruit, pas un juge |
-| `MAX_CONCURRENT_RUNS` / `RATE_LIMIT_REQUESTS` / `RATE_LIMIT_WINDOW_S` | `3` / `12` / `60` | concurrence et budget par visiteur |
-| `QDRANT_URL` / `QDRANT_PREFER_CLOUD` | — / `false` | Qdrant distant **optionnel**, avec repli embarqué si injoignable |
-| `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` | — | télémétrie **optionnelle**, jamais bloquante |
-| `BOOT_DEADLINE_S` | `420` | délai maximal de démarrage avant échec annoncé |
+| `GROQ_API_KEY` | — | accès du fournisseur utilisé par toute la chaîne |
+| `GROQ_GENERATION_MODEL` / `GROQ_FALLBACK_MODEL` | `openai/gpt-oss-120b` / `openai/gpt-oss-20b` | modèle primaire et modèle de secours |
+| `LLM_DAILY_REQUEST_LIMIT` / `LLM_DAILY_TOKEN_LIMIT` | `92` / `180000` | budget applicatif, sous le quota du fournisseur |
+| `MAX_CONCURRENT_RUNS` / `RATE_LIMIT_REQUESTS` | `3` / `12` | questions simultanées et budget par visiteur |
 
-## ☁️ Déploiement et résilience
-
-* **Hébergement gratuit** : `sdk: gradio` 6.19.0 sur Hugging Face Spaces, `cpu-basic`
-  (2 vCPU / 16 Go / 50 Go **non persistants**), un seul réplica. Pas de `Dockerfile` — le builder
-  géré l'ignore ; c'est parce que le disque est éphémère que l'index est versionné dans le dépôt.
-* **Préchargement à l'image** : les poids d'embedding (128,18 Mio, revision épinglée) sont écrits au
-  build, donc le démarrage ne dépend plus d'une descente réseau. `HF_HUB_OFFLINE` reste
-  volontairement désactivé : un préchargement raté redevient un téléchargement, jamais un
-  démarrage impossible.
-* **Redémarrage après veille** : une requête HTTP anonyme relance le conteneur et le sert, sans
-  session ni geste du propriétaire. Les durées de démarrage ci-dessus sont mesurées ; le délai
-  *d'enclenchement* après 48 h sans trafic, décidé par la plateforme, n'est **pas mesuré**.
-* **Indépendance du poste** : le chemin de génération ne consulte ni le poste du propriétaire, ni un
-  ordonnanceur local, ni GitHub Actions — la démonstration répondait seule à un visiteur anonyme,
-  automatisation locale désactivée.
-* **Aucune dépense récurrente** : `ENABLE_PAID_FALLBACK=false`, 0 appel `api.anthropic.com` dans les
-  journaux du conteneur, aucun service vectoriel facturé.
-* **Surveillance automatique sans dépense** : `.github/workflows/demo-watch.yml` (cron hebdomadaire,
-  ou déclenchement manuel) réveille la Space, pose une question FR et une EN à oracle vérifié sur le
-  PDF, classe la famille de panne et publie un rapport — sans clé cliente, sans token, sans sondage
-  court. Il ne sert pas à maintenir artificiellement la Space éveillée.
-* **Indisponibilités temporaires assumées** : un refus de débit est traité comme provisoire (fenêtre
-  et portée lues dans l'en-tête) et la reprise est automatique ; une panne définitive ferme la
-  démonstration avec une cause nommée plutôt qu'un « initialisation en cours » mensonger.
+Options avancées (fournisseur, Qdrant distant, Langfuse, découpage, secours payant) : `core/llm.py`, `core/vector_store.py`, `api/routes/chat.py` ; artefacts : `evaluation/README.md`.
 
 ## ⚠️ Limites
 
-* **Quotas du palier gratuit** : 100 requêtes et 200 000 tokens par modèle et par jour, fenêtres
-  glissantes et partagées avec tout autre usage de la clé ; le modèle léger (routeur + juge +
-  secours) est le goulot.
-* **Démarrage à froid** : ~16 s avant que le pipeline réponde, plus le temps de reprise laissé à la
-  plateforme. Les sessions en cours sont perdues au sommeil du conteneur : la conversation vit dans
-  l'historique transmis, pas dans un stockage persistant.
-* **1 question anglaise sur 15 reste hors du top-8** : le fait visé n'apparaît qu'au 63ᵉ des 69
-  passages. Le document est rédigé en français ; la correction identifiée est un reranker
-  multilingue, pas un réglage de seuil.
-* **Réponse exacte mais parfois partielle** : sur la question des certifications, une ligne du
-  tableau source est restée hors de la réponse — perte à la génération et non au retrieval, vérifiée
-  hors ligne. Les scores auto-évalués restent des estimations de modèle.
-* **Dépendances externes non garanties** : le retrait de modèles Groq est un fait déjà observé sur le
-  catalogue, la création d'une nouvelle Space `cpu-basic` gratuite relève aujourd'hui d'une politique
-  Hugging Face mouvante, et GitHub Actions désactive les planifications après 60 jours sans activité
-  du dépôt. **Aucune disponibilité permanente n'est revendiquée** : rien ne remplace le maintien des
-  services gratuits.
-* **Trois campagnes comparatives restent ouvertes** par choix — benchmark réel 120 b / 20 b, grille
-  complète des décisions du routeur, relance conversationnelle et isolation des visiteurs. Leur
-  exécution consomme le quota journalier partagé avec les visiteurs, et le brief pose que la
-  disponibilité du service prime. Le verdict de validation porte donc sur les contrôles fonctionnels
-  du service rendu, non sur la supériorité d'un modèle.
-
-## 📁 Preuves
-
-`evaluation/` contient les harnais, les jeux de questions, les oracles PDF lus dans le document
-source et les relevés JSON cités plus haut (`metrics/*.json`). Les campagnes y sont étiquetées ligne
-par ligne entre **mesuré**, **simulé** et **estimé**.
+* **Quotas gratuits** : 100 requêtes et 200 000 tokens par modèle et par jour, en fenêtres glissantes partagées avec tout autre usage de la clé ; le modèle léger — routeur, juge, secours — est le goulot : **~45 questions par jour** calculées.
+* **Reprise après veille** : le premier visiteur relance le conteneur puis attend ~16 s ; le délai d'enclenchement côté plateforme n'est pas mesuré.
+* **Fournisseurs externes** : modèles déjà retirés chez Groq, palier gratuit Hugging Face à politique mouvante, workflows GitHub Actions coupés après 60 jours sans activité — **aucune disponibilité permanente n'est revendiquée**.
+* **Recherche documentaire** : une question sur 15 — anglaise — reste hors du top-8 ; le corpus est un PDF unique, rédigé en français.
+* **Validations ouvertes** : benchmark des deux modèles, grille des décisions du routeur, relance conversationnelle publique — les jouer brûle le quota des visiteurs ; le verdict porte sur les contrôles rendus, non sur la supériorité d'un modèle.
 
 ## 👨‍💻 Auteur
 
-Projet développé par **nicolbl95** —
-GitHub : <https://github.com/nicolbl95> ·
-Démo : <https://huggingface.co/spaces/nicolbl95/enterprise-knowledge-copilot>
+**nicolbl95** — GitHub : <https://github.com/nicolbl95> · Démo : <https://huggingface.co/spaces/nicolbl95/enterprise-knowledge-copilot>
 
 ## 📄 Licence
 
