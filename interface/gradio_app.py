@@ -103,26 +103,13 @@ TEXTS = {
 
 **Ce que démontre cette démo :**
 
-* **RAG d’entreprise** : recherche sémantique dans une base documentaire interne (PDF NovaTech).
-* **Qdrant local embarqué** : base vectorielle rechargée depuis l’index versionné et reconstruite automatiquement quand cet index manque, est corrompu ou périmé — sans service externe ni secret.
-* **Embeddings BAAI/bge-small-en-v1.5** (384 dims) : modèle chargé une seule fois par processus.
-* **Classement hybride** : score cosine fusionné avec un BM25 calculé sur le texte déjà stocké dans l’index (`RETRIEVAL_HYBRID_ALPHA=0,1`), sans service externe ni ré-encodage — rappel hors-jeu mesuré 0,867 → 0,933.
-* **Groq — offre gratuite** : génération `openai/gpt-oss-120b`, routage et évaluation `openai/gpt-oss-20b`, avec bascule automatique sur le modèle de secours.
-* **Zéro service payant** : aucun abonnement, aucun crédit à recharger ; l’application s’auto-limite sous les quotas gratuits quotidiens du fournisseur.
-* **LangGraph** : orchestration multi-agents avec retrieval, grading, génération et évaluation.
-* **Recherche web de dernier recours** : quand le routeur juge les passages insuffisants, un résumé public (DuckDuckGo) peut être proposé — sa source est alors marquée « non vérifié dans le PDF NovaTech », jamais présentée comme une page du document.
-* **FastAPI + Gradio** : backend REST interne séparé, interface publique sans authentification.
-* **Langfuse (optionnel)** : télémétrie isolée, une panne n’interrompt jamais une réponse.
-* **LLM-as-judge** : scoring fidélité, pertinence, complétude.
-
----
-
-### Agents
-
-**Agent 1** : Retrieval vectoriel Qdrant local  
-**Agent 2** : Routage / grading LangGraph  
-**Agent 3** : Mémoire conversationnelle par session  
-**Agent 4** : Évaluation qualité LLM-as-judge  
+* **RAG hybride** : recherche documentaire par sens et mots-clés avec Qdrant embarqué.
+* **LangGraph** : coordination des agents de recherche, sélection, génération et évaluation.
+* **Groq** : modèles GPT-OSS avec secours automatique.
+* **Réponses sourcées** : citations paginées et recherche web alternative identifiée.
+* **LLM-as-judge** : estimation de la qualité des réponses.
+* **FastAPI, Gradio et Langfuse** : API, interface et suivi technique.
+* **Déploiement autonome et gratuit** : reconstruction automatique quand l'index manque, est corrompu ou périmé, et gestion des quotas.
 """,
         "examples": [
             "Quel est le délai de première réponse pour le support Business Critical ?",
@@ -185,28 +172,15 @@ TEXTS = {
         "sidebar": """
 ### 🧠 Architecture
 
-**What this demo demonstrates:**
+**What this demo showcases:**
 
-- **Enterprise RAG**: semantic search over internal company documentation (NovaTech PDF).
-- **Embedded local Qdrant**: vector store loaded from the versioned index and rebuilt automatically when that index is missing, corrupt or out of date — no external service, no secret required.
-- **BAAI/bge-small-en-v1.5 embeddings** (384 dims): the model is loaded once per process.
-- **Hybrid ranking**: the cosine score is fused with a BM25 computed on the text already stored in the index (`RETRIEVAL_HYBRID_ALPHA=0.1`) — no external service, no re-encoding; measured held-out recall 0.867 → 0.933.
-- **Groq, free tier**: generation with `openai/gpt-oss-120b`, routing and evaluation with `openai/gpt-oss-20b`, automatic failover to the backup model.
-- **No paid service**: no subscription, no credits to top up — the app self-limits below the provider's free daily quotas.
-- **LangGraph**: multi-agent orchestration across retrieval, grading, generation and evaluation.
-- **Last-resort web search**: when the router judges the passages insufficient, a public summary (DuckDuckGo) may be offered — its source is labelled "not verified against the NovaTech PDF" and never presented as a document page.
-- **FastAPI + Gradio**: separate internal REST backend, public interface with no authentication.
-- **Langfuse (optional)**: isolated telemetry — an outage never interrupts an answer.
-- **LLM-as-judge**: faithfulness, relevance and completeness scoring.
-
----
-
-### Agents
-
-**Agent 1**: Local Qdrant vector retrieval  
-**Agent 2**: LangGraph routing / grading  
-**Agent 3**: Per-session conversational memory  
-**Agent 4**: LLM-as-judge quality evaluation  
+- **Hybrid RAG**: semantic and keyword search with embedded Qdrant.
+- **LangGraph**: coordination of retrieval, routing, generation and evaluation agents.
+- **Groq**: GPT-OSS models with automatic fallback.
+- **Sourced answers**: page citations and clearly identified web fallback.
+- **LLM-as-judge**: AI-based response quality assessment.
+- **FastAPI, Gradio and Langfuse**: API, interface and monitoring.
+- **Autonomous, free deployment**: automatic index recovery and quota management.
 """,
         "examples": [
             "What is the first response time for Business Critical support?",
