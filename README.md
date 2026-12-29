@@ -84,23 +84,18 @@ Réponse, pages sources, parcours des agents et scores d'évaluation
 | **Gestion des pannes et des quotas** | Limite les appels, traite un refus de débit comme temporaire, nomme la cause affichée et coupe les questions avant un appel payant. |
 | **Déploiement autonome** | Indépendant de l'ordinateur du développeur : une visite réveille la Space, surveillance hebdomadaire comprise. |
 
-## 📊 Résultats
-
-Le Recall@8 et le MRR jugent la **recherche documentaire** — faire remonter la bonne page — pas l'exactitude des réponses.
+## 📊 Évaluation et performances
 
 | Indicateur | Résultat | Signification |
-| --- | --- | --- |
-| Recall@8 | **93,3 % (14/15)** | La page recherchée figure parmi les huit premiers résultats pour 14 questions sur 15. |
-| MRR | **0,722** | Indicateur compris entre 0 et 1, qui récompense les résultats pertinents placés en tête du classement. |
-| Tests de robustesse | **44/44** | Tous les scénarios de défaillance testés localement ont réussi. |
-| Tests d'interface | **19/19** | Les contrôles de l'interface et de la gestion des erreurs ont réussi. |
-| Validation après redémarrage | **15/15** | Tous les contrôles de la campagne publique après redémarrage ont réussi. |
-| Alignement des citations | **18/18** | Les références présentes dans les réponses correspondent aux pages affichées comme sources. |
-| Temps de réponse | **1,68 s** (dernière mesure versionnée) | Durée réelle d'une génération publique, et non une moyenne. |
+|---|---|---|
+| Recherche documentaire (Recall@8) | **93,3 %** | La page recherchée figure parmi les huit premiers résultats pour 14 questions sur 15. |
+| Qualité du classement (MRR) | **0,722 / 1** | Mesure la position du premier résultat pertinent : plus le score est élevé, meilleur est le classement. |
+| Tests de robustesse | **44/44** | Tous les scénarios de défaillance simulés ont été validés. |
+| Cohérence des citations | **18/18** | Les références citées correspondent aux pages affichées comme sources. |
 
-Nature des mesures (artefacts `evaluation/metrics/`) : Recall@8, MRR, robustesse et tests d'interface sont des **tests locaux** (fournisseur simulé pour les pannes injectées) ; validation après redémarrage, alignement des citations et temps de réponse sont **relevés en public**.
+Les performances de recherche ont été mesurées sur 15 questions ayant également servi à optimiser le système. Elles ne constituent donc pas une validation indépendante. La cohérence des citations ne garantit pas l'exactitude de chaque affirmation.
 
-Le réglage de la recherche hybride a été optimisé sur ces 15 questions. Les résultats décrivent donc les performances sur ce jeu d'évaluation et ne constituent pas une mesure indépendante de la capacité à répondre à de nouvelles questions. L'alignement des citations confirme que les pages citées sont affichées comme sources, sans prouver l'exactitude factuelle de chaque affirmation.
+Les protocoles et résultats détaillés sont disponibles dans le dossier [`evaluation/`](evaluation/).
 
 ## 🚀 Installation locale
 
