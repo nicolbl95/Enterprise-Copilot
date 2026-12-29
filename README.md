@@ -90,7 +90,7 @@ Réponse, pages sources, parcours des agents et scores d'évaluation
 |---|---|---|
 | Recherche documentaire (Recall@8) | **93,3 %** | La page recherchée figure parmi les huit premiers résultats pour 14 questions sur 15. |
 | Qualité du classement (MRR) | **0,722 / 1** | Mesure la position du premier résultat pertinent : plus le score est élevé, meilleur est le classement. |
-| Tests de robustesse | **44/44** | Tous les scénarios de défaillance simulés ont été validés. |
+| Tests de robustesse | **44/44** | Tous les scénarios de défaillance simulés localement ont été validés. |
 | Cohérence des citations | **18/18** | Les références citées correspondent aux pages affichées comme sources. |
 
 Les performances de recherche ont été mesurées sur 15 questions ayant également servi à optimiser le système. Elles ne constituent donc pas une validation indépendante. La cohérence des citations ne garantit pas l'exactitude de chaque affirmation.
